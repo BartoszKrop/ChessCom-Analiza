@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v7|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v8|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -43,7 +43,11 @@ test("classifyMove: kategorie jak na Chess.com", () => {
   assert.equal(classifyMove(base), "best");
   assert.equal(classifyMove({ ...base, gap: 20 }), "great");
   assert.equal(classifyMove({ ...base, gap: 20, winBefore: 95 }), "best"); // już wygrane: nie „świetny”
-  assert.equal(classifyMove({ ...base, sacrifice: true }), "brilliant");
+  const good = { ...base, sacrifice: true, winBefore: 55, winAfter: 72 };
+  assert.equal(classifyMove(good), "brilliant");                                 // poświęcenie, po którym jest wyraźna przewaga
+  assert.equal(classifyMove({ ...base, sacrifice: true }), "best");              // poświęcenie bez zysku (pozycja równa)
+  assert.equal(classifyMove({ ...good, winBefore: 70, winAfter: 72 }), "best");  // nic nie zyskuje i nie jest wyjątkowe
+  assert.equal(classifyMove({ ...good, winBefore: 70, winAfter: 72, gap: 15 }), "brilliant"); // jedyne dobre poświęcenie
   assert.equal(classifyMove({ ...base, sacrifice: true, winAfter: 20 }), "best"); // poświęcenie, po którym jest źle
   assert.equal(classifyMove({ ...base, isBest: false, drop: 1 }), "excellent");
   assert.equal(classifyMove({ ...base, isBest: false, drop: 4 }), "good");
@@ -53,7 +57,7 @@ test("classifyMove: kategorie jak na Chess.com", () => {
   assert.equal(classifyMove({ ...base, isBest: false, drop: 25, prevOppError: true }), "blunder");
   assert.equal(KIND_ORDER.length, 9);
   // Strata wymuszona wcześniejszym ruchem: ucieczka królem / odpowiedź na szach / jedyny ruch to nie „!!”.
-  const sac = { ...base, sacrifice: true };
+  const sac = { ...base, sacrifice: true, winBefore: 55, winAfter: 72 };
   assert.equal(classifyMove({ ...sac, kingMove: true }), "best");
   assert.equal(classifyMove({ ...sac, inCheck: true }), "best");
   assert.equal(classifyMove({ ...sac, legal: 1 }), "best");
@@ -74,6 +78,20 @@ test("materialDiff i isSacrifice", () => {
   assert.equal(isSacrifice(before, after, ["Bxd1"], true), false);                        // za krótka linia
   // Rywal nie bierze od razu (materiał traci się później, np. przez wcześniejszy błąd): to nie poświęcenie.
   assert.equal(isSacrifice(before, after, ["Nf6", "Nxg4", "Nxe4", "Nxe4"], true), false);
+  // Wieża i goniec atakowane przez piony; goniec ucieka, wieża i tak przepada: to nie poświęcenie (fałszywe „!!”).
+  const twoHang = "6k1/8/2pp4/3RB3/8/8/8/6K1 w - - 0 1";
+  const bishopAway = "6k1/8/2pp4/3R4/8/6B1/8/6K1 b - - 1 1";
+  assert.equal(isSacrifice(twoHang, bishopAway, ["cxd5", "Kf2"], true), false);
+  // Ale wejście wieżą pod bicie z bezpiecznego pola nadal jest poświęceniem.
+  assert.equal(isSacrifice("6k1/8/2p5/8/8/8/8/3R2K1 w - - 0 1", "6k1/8/2p5/3R4/8/8/8/6K1 b - - 1 1", ["cxd5", "Kf2"], true), true);
+});
+
+import { wasHanging } from "../../docs/js/engine.js";
+test("wasHanging: figura atakowana bez obrony albo przez tańszą figurę", () => {
+  assert.equal(wasHanging("6k1/8/2pp4/3RB3/8/8/8/6K1 w - - 0 1", "d5", true), true);  // wieża pod pionem
+  assert.equal(wasHanging("6k1/8/8/3r4/8/8/8/3R2K1 w - - 0 1", "d1", true), true);     // wieża bez obrony pod wieżą
+  assert.equal(wasHanging("6k1/8/8/3r4/8/8/8/R2R2K1 w - - 0 1", "d1", true), false);   // wieża broniona, atak równą figurą
+  assert.equal(wasHanging("6k1/8/8/8/8/8/8/3R2K1 w - - 0 1", "d1", true), false);      // nikt nie atakuje
 });
 
 import { LEVELS, defaultDepth, deepDepth } from "../../docs/js/engine.js";

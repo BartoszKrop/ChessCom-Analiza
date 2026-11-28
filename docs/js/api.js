@@ -2,7 +2,7 @@
 // Zakończone miesiące Chess.com trzymamy w IndexedDB, bo się nie zmieniają:
 // drugie wejście na profil pobiera tylko bieżący miesiąc.
 
-import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=85";
+import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=86";
 
 export class PlayerNotFound extends Error {}
 export class ApiError extends Error {}

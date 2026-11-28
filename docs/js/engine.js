@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=85";
+import { sanMoves } from "./parse.js?v=86";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -67,9 +67,11 @@ export function classifyMove({ drop, isBest, gap = null, winBefore = 50, winAfte
   if (err === "blunder") return "blunder";
   if (err === "mistake") return prevOppError ? "miss" : "mistake";
   if (err === "inaccuracy") return "inaccuracy";
-  // Genialny: dobrowolne poświęcenie w pozycji, która nie jest przegrana. Nie: ucieczka królem, odpowiedź na szach
-  // (strata jest wtedy wymuszona wcześniejszym ruchem, a nie poświęceniem) ani jedyny możliwy ruch.
-  if (sacrifice && !kingMove && !inCheck && legal > 1 && drop < 3 && winBefore >= 35 && winAfter >= 40 && winBefore < 90) return "brilliant";
+  // Genialny: dobrowolne poświęcenie, które daje wyraźną przewagę (po ruchu co najmniej 65% szans) i coś zyskuje:
+  // poprawia pozycję albo jest wyraźnie lepsze od innych ruchów. Nie: ucieczka królem, odpowiedź na szach
+  // (strata jest wtedy wymuszona wcześniejszym ruchem, a nie poświęceniem), jedyny możliwy ruch ani pozycja już wygrana.
+  const gains = winAfter - winBefore >= 5 || (gap !== null && gap >= 10);
+  if (sacrifice && !kingMove && !inCheck && legal > 1 && drop < 3 && winBefore >= 35 && winBefore < 90 && winAfter >= 65 && gains) return "brilliant";
   if (legal <= 1) return isBest ? "best" : drop < 2 ? "excellent" : "good"; // jedyny ruch: bez pochwał
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   if (isBest && !recapture && !(inCheck && kingMove) && gap !== null && winAfter >= 25 && ((gap >= 15 && winBefore < 75) || (prevOppError && gap >= 10 && winBefore < 90))) return "great";
@@ -91,6 +93,20 @@ export function materialDiff(fen) {
 
 // Czy ruch ze `fenAfter` (pozycja po ruchu) i linią silnika `line` (SAN) zostawia gracza o >= 2 punkty materiału na minusie
 // względem pozycji `fenBefore`? Liczymy parzystą liczbę półruchów linii (wymiany nie liczą się jako poświęcenie).
+// Figura już przed ruchem wisiała (atakowana i bez obrony albo atakowana przez tańszą figurę), więc jej strata nie jest wyborem.
+export function wasHanging(fenBefore, sq, moverWhite) {
+  try {
+    const c = new Chess(fenBefore);
+    const me = moverWhite ? "w" : "b", opp = moverWhite ? "b" : "w";
+    const piece = c.get(sq);
+    if (!piece || piece.color !== me) return false;
+    const atk = c.attackers(sq, opp);
+    if (!atk.length) return false;
+    const minAtk = Math.min(...atk.map((s) => PIECE_VALUE[c.get(s).type] ?? 99));
+    return !c.isAttacked(sq, me) || minAtk < PIECE_VALUE[piece.type];
+  } catch { return false; }
+}
+
 export function isSacrifice(fenBefore, fenAfter, line, moverWhite) {
   if (!line || line.length < 2) return false;
   const k = Math.min(line.length, 4) - (Math.min(line.length, 4) % 2);
@@ -99,6 +115,8 @@ export function isSacrifice(fenBefore, fenAfter, line, moverWhite) {
     for (let i = 0; i < k; i++) {
       const mv = c.move(line[i]);
       if (i === 0 && !mv.captured) return false; // poświęcony materiał rywal bierze od razu, inaczej to nie poświęcenie
+      // Rywal bierze figurę, która i tak była już stracona przed ruchem (np. ratujemy inną figurę): to nie dobrowolne poświęcenie.
+      if (i === 0 && wasHanging(fenBefore, mv.to, moverWhite)) return false;
     }
     const sign = moverWhite ? 1 : -1;
     return sign * (materialDiff(c.fen()) - materialDiff(fenBefore)) <= -2;
@@ -212,7 +230,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v7|";
+const CACHE_PREFIX = "sf|v8|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

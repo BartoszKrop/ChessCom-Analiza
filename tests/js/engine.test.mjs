@@ -101,3 +101,11 @@ test("poziomy analizy rosną, a domyślna głębokość jest jednakowa na każdy
   assert.equal(defaultDepth(), LEVELS[1].depth);
   assert.equal(deepDepth(), LEVELS[2].depth);
 });
+
+import { LEVELS, defaultDepth, deepDepth } from "../../docs/js/engine.js";
+test("poziomy analizy rosną, a domyślna głębokość jest jednakowa na każdym urządzeniu", () => {
+  assert.deepEqual(LEVELS.map((l) => l.id), ["fast", "std", "deep"]);
+  assert.ok(LEVELS[0].depth < LEVELS[1].depth && LEVELS[1].depth < LEVELS[2].depth);
+  assert.equal(defaultDepth(), LEVELS[1].depth);
+  assert.equal(deepDepth(), LEVELS[2].depth);
+});

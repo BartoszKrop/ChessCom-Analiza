@@ -52,9 +52,9 @@ export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
 export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
 // Przy dużej przewadze krzywa szansy wygranej jest płaska (+5 ≈ 86%, +8 ≈ 95%), więc ruch, który oddaje np. wieżę,
 // kosztuje tylko kilka % i wyglądałby na „OK”. Dlatego błąd rozpoznajemy też po utracie w centypionach względem
-// najlepszego ruchu silnika: >= 300 błąd rażący, >= 200 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
+// najlepszego ruchu silnika: >= 300 błąd rażący, >= 150 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
 export const CP_CAP = 1500;
-export const CP_THRESHOLDS = { blunder: 300, mistake: 200, inaccuracy: 100 };
+export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
 export function cpLossOf(evalBefore, evalAfter) {
   const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
   return Math.max(0, c(evalBefore) - c(evalAfter));

@@ -1,17 +1,17 @@
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=86";
-import { renderBoard } from "./board.js?v=86";
-import { patterns } from "./insights.js?v=86";
-import { startTrainer } from "./trainer.js?v=86";
-import { initInstallPrompt } from "./install.js?v=86";
-import { disablePageZoom } from "./nozoom.js?v=86";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=86";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=86";
-import { tOpening, tReason } from "./i18n.js?v=86";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=87";
+import { renderBoard } from "./board.js?v=87";
+import { patterns } from "./insights.js?v=87";
+import { startTrainer } from "./trainer.js?v=87";
+import { initInstallPrompt } from "./install.js?v=87";
+import { disablePageZoom } from "./nozoom.js?v=87";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=87";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=87";
+import { tOpening, tReason } from "./i18n.js?v=87";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=86";
+} from "./stats.js?v=87";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -748,7 +748,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=86");
+    engineMod = await import("./engine.js?v=87");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

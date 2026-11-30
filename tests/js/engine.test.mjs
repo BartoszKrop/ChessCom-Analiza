@@ -36,7 +36,7 @@ test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", asyn
   assert.equal(await cachedAnalysis({ link: "none" }, 12), undefined ?? null);
 });
 
-import { classifyMove, cpLossOf, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
+import { classifyMove, cpLossOf, isSaturated, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
 
 test("classifyMove: kategorie jak na Chess.com", () => {
   const base = { drop: 0, isBest: true, gap: 3, winBefore: 50, winAfter: 50 };
@@ -125,4 +125,10 @@ test("partia Bartka: 19...Bxf5 (zostawia wieżę) przy ok. +5,6 → +7,1 / +8,2 
     const k = classifyMove({ drop, cpLoss, isBest: false });
     assert.equal(["inaccuracy", "mistake", "blunder"].includes(k) ? k : null, kind);
   }
+});
+
+test("utrata w pionach liczy się tylko w nasyconym zakresie win%", () => {
+  assert.ok(isSaturated(wc(560)) && isSaturated(wc(-560)));
+  assert.ok(!isSaturated(wc(0)) && !isSaturated(wc(200)));
+  assert.ok(!isSaturated(wc(-200)));
 });

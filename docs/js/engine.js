@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=86";
+import { sanMoves } from "./parse.js?v=87";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -50,11 +50,13 @@ export function gameAccuracy(evals, drops, isMine) {
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
 export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
 export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
-// Przy dużej przewadze krzywa szansy wygranej jest płaska (+5 ≈ 86%, +8 ≈ 95%), więc ruch, który oddaje np. wieżę,
-// kosztuje tylko kilka % i wyglądałby na „OK”. Dlatego błąd rozpoznajemy też po utracie w centypionach względem
-// najlepszego ruchu silnika: >= 300 błąd rażący, >= 150 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
+// Podstawą oceny jest szansa wygranej. Tylko gdy krzywa jest nasycona (pozycja wyraźnie wygrana lub przegrana,
+// szansa <= 20% albo >= 80%: +5 ≈ 86%, +8 ≈ 95%), kilka % ukrywa dużą stratę, więc dodatkowo patrzymy na utratę
+// w centypionach względem najlepszego ruchu silnika. To porównanie z oceną silnika, a nie z materiałem, więc
+// poświęcenia, które utrzymują ocenę, nie są karane. Progi: >= 300 błąd rażący, >= 150 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
 export const CP_CAP = 1500;
 export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
+export const isSaturated = (winBefore) => winBefore >= 80 || winBefore <= 20;
 export function cpLossOf(evalBefore, evalAfter) {
   const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
   return Math.max(0, c(evalBefore) - c(evalAfter));
@@ -314,7 +316,7 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     const winBefore = winChance(sign * evals[i]), winAfter = winChance(sign * evals[i + 1]);
     const isBest = best[i] === mv.lan;
     // Najlepszy ruch silnika nie traci nic; różnice między głębokościami obliczeń to szum.
-    const cpLoss = isBest ? 0 : cpLossOf(sign * evals[i], sign * evals[i + 1]);
+    const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(sign * evals[i], sign * evals[i + 1]);
     const drop = isBest ? 0 : effectiveDrop(Math.max(0, winBefore - winAfter), cpLoss);
     const gap = isBest && second[i] !== null ? winBefore - winChance(second[i]) : null;
     const prev = plies[i - 1];

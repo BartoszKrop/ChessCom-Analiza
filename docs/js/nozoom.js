@@ -2,6 +2,8 @@
 const inChart = () => false; // strona stała: bez przybliżania i przesuwania w bok, także na wykresach
 
 export function disablePageZoom() {
+  // Blokada obracania ekranu (pion). Działa w zainstalowanej aplikacji (manifest) i tam, gdzie przeglądarka pozwala; reszta ignoruje.
+  try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch {}
   const opt = { passive: false };
   // iOS Safari: gest szczypania.
   for (const ev of ["gesturestart", "gesturechange", "gestureend"]) {

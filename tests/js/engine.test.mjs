@@ -109,7 +109,7 @@ test("duża przewaga: strata wieży przy +5 → +8 to błąd, mimo małego spadk
   assert.equal(classifyMove({ drop, cpLoss: 300, isBest: false }), "blunder");
   assert.equal(classifyMove({ drop, cpLoss: 200, isBest: false }), "mistake");
   assert.equal(classifyMove({ drop, cpLoss: 100, isBest: false }), "inaccuracy");
-  assert.equal(classifyMove({ drop, cpLoss: 40, isBest: false }), "good");
+  assert.equal(classifyMove({ drop: 2, cpLoss: 40, isBest: false }), "good");
   assert.equal(effectiveDrop(drop, 300), 20);
   assert.equal(cpLossOf(800, 500), 300);
   assert.equal(cpLossOf(500, 800), 0);

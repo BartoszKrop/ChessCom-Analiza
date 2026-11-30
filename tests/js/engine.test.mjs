@@ -36,7 +36,7 @@ test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", asyn
   assert.equal(await cachedAnalysis({ link: "none" }, 12), undefined ?? null);
 });
 
-import { classifyMove, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
+import { classifyMove, cpLossOf, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
 
 test("classifyMove: kategorie jak na Chess.com", () => {
   const base = { drop: 0, isBest: true, gap: 3, winBefore: 50, winAfter: 50 };
@@ -100,4 +100,18 @@ test("poziomy analizy rosną, a domyślna głębokość jest jednakowa na każdy
   assert.ok(LEVELS[0].depth < LEVELS[1].depth && LEVELS[1].depth < LEVELS[2].depth);
   assert.equal(defaultDepth(), LEVELS[1].depth);
   assert.equal(deepDepth(), LEVELS[2].depth);
+});
+
+test("duża przewaga: strata wieży przy +5 → +8 to błąd, mimo małego spadku win%", () => {
+  const drop = wc(-500) - wc(-800); // rywal (z oceną -5 → -8 z jego strony) oddaje wieżę
+  assert.ok(drop < 10, "krzywa jest nasycona: " + drop);
+  assert.equal(cpLossOf(-500, -800), 300);
+  assert.equal(classifyMove({ drop, cpLoss: 300, isBest: false }), "blunder");
+  assert.equal(classifyMove({ drop, cpLoss: 200, isBest: false }), "mistake");
+  assert.equal(classifyMove({ drop, cpLoss: 100, isBest: false }), "inaccuracy");
+  assert.equal(classifyMove({ drop, cpLoss: 40, isBest: false }), "good");
+  assert.equal(effectiveDrop(drop, 300), 20);
+  assert.equal(cpLossOf(800, 500), 300);
+  assert.equal(cpLossOf(500, 800), 0);
+  assert.equal(cpLossOf(100000, 100000 - 900), 0); // mat obcięty: bez fałszywych alarmów
 });

@@ -2,7 +2,7 @@
 // Zakończone miesiące Chess.com trzymamy w IndexedDB, bo się nie zmieniają:
 // drugie wejście na profil pobiera tylko bieżący miesiąc.
 
-import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=86";
+import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=87";
 
 export class PlayerNotFound extends Error {}
 export class ApiError extends Error {}
@@ -80,8 +80,8 @@ async function get(url, init = {}) {
 }
 
 // ---------------------------------------------------------------- Chess.com
-async function chesscomMonth(url, user) {
-  const res = await get(url);
+async function chesscomMonth(url, user, fresh = false) {
+  const res = await get(url, fresh ? { cache: "no-cache" } : {});
   if (!res.ok) throw new ApiError(`Chess.com zwrócił błąd ${res.status} dla archiwum ${url.split("/").slice(-2).join("/")}.`);
   const data = await res.json();
   const account = `${user} (C)`;
@@ -94,7 +94,7 @@ async function fetchChesscom(user, onProgress) {
   if (p.status === 404 || p.status === 410) throw new PlayerNotFound(user);
   if (!p.ok) throw new ApiError(`Chess.com zwrócił błąd ${p.status}.`);
   const profile = await p.json();
-  const a = await get(`${base}/games/archives`);
+  const a = await get(`${base}/games/archives`, { cache: "no-cache" });
   if (!a.ok) throw new ApiError(`Chess.com zwrócił błąd ${a.status} (lista archiwów).`);
   const archives = (await a.json()).archives || [];
 
@@ -111,7 +111,7 @@ async function fetchChesscom(user, onProgress) {
       const key = `${url}|${user.toLowerCase()}`;
       let rows = finished ? await cacheGet(key) : undefined;
       if (!rows) {
-        rows = await chesscomMonth(url, user);
+        rows = await chesscomMonth(url, user, !finished);
         // Bieżący miesiąc też zapisujemy (osobno), żeby następne wejście mogło od razu pokazać dane z pamięci.
         cacheSet(finished ? key : `cur|${key}`, rows);
       }

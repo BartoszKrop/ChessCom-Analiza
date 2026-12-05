@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v12|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v13|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -36,7 +36,7 @@ test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", asyn
   assert.equal(await cachedAnalysis({ link: "none" }, 12), undefined ?? null);
 });
 
-import { classifyMove, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
+import { classifyMove, cpLossOf, isSaturated, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
 
 test("classifyMove: kategorie jak na Chess.com", () => {
   const base = { drop: 0, isBest: true, gap: 3, winBefore: 50, winAfter: 50 };
@@ -100,4 +100,35 @@ test("poziomy analizy rosną, a domyślna głębokość jest jednakowa na każdy
   assert.ok(LEVELS[0].depth < LEVELS[1].depth && LEVELS[1].depth < LEVELS[2].depth);
   assert.equal(defaultDepth(), LEVELS[1].depth);
   assert.equal(deepDepth(), LEVELS[2].depth);
+});
+
+test("duża przewaga: strata wieży przy +5 → +8 to błąd, mimo małego spadku win%", () => {
+  const drop = wc(-500) - wc(-800); // rywal (z oceną -5 → -8 z jego strony) oddaje wieżę
+  assert.ok(drop < 10, "krzywa jest nasycona: " + drop);
+  assert.equal(cpLossOf(-500, -800), 300);
+  assert.equal(classifyMove({ drop, cpLoss: 300, isBest: false }), "blunder");
+  assert.equal(classifyMove({ drop, cpLoss: 150, isBest: false }), "mistake");
+  assert.equal(classifyMove({ drop, cpLoss: 100, isBest: false }), "inaccuracy");
+  assert.equal(classifyMove({ drop: 2, cpLoss: 40, isBest: false }), "good");
+  assert.equal(effectiveDrop(drop, 300), 20);
+  assert.equal(cpLossOf(800, 500), 300);
+  assert.equal(cpLossOf(500, 800), 0);
+  assert.equal(cpLossOf(100000, 100000 - 900), 0); // mat obcięty: bez fałszywych alarmów
+});
+
+test("partia Bartka: 19...Bxf5 (zostawia wieżę) przy ok. +5,6 → +7,1 / +8,2 nie jest już „OK”", () => {
+  // Stockfish 18 lite, głębokość 16: przed ruchem +5,59, po +7,13; głębokość 20: +5,85 → +8,19 (z perspektywy białych, graczem jest czarny).
+  for (const [before, after, kind] of [[559, 713, "mistake"], [585, 819, "mistake"], [523, 545, null]]) {
+    const cpLoss = cpLossOf(-before, -after);
+    const drop = wc(-before) - wc(-after);
+    assert.ok(drop < 6, "win% prawie się nie zmienia: " + drop.toFixed(1));
+    const k = classifyMove({ drop, cpLoss, isBest: false });
+    assert.equal(["inaccuracy", "mistake", "blunder"].includes(k) ? k : null, kind);
+  }
+});
+
+test("utrata w pionach liczy się tylko w nasyconym zakresie win%", () => {
+  assert.ok(isSaturated(wc(560)) && isSaturated(wc(-560)));
+  assert.ok(!isSaturated(wc(0)) && !isSaturated(wc(200)));
+  assert.ok(!isSaturated(wc(-200)));
 });

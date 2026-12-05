@@ -41,20 +41,33 @@ export function gameAccuracy(evals, drops, isMine) {
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
 export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
 export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
-export function classify(drop) {
-  if (drop >= 20) return "blunder";
-  if (drop >= 10) return "mistake";
-  if (drop >= 5) return "inaccuracy";
+// Podstawą oceny jest szansa wygranej. Tylko gdy krzywa jest nasycona (pozycja wyraźnie wygrana lub przegrana,
+// szansa <= 20% albo >= 80%: +5 ≈ 86%, +8 ≈ 95%), kilka % ukrywa dużą stratę, więc dodatkowo patrzymy na utratę
+// w centypionach względem najlepszego ruchu silnika. To porównanie z oceną silnika, a nie z materiałem, więc
+// poświęcenia, które utrzymują ocenę, nie są karane. Progi: >= 300 błąd rażący, >= 150 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
+export const CP_CAP = 1500;
+export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
+export const isSaturated = (winBefore) => winBefore >= 80 || winBefore <= 20;
+export function cpLossOf(evalBefore, evalAfter) {
+  const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
+  return Math.max(0, c(evalBefore) - c(evalAfter));
+}
+export function classify(drop, cpLoss = 0) {
+  if (drop >= 20 || cpLoss >= CP_THRESHOLDS.blunder) return "blunder";
+  if (drop >= 10 || cpLoss >= CP_THRESHOLDS.mistake) return "mistake";
+  if (drop >= 5 || cpLoss >= CP_THRESHOLDS.inaccuracy) return "inaccuracy";
   return null;
 }
+// Utrata szansy wygranej „podniesiona” do progu kategorii, którą wymusiła utrata w centypionach (do celności i wykresu).
+export const effectiveDrop = (drop, cpLoss) => Math.max(drop, cpLoss >= CP_THRESHOLDS.blunder ? 20 : cpLoss >= CP_THRESHOLDS.mistake ? 10 : cpLoss >= CP_THRESHOLDS.inaccuracy ? 5 : 0);
 
 // Ocena jednego ruchu.
 // drop: utrata szansy wygranej (0–100), isBest: zagrany ruch == najlepszy silnika, gap: przewaga najlepszego
 // ruchu nad drugim (szansa wygranej, null gdy nieznana), winBefore/winAfter: szansa wygranej gracza przed/po ruchu,
 // sacrifice: ruch poświęca materiał, prevOppError: poprzedni ruch rywala był błędem,
 // inCheck: gracz był szachowany przed ruchem, legal: liczba możliwych ruchów, kingMove: ruszał się król.
-export function classifyMove({ drop, isBest, gap = null, winBefore = 50, winAfter = 50, sacrifice = false, prevOppError = false, recapture = false, inCheck = false, legal = 99, kingMove = false }) {
-  const err = classify(drop);
+export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore = 50, winAfter = 50, sacrifice = false, prevOppError = false, recapture = false, inCheck = false, legal = 99, kingMove = false }) {
+  const err = classify(drop, cpLoss);
   if (err === "blunder") return "blunder";
   if (err === "mistake") return prevOppError ? "miss" : "mistake";
   if (err === "inaccuracy") return "inaccuracy";
@@ -221,7 +234,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v12|";
+const CACHE_PREFIX = "sf|v13|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -296,13 +309,14 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     // więc zagrany ruch równy któremukolwiek z nich liczy się jako najlepszy (inaczej „Znakomity” z sugestią tego samego ruchu).
     const isBest = best[i] === mv.lan || pv[i][0] === mv.san;
     // Najlepszy ruch silnika nie traci nic; różnice między głębokościami obliczeń to szum.
-    const drop = isBest ? 0 : Math.max(0, winBefore - winAfter);
+    const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(sign * evals[i], sign * evals[i + 1]);
+    const drop = isBest ? 0 : effectiveDrop(Math.max(0, winBefore - winAfter), cpLoss);
     const gap = isBest && second[i] !== null ? winBefore - winChance(second[i]) : null;
     const prev = plies[i - 1];
     const pos = new Chess(fens[i]);
     const kind = classifyMove({
       inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: mv.piece === "k",
-      drop, isBest, gap, winBefore, winAfter,
+      drop, cpLoss, isBest, gap, winBefore, winAfter,
       sacrifice: isSacrifice(fens[i], fens[i + 1], pv[i + 1], white),
       prevOppError: !!prev && ERROR_KINDS.includes(prev.kind) && prev.kind !== "inaccuracy",
       recapture: !!mv.captured && !!moves[i - 1]?.captured && moves[i - 1].to === mv.to,

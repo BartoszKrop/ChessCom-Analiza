@@ -32,14 +32,13 @@ test("gameAccuracy: partie z błędem dostają mniej niż średnia ruchów, czys
 });
 
 import { calibrateAccuracy } from "../../docs/js/engine.js";
-test("calibrateAccuracy: lekko ściska wyniki do środka, zachowuje kolejność", () => {
-  assert.equal(calibrateAccuracy(100), 94.5);
-  assert.ok(calibrateAccuracy(92.1) < 92.1 && calibrateAccuracy(60) > 60);
+test("calibrateAccuracy: tylko zaokrągla, zachowuje kolejność", () => {
+  assert.equal(calibrateAccuracy(100), 100);
+  assert.equal(calibrateAccuracy(79.74), 79.7);
   assert.ok(calibrateAccuracy(80) < calibrateAccuracy(81));
 });
 
 test("gameAccuracy: jeden pechowy błąd na końcu nie przekreśla lepszej gry (regresja: partia DSbcLzDH)", () => {
-  // Gracz A: 26 dobrych ruchów + jedno wypuszczenie wygranej na końcu; gracz B: stale kilka niedokładności.
   const n = 54, evals = Array(n + 1).fill(0);
   const drops = Array.from({ length: n }, (_, i) => (i === n - 1 ? 50 : i % 2 === 0 ? (i % 6 === 0 ? 2 : 0) : (i % 4 === 1 ? 6 : 1)));
   const a = gameAccuracy(evals, drops, (i) => i % 2 === 0), b = gameAccuracy(evals, drops, (i) => i % 2 === 1);

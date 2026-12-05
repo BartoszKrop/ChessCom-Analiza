@@ -20,14 +20,17 @@ export const deepDepth = () => DEEP_DEPTH;
 // Szansa wygranej (0–100) z oceny w centypionach, wzór jak na Lichess.
 export const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 // Celność ruchu z utraty szansy wygranej (wzór Lichess).
-export const moveAccuracy = (drop) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, drop)) - 3.1669));
+export const moveAccuracy = (drop, k = 0.04354) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-k * Math.max(0, drop)) - 3.1669));
+// Chess.com karze średnie straty (5–15 pkt szansy) mocniej niż Lichess; dopasowane do partii DSbcLzDH (Chess.com: 79.7 vs 76.1).
+const GAME_K = 0.11;
 
 // Celność całej partii: średnia z (a) średniej ważonej zmiennością pozycji i (b) zwykłej średniej celności ruchów.
 // Wcześniej była tu średnia harmoniczna (Lichess), która jeden błąd w 27 ruchach potrafiła zamienić w -10 pkt; Chess.com tak
 // mocno nie karze (np. w partii z jednym pechowym patem na końcu miał lepszy wynik ten, kto grał lepiej w całej partii).
 // evals: ocena białych w każdej pozycji (n+1), drops: utrata szansy wygranej w każdym z n ruchów, whiteMoves: czy ruch i to ruch białych.
 // Lekkie dopasowanie do Chess.com (ich wyniki są bardziej „ściśnięte” do środka). Dopasowane do 4 porównań (średni błąd ok. 2,6 pkt zamiast 3,8).
-export const calibrateAccuracy = (a) => Math.round((0.8 * a + 14.5) * 10) / 10;
+// Po dopasowaniu stromości kary (GAME_K) do Chess.com dodatkowe „ściskanie” nie jest już potrzebne.
+export const calibrateAccuracy = (a) => Math.round(a * 10) / 10;
 export function gameAccuracy(evals, drops, isMine) {
   const n = drops.length;
   const wins = evals.map(winChance);
@@ -40,7 +43,7 @@ export function gameAccuracy(evals, drops, isMine) {
   for (let i = 0; i < n; i++) {
     if (!isMine(i)) continue;
     // Ruch bez straty (najlepszy lub poprawiający pozycję) = 100; inaczej wzór + 1 pkt „premii za niepewność analizy”.
-    acc.push(drops[i] <= 0 ? 100 : Math.min(100, Math.max(0, moveAccuracy(drops[i]) + 1)));
+    acc.push(drops[i] <= 0 ? 100 : Math.min(100, Math.max(0, moveAccuracy(drops[i], GAME_K))));
     wt.push(Math.min(12, Math.max(0.5, sd(windows[Math.min(i, windows.length - 1)] || [50]))));
   }
   if (!acc.length) return 0;
@@ -231,7 +234,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v9|";
+const CACHE_PREFIX = "sf|v10|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

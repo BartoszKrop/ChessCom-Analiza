@@ -112,12 +112,12 @@ function plot(el, traces, layout = {}) {
     legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0, xanchor: "left" },
     xaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid"), showgrid: false },
     yaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid") },
-    hoverlabel: { namelength: -1 },
+    hoverlabel: { namelength: -1 }, dragmode: "pan",
   };
   const merged = { ...base, ...layout, xaxis: { ...base.xaxis, ...layout.xaxis }, yaxis: { ...base.yaxis, ...layout.yaxis } };
   // Rysujemy w następnej klatce, gdy siatka (np. dwa wykresy obok siebie) ma już docelowe szerokości.
   ensurePlotly().catch(() => {});
-  return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: false, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });
+  return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: true, displaylogo: false, modeBarButtons: [["resetScale2d"]], scrollZoom: true, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });
 }
 
 const isNarrow = () => window.innerWidth < 640;
@@ -208,8 +208,9 @@ function eloLayout() {
       },
       type: "date", tickformat: "%m.%Y",
     },
-    legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 1, xanchor: "right" },
-    margin: { l: 50, r: 50, t: 44, b: 40 },
+    // Legenda pod wykresem, żeby nie nachodziła na przyciski zakresu (góra) ani ikonę resetu.
+    legend: { orientation: "h", y: -0.16, yanchor: "top", x: 0.5, xanchor: "center" },
+    margin: { l: 50, r: 50, t: 44, b: 70 },
   };
 }
 
@@ -320,6 +321,7 @@ function sync({ silent = false } = {}) {
   if (!silent) showError($("#results-error"), null);
   const data = state.data, rival = state.rival;
   const before = data.games.length + (rival?.games.length || 0);
+  const oldMax = dataRange()[1];
   const prog = silent ? null : $("#progress2");
   const promise = (async () => {
     try {
@@ -330,7 +332,7 @@ function sync({ silent = false } = {}) {
       data.games = mergeGames(...parts.map((x) => x.games));
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
-      if (added > 0 || !silent) applyNewGames(added);
+      if (added > 0 || !silent) applyNewGames(added, oldMax);
       lastSync = Date.now();
     } catch (err) {
       if (state.data !== data) return;
@@ -347,11 +349,12 @@ let lastSync = 0;
 
 // Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
 // Gdy ktoś właśnie ogląda partię na szachownicy albo listę partii, nie ruszamy zakładki (nowe dane pokażą się przy jej zmianie).
-function applyNewGames(added) {
+function applyNewGames(added, oldMax) {
   const preset = document.querySelector("#presets button.on");
   if (preset) setPreset(Number(preset.dataset.days));
+  else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
-  const busy = $("#tab-content .sf-panel") || ["ana", "cana", "h2h"].includes(state.tab);
+  const busy = $("#tab-content .sf-panel");
   if (busy) renderHeader();
   else renderResults();
   if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
@@ -753,7 +756,7 @@ async function engine() {
   }
   return engineMod;
 }
-const sfKey = (g) => `sf|v8|${g.link}`; // ten sam klucz co w engine.js
+const sfKey = (g) => `sf|v12|${g.link}`; // ten sam klucz co w engine.js
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {
   brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },
@@ -943,7 +946,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
   ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " " }, xaxis: { fixedrange: true, ticks: "", nticks: 8 }, margin: { l: 26, r: 8, t: 8, b: 20 } })
     .then(() => chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2))));
-  panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
+  panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<button class="link-btn sf-redo"></button><div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
 
   const bestSanAt = (i) => (i < N ? r.plies[i].bestSan || r.plies[i].san : null);
 
@@ -1047,13 +1050,25 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     // Słabszy poziom niż już policzony nic nie zmienia: zostawiamy dokładniejszą analizę, a wybór działa dla kolejnych partii.
     if (l.depth <= (r.depth || 12)) {
       panel.querySelectorAll(".sf-source [data-level]").forEach((x) => x.classList.toggle("pick", x === b && l.depth < (r.depth || 12)));
-      if (l.depth < (r.depth || 12)) toast(`${l.name} analiza będzie używana dla kolejnych partii. Ta ma już dokładniejszą.`);
+      updateRedo();
+      if (l.depth < (r.depth || 12)) toast(`${l.name}: wybór dotyczy kolejnych partii. Żeby policzyć tę partię od nowa na tym poziomie, kliknij „Przeanalizuj ponownie”.`);
       return;
     }
     const wasFull = panel.classList.contains("full");
     if (wasFull) toggleFull(false);
     onDeeper(l.depth, wasFull);
   }));
+  // „Przeanalizuj ponownie”: kasuje zapis tej partii i liczy od nowa na wybranym poziomie (także niższym niż poprzedni).
+  const redoBtn = panel.querySelector(".sf-redo");
+  const updateRedo = () => { const l = sfLevel(eng); if (redoBtn) redoBtn.textContent = `↻ Przeanalizuj ponownie · ${l.name} (gł. ${l.depth})`; };
+  updateRedo();
+  redoBtn?.addEventListener("click", async () => {
+    const l = sfLevel(eng);
+    const wasFull = panel.classList.contains("full");
+    if (wasFull) toggleFull(false);
+    try { await cacheSet(sfKey(g), null); } catch { /* bez zapisu też zadziała */ }
+    onDeeper(l.depth, wasFull);
+  });
   panel.tabIndex = 0;
   panel.addEventListener("keydown", (e) => {
     if (panel.classList.contains("training")) return;
@@ -1332,7 +1347,7 @@ function tabCompareStats(el, g1, g2) {
   const grid2 = document.createElement("div");
   grid2.className = "grid2";
   el.appendChild(grid2);
-  for (const [res, title] of [["W", "Jak wygrywają?"], ["L", "Jak przegrywają?"]]) {
+  for (const [res, title] of [["W", "Jak wygrywają?"]]) {
     const box = document.createElement("div");
     grid2.appendChild(box);
     const traces = [[g1, u1, "--p1"], [g2, u2, "--p2"]].map(([l, n, c]) => {
@@ -1503,11 +1518,18 @@ function init() {
 }
 
 // Powrót do aplikacji po dłuższej przerwie (np. po partii na Chess.com): nowe partie dociągają się same.
-const RESYNC_MS = 5 * 60 * 1000;
+const RESYNC_MS = 20 * 1000;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !state.data || $("#results").classList.contains("hidden")) return;
   if (Date.now() - lastSync > RESYNC_MS) sync({ silent: true });
 });
+// Strona przywrócona z pamięci przeglądarki (iOS) albo okno znów aktywne.
+const resumeSync = () => {
+  if (!state.data || $("#results").classList.contains("hidden")) return;
+  if (Date.now() - lastSync > RESYNC_MS) sync({ silent: true });
+};
+window.addEventListener("pageshow", (e) => { if (e.persisted) resumeSync(); });
+window.addEventListener("focus", resumeSync);
 
 // Ktoś już coś oglądał: bibliotekę wykresów wczytujemy w wolnej chwili, żeby pierwsze wykresy były od razu.
 if (getRecent().length || new URLSearchParams(location.search).get("user")) {

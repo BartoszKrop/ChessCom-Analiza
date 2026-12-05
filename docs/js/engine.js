@@ -22,34 +22,21 @@ export const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp))
 // Celność ruchu z utraty szansy wygranej (wzór Lichess).
 export const moveAccuracy = (drop, k = 0.04354) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-k * Math.max(0, drop)) - 3.1669));
 // Chess.com karze średnie straty (5–15 pkt szansy) mocniej niż Lichess; dopasowane do partii DSbcLzDH (Chess.com: 79.7 vs 76.1).
-const GAME_K = 0.11;
+const GAME_K = 0.12;
 
-// Celność całej partii: średnia z (a) średniej ważonej zmiennością pozycji i (b) zwykłej średniej celności ruchów.
-// Wcześniej była tu średnia harmoniczna (Lichess), która jeden błąd w 27 ruchach potrafiła zamienić w -10 pkt; Chess.com tak
-// mocno nie karze (np. w partii z jednym pechowym patem na końcu miał lepszy wynik ten, kto grał lepiej w całej partii).
-// evals: ocena białych w każdej pozycji (n+1), drops: utrata szansy wygranej w każdym z n ruchów, whiteMoves: czy ruch i to ruch białych.
-// Lekkie dopasowanie do Chess.com (ich wyniki są bardziej „ściśnięte” do środka). Dopasowane do 4 porównań (średni błąd ok. 2,6 pkt zamiast 3,8).
-// Po dopasowaniu stromości kary (GAME_K) do Chess.com dodatkowe „ściskanie” nie jest już potrzebne.
+// Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
+// Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,
+// drugie zaniżało wyniki w partiach z dużą przewagą. Stromość kary (GAME_K) dopasowana do dwóch partii z Chess.com
+// (średni błąd ok. 2 pkt). evals: ocena białych w każdej pozycji, drops: utrata szansy wygranej w każdym ruchu,
+// isMine(i): czy ruch i należy do liczonej strony.
 export const calibrateAccuracy = (a) => Math.round(a * 10) / 10;
 export function gameAccuracy(evals, drops, isMine) {
-  const n = drops.length;
-  const wins = evals.map(winChance);
-  const w = Math.min(8, Math.max(2, Math.floor(n / 10)));
-  const sd = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
-  const windows = [];
-  for (let i = 0; i < Math.min(w, wins.length) - 2; i++) windows.push(wins.slice(0, w));
-  for (let i = 0; i + w <= wins.length; i++) windows.push(wins.slice(i, i + w));
-  const acc = [], wt = [];
-  for (let i = 0; i < n; i++) {
-    if (!isMine(i)) continue;
-    // Ruch bez straty (najlepszy lub poprawiający pozycję) = 100; inaczej wzór + 1 pkt „premii za niepewność analizy”.
-    acc.push(drops[i] <= 0 ? 100 : Math.min(100, Math.max(0, moveAccuracy(drops[i], GAME_K))));
-    wt.push(Math.min(12, Math.max(0.5, sd(windows[Math.min(i, windows.length - 1)] || [50]))));
+  const acc = [];
+  for (let i = 0; i < drops.length; i++) {
+    if (isMine(i)) acc.push(drops[i] <= 0 ? 100 : moveAccuracy(drops[i], GAME_K));
   }
   if (!acc.length) return 0;
-  const weighted = acc.reduce((x, a, i) => x + a * wt[i], 0) / wt.reduce((x, y) => x + y, 0);
-  const mean = acc.reduce((x, a) => x + a, 0) / acc.length;
-  return Math.round(((weighted + mean) / 2) * 10) / 10;
+  return Math.round((acc.reduce((x, a) => x + a, 0) / acc.length) * 10) / 10;
 }
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
 export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
@@ -234,7 +221,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v11|";
+const CACHE_PREFIX = "sf|v12|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

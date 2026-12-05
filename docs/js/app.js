@@ -756,7 +756,7 @@ async function engine() {
   }
   return engineMod;
 }
-const sfKey = (g) => `sf|v8|${g.link}`; // ten sam klucz co w engine.js
+const sfKey = (g) => `sf|v12|${g.link}`; // ten sam klucz co w engine.js
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {
   brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },

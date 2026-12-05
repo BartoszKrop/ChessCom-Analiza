@@ -946,7 +946,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
   ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " " }, xaxis: { fixedrange: true, ticks: "", nticks: 8 }, margin: { l: 26, r: 8, t: 8, b: 20 } })
     .then(() => chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2))));
-  panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
+  panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<button class="link-btn sf-redo"></button><div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
 
   const bestSanAt = (i) => (i < N ? r.plies[i].bestSan || r.plies[i].san : null);
 
@@ -1050,13 +1050,25 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     // Słabszy poziom niż już policzony nic nie zmienia: zostawiamy dokładniejszą analizę, a wybór działa dla kolejnych partii.
     if (l.depth <= (r.depth || 12)) {
       panel.querySelectorAll(".sf-source [data-level]").forEach((x) => x.classList.toggle("pick", x === b && l.depth < (r.depth || 12)));
-      if (l.depth < (r.depth || 12)) toast(`${l.name} analiza będzie używana dla kolejnych partii. Ta ma już dokładniejszą.`);
+      updateRedo();
+      if (l.depth < (r.depth || 12)) toast(`${l.name}: wybór dotyczy kolejnych partii. Żeby policzyć tę partię od nowa na tym poziomie, kliknij „Przeanalizuj ponownie”.`);
       return;
     }
     const wasFull = panel.classList.contains("full");
     if (wasFull) toggleFull(false);
     onDeeper(l.depth, wasFull);
   }));
+  // „Przeanalizuj ponownie”: kasuje zapis tej partii i liczy od nowa na wybranym poziomie (także niższym niż poprzedni).
+  const redoBtn = panel.querySelector(".sf-redo");
+  const updateRedo = () => { const l = sfLevel(eng); if (redoBtn) redoBtn.textContent = `↻ Przeanalizuj ponownie · ${l.name} (gł. ${l.depth})`; };
+  updateRedo();
+  redoBtn?.addEventListener("click", async () => {
+    const l = sfLevel(eng);
+    const wasFull = panel.classList.contains("full");
+    if (wasFull) toggleFull(false);
+    try { await cacheSet(sfKey(g), null); } catch { /* bez zapisu też zadziała */ }
+    onDeeper(l.depth, wasFull);
+  });
   panel.tabIndex = 0;
   panel.addEventListener("keydown", (e) => {
     if (panel.classList.contains("training")) return;

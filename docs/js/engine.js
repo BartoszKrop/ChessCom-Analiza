@@ -234,7 +234,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v10|";
+const CACHE_PREFIX = "sf|v11|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -305,7 +305,9 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
   moves.forEach((mv, i) => {
     const white = i % 2 === 0, sign = white ? 1 : -1;
     const winBefore = winChance(sign * evals[i]), winAfter = winChance(sign * evals[i + 1]);
-    const isBest = best[i] === mv.lan;
+    // Najlepszy ruch silnika wskazują dwa pola: „bestmove” i pierwszy ruch linii. Przy niedokończonej iteracji mogą się różnić,
+    // więc zagrany ruch równy któremukolwiek z nich liczy się jako najlepszy (inaczej „Znakomity” z sugestią tego samego ruchu).
+    const isBest = best[i] === mv.lan || pv[i][0] === mv.san;
     // Najlepszy ruch silnika nie traci nic; różnice między głębokościami obliczeń to szum.
     const drop = isBest ? 0 : Math.max(0, winBefore - winAfter);
     const gap = isBest && second[i] !== null ? winBefore - winChance(second[i]) : null;

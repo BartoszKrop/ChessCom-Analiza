@@ -1,17 +1,17 @@
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=86";
-import { renderBoard } from "./board.js?v=86";
-import { patterns } from "./insights.js?v=86";
-import { startTrainer } from "./trainer.js?v=86";
-import { initInstallPrompt } from "./install.js?v=86";
-import { disablePageZoom } from "./nozoom.js?v=86";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=86";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=86";
-import { tOpening, tReason } from "./i18n.js?v=86";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=87";
+import { renderBoard } from "./board.js?v=87";
+import { patterns } from "./insights.js?v=87";
+import { startTrainer } from "./trainer.js?v=87";
+import { initInstallPrompt } from "./install.js?v=87";
+import { disablePageZoom } from "./nozoom.js?v=87";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=87";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=87";
+import { tOpening, tReason } from "./i18n.js?v=87";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=86";
+} from "./stats.js?v=87";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -112,12 +112,12 @@ function plot(el, traces, layout = {}) {
     legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0, xanchor: "left" },
     xaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid"), showgrid: false },
     yaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid") },
-    hoverlabel: { namelength: -1 },
+    hoverlabel: { namelength: -1 }, dragmode: "pan",
   };
   const merged = { ...base, ...layout, xaxis: { ...base.xaxis, ...layout.xaxis }, yaxis: { ...base.yaxis, ...layout.yaxis } };
   // Rysujemy w następnej klatce, gdy siatka (np. dwa wykresy obok siebie) ma już docelowe szerokości.
   ensurePlotly().catch(() => {});
-  return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: false, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });
+  return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: true, displaylogo: false, modeBarButtons: [["resetScale2d"]], scrollZoom: true, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });
 }
 
 const isNarrow = () => window.innerWidth < 640;
@@ -208,8 +208,9 @@ function eloLayout() {
       },
       type: "date", tickformat: "%m.%Y",
     },
-    legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 1, xanchor: "right" },
-    margin: { l: 50, r: 50, t: 44, b: 40 },
+    // Legenda pod wykresem, żeby nie nachodziła na przyciski zakresu (góra) ani ikonę resetu.
+    legend: { orientation: "h", y: -0.16, yanchor: "top", x: 0.5, xanchor: "center" },
+    margin: { l: 50, r: 50, t: 44, b: 70 },
   };
 }
 
@@ -320,6 +321,7 @@ function sync({ silent = false } = {}) {
   if (!silent) showError($("#results-error"), null);
   const data = state.data, rival = state.rival;
   const before = data.games.length + (rival?.games.length || 0);
+  const oldMax = dataRange()[1];
   const prog = silent ? null : $("#progress2");
   const promise = (async () => {
     try {
@@ -330,7 +332,7 @@ function sync({ silent = false } = {}) {
       data.games = mergeGames(...parts.map((x) => x.games));
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
-      if (added > 0 || !silent) applyNewGames(added);
+      if (added > 0 || !silent) applyNewGames(added, oldMax);
       lastSync = Date.now();
     } catch (err) {
       if (state.data !== data) return;
@@ -347,11 +349,12 @@ let lastSync = 0;
 
 // Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
 // Gdy ktoś właśnie ogląda partię na szachownicy albo listę partii, nie ruszamy zakładki (nowe dane pokażą się przy jej zmianie).
-function applyNewGames(added) {
+function applyNewGames(added, oldMax) {
   const preset = document.querySelector("#presets button.on");
   if (preset) setPreset(Number(preset.dataset.days));
+  else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
-  const busy = $("#tab-content .sf-panel") || ["ana", "cana", "h2h"].includes(state.tab);
+  const busy = $("#tab-content .sf-panel");
   if (busy) renderHeader();
   else renderResults();
   if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
@@ -748,7 +751,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=86");
+    engineMod = await import("./engine.js?v=87");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1332,7 +1335,7 @@ function tabCompareStats(el, g1, g2) {
   const grid2 = document.createElement("div");
   grid2.className = "grid2";
   el.appendChild(grid2);
-  for (const [res, title] of [["W", "Jak wygrywają?"], ["L", "Jak przegrywają?"]]) {
+  for (const [res, title] of [["W", "Jak wygrywają?"]]) {
     const box = document.createElement("div");
     grid2.appendChild(box);
     const traces = [[g1, u1, "--p1"], [g2, u2, "--p2"]].map(([l, n, c]) => {
@@ -1503,11 +1506,18 @@ function init() {
 }
 
 // Powrót do aplikacji po dłuższej przerwie (np. po partii na Chess.com): nowe partie dociągają się same.
-const RESYNC_MS = 5 * 60 * 1000;
+const RESYNC_MS = 20 * 1000;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !state.data || $("#results").classList.contains("hidden")) return;
   if (Date.now() - lastSync > RESYNC_MS) sync({ silent: true });
 });
+// Strona przywrócona z pamięci przeglądarki (iOS) albo okno znów aktywne.
+const resumeSync = () => {
+  if (!state.data || $("#results").classList.contains("hidden")) return;
+  if (Date.now() - lastSync > RESYNC_MS) sync({ silent: true });
+};
+window.addEventListener("pageshow", (e) => { if (e.persisted) resumeSync(); });
+window.addEventListener("focus", resumeSync);
 
 // Ktoś już coś oglądał: bibliotekę wykresów wczytujemy w wolnej chwili, żeby pierwsze wykresy były od razu.
 if (getRecent().length || new URLSearchParams(location.search).get("user")) {

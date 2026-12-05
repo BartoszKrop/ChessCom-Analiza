@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=86";
+import { sanMoves } from "./parse.js?v=87";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -22,8 +22,9 @@ export const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp))
 // Celność ruchu z utraty szansy wygranej (wzór Lichess).
 export const moveAccuracy = (drop) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, drop)) - 3.1669));
 
-// Celność całej partii wzorem Lichess (zbliżonym do CAPS z Chess.com): średnia z (a) średniej ważonej zmiennością pozycji
-// i (b) średniej harmonicznej celności ruchów. Harmoniczna mocno karze pojedyncze poważne błędy, zwykła średnia je „rozmywa”.
+// Celność całej partii: średnia z (a) średniej ważonej zmiennością pozycji i (b) zwykłej średniej celności ruchów.
+// Wcześniej była tu średnia harmoniczna (Lichess), która jeden błąd w 27 ruchach potrafiła zamienić w -10 pkt; Chess.com tak
+// mocno nie karze (np. w partii z jednym pechowym patem na końcu miał lepszy wynik ten, kto grał lepiej w całej partii).
 // evals: ocena białych w każdej pozycji (n+1), drops: utrata szansy wygranej w każdym z n ruchów, whiteMoves: czy ruch i to ruch białych.
 // Lekkie dopasowanie do Chess.com (ich wyniki są bardziej „ściśnięte” do środka). Dopasowane do 4 porównań (średni błąd ok. 2,6 pkt zamiast 3,8).
 export const calibrateAccuracy = (a) => Math.round((0.8 * a + 14.5) * 10) / 10;
@@ -44,8 +45,8 @@ export function gameAccuracy(evals, drops, isMine) {
   }
   if (!acc.length) return 0;
   const weighted = acc.reduce((x, a, i) => x + a * wt[i], 0) / wt.reduce((x, y) => x + y, 0);
-  const harmonic = acc.length / acc.reduce((x, a) => x + 1 / Math.max(a, 0.5), 0);
-  return Math.round(((weighted + harmonic) / 2) * 10) / 10;
+  const mean = acc.reduce((x, a) => x + a, 0) / acc.length;
+  return Math.round(((weighted + mean) / 2) * 10) / 10;
 }
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
 export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
@@ -230,7 +231,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v8|";
+const CACHE_PREFIX = "sf|v9|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

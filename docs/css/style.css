@@ -466,3 +466,5 @@ body.noscroll #to-top { display: none; }
 .sf-panel > .sf-source { display: grid; justify-items: start; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: .85rem; opacity: 1; }
 .sf-panel > .sf-source > span { font-weight: 600; color: var(--muted); }
 .sf-panel > .sf-source .info { font-size: .75rem; opacity: .8; margin: 0; }
+.auto-latest { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+.auto-latest input { width: auto; margin: 0; }

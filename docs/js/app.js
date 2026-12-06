@@ -284,11 +284,14 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
 
 // ?latest=1 w adresie: po wczytaniu od razu otwiera analizę ostatniej partii (karta w zakładce Analiza).
 let wantLatest = false;
+let nextSfDepth = null;
 function openLatest() {
   if (!state.data?.games.length) return;
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
-  if (btn) btn.click();
+  if (!btn) return;
+  nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
+  btn.click();
 }
 
 async function startAnalysis(e) {
@@ -829,7 +832,8 @@ async function openSfPanel(anchor, g) {
   panel.className = "sf-panel card";
   panel.dataset.link = g.link;
   anchor.after(panel);
-  runSf(panel, g);
+  const depth = nextSfDepth; nextSfDepth = null;
+  runSf(panel, g, depth);
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.

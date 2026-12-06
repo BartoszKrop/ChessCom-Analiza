@@ -284,11 +284,15 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
 
 // ?latest=1 w adresie: po wczytaniu od razu otwiera analizę ostatniej partii (karta w zakładce Analiza).
 let wantLatest = false;
+let skipLatest = false;
+let nextSfDepth = null;
 function openLatest() {
-  if (!state.data?.games.length) return;
+  if (!state.data?.games.length || state.view !== "my") return;
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
-  if (btn) btn.click();
+  if (!btn) return;
+  nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
+  btn.click();
 }
 
 async function startAnalysis(e) {
@@ -297,7 +301,8 @@ async function startAnalysis(e) {
   const n1 = $("#p1-nick").value.trim(), p1 = $("#p1-plat").value;
   const n2 = $("#p2-nick").value.trim(), p2 = $("#p2-plat").value;
   if (!n1 || (state.scope !== "single" && !n2)) return;
-  const latest = wantLatest; wantLatest = false;
+  // Domyślnie po wczytaniu gracza od razu otwieramy ostatnią partię; można to wyłączyć (pole na ekranie startowym albo ?latest=0).
+  const latest = wantLatest || ($("#auto-latest").checked && !skipLatest); wantLatest = false; skipLatest = false;
   btn.disabled = true;
   showError($("#start-error"), null);
   ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
@@ -829,7 +834,8 @@ async function openSfPanel(anchor, g) {
   panel.className = "sf-panel card";
   panel.dataset.link = g.link;
   anchor.after(panel);
-  runSf(panel, g);
+  const depth = nextSfDepth; nextSfDepth = null;
+  runSf(panel, g, depth);
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.
@@ -1521,6 +1527,10 @@ function init() {
   setScope(scope);
   if (q.get("platform2")) $("#p2-plat").value = q.get("platform2") === "Lichess" ? "Lichess" : "Chess.com";
   if (q.get("user2")) $("#p2-nick").value = q.get("user2");
+  const auto = $("#auto-latest");
+  auto.checked = store.get("autoLatest", "1") !== "0";
+  auto.addEventListener("change", () => store.set("autoLatest", auto.checked ? "1" : "0"));
+  skipLatest = q.get("latest") === "0";
   wantLatest = q.get("latest") === "1";
   // Bez ?user= bierzemy ostatnio używanego gracza (zapamiętany nick albo ostatnio oglądany).
   const lastUser = q.get("user") || (wantLatest ? getRecent()[0]?.user || store.get("lastNick", "") : "");

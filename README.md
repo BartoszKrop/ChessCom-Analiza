@@ -10,7 +10,6 @@ Zakończone miesiące Chess.com i partie Lichess zapisują się w IndexedDB, wi�
 - Włączenie: **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
 - Link z nickiem od razu uruchamia analizę: `.../?user=NICK&platform=Chess.com` (albo `Lichess`).
 - `?latest=1` (np. `.../?user=NICK&latest=1`) otwiera od razu analizę ostatniej partii.
-- Powiadomienia na telefon po zakończonej partii: workflow `.github/workflows/notify.yml` (cron co ~5 min → ntfy.sh). Wymaga sekretu repozytorium `NTFY_TOPIC` i aplikacji ntfy na telefonie z subskrypcją tego tematu; opcjonalnie zmienna `CHESS_USER`.
 - Lokalnie: `python3 -m http.server -d docs` i otwórz http://localhost:8000.
 - Testy: `node --test tests/js/*.test.mjs`.
 

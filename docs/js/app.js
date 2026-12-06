@@ -282,12 +282,22 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
   lastSync = Date.now();
 }
 
+// ?latest=1 w adresie: po wczytaniu od razu otwiera analizę ostatniej partii (karta w zakładce Analiza).
+let wantLatest = false;
+function openLatest() {
+  if (!state.data?.games.length) return;
+  switchTab("ana");
+  const btn = document.querySelector("#a-list .gc-sf");
+  if (btn) btn.click();
+}
+
 async function startAnalysis(e) {
   e?.preventDefault();
   const btn = $("#start-btn");
   const n1 = $("#p1-nick").value.trim(), p1 = $("#p1-plat").value;
   const n2 = $("#p2-nick").value.trim(), p2 = $("#p2-plat").value;
   if (!n1 || (state.scope !== "single" && !n2)) return;
+  const latest = wantLatest; wantLatest = false;
   btn.disabled = true;
   showError($("#start-error"), null);
   ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
@@ -298,12 +308,15 @@ async function startAnalysis(e) {
     if (snaps.every(Boolean)) {
       snaps.forEach((x) => x.games.forEach(addLocalTime));
       applyLoaded(snaps[0], snaps[1], [n1, p1], [n2, p2]);
-      sync({ silent: true });
+      const syncing = sync({ silent: true });
+      // ?latest=1: najpierw dociągamy nowe partie, żeby „ostatnia” była naprawdę ostatnia.
+      if (latest) { await syncing; openLatest(); }
       return;
     }
     const a = await load(n1, p1, $("#progress"));
     const b = state.scope === "single" ? null : await load(n2, p2, $("#progress"));
     applyLoaded(a, b, [n1, p1], [n2, p2]);
+    if (latest) openLatest();
   } catch (err) {
     showError($("#start-error"), err);
   } finally {
@@ -1508,10 +1521,18 @@ function init() {
   setScope(scope);
   if (q.get("platform2")) $("#p2-plat").value = q.get("platform2") === "Lichess" ? "Lichess" : "Chess.com";
   if (q.get("user2")) $("#p2-nick").value = q.get("user2");
-  if (q.get("user")) {
-    $("#p1-nick").value = q.get("user");
+  wantLatest = q.get("latest") === "1";
+  // Bez ?user= bierzemy ostatnio używanego gracza (zapamiętany nick albo ostatnio oglądany).
+  const lastUser = q.get("user") || (wantLatest ? getRecent()[0]?.user || store.get("lastNick", "") : "");
+  if (lastUser) {
+    $("#p1-nick").value = lastUser;
+    if (!q.get("user") && wantLatest) {
+      const rec = getRecent().find((r) => r.user === lastUser && r.scope === "single");
+      if (rec?.plat) $("#p1-plat").value = rec.plat;
+    }
     startAnalysis();
   } else {
+    wantLatest = false;
     $("#p1-nick").value = store.get("lastNick", "");
   }
   $("#p1-nick").addEventListener("change", (e) => store.set("lastNick", e.target.value.trim()));

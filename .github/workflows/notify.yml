@@ -1,0 +1,32 @@
+name: Powiadomienie o partii
+
+# Co ok. 5 min sprawdza Chess.com i przy nowej zakończonej partii wysyła push przez ntfy.sh.
+# Wymaga sekretu repozytorium NTFY_TOPIC (długi, losowy temat ntfy).
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ostatnio widziana partia
+        uses: actions/cache@v4
+        with:
+          path: state
+          key: last-seen-${{ github.run_id }}
+          restore-keys: last-seen-
+      - run: node .github/scripts/notify.mjs
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          CHESS_USER: ${{ vars.CHESS_USER || 'Kropek76' }}

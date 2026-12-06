@@ -286,13 +286,24 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
 let wantLatest = false;
 let skipLatest = false;
 let nextSfDepth = null;
+let latestSession = null; // link ostatniej partii otwartej trybem „od razu ostatni mecz”
 function openLatest() {
   if (!state.data?.games.length || state.view !== "my") return;
+  latestSession = null;
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
   if (!btn) return;
   nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
   btn.click();
+  latestSession = btn.dataset.link || "x";
+}
+// Zamknięcie ostatniej partii albo przejście do innej zakładki = następnym razem zwykły widok (zapamiętane w przeglądarce).
+function endLatestSession() {
+  if (!latestSession) return;
+  latestSession = null;
+  store.set("autoLatest", "0");
+  const c = document.querySelector("#auto-latest");
+  if (c) c.checked = false;
 }
 
 async function startAnalysis(e) {
@@ -313,9 +324,11 @@ async function startAnalysis(e) {
     if (snaps.every(Boolean)) {
       snaps.forEach((x) => x.games.forEach(addLocalTime));
       applyLoaded(snaps[0], snaps[1], [n1, p1], [n2, p2]);
-      const syncing = sync({ silent: true });
-      // ?latest=1: najpierw dociągamy nowe partie, żeby „ostatnia” była naprawdę ostatnia.
-      if (latest) { await syncing; openLatest(); }
+      // Ostatnia partia otwiera się od razu z pamięci; gdy sieć dowiezie jeszcze nowszą, przeskakujemy na nią.
+      if (latest) openLatest();
+      const before = latestSession;
+      await sync({ silent: true });
+      if (latest && latestSession === before && state.data.games.at(-1)?.link !== before) openLatest();
       return;
     }
     const a = await load(n1, p1, $("#progress"));
@@ -532,6 +545,7 @@ function renderTab() {
 }
 
 function switchTab(tab) {
+  if (tab !== "ana") endLatestSession();
   state.tab = tab;
   if (tab !== "__rival") store.set("tab:" + (state.view === "compare" ? "cmp" : "my"), tab);
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
@@ -828,7 +842,7 @@ async function openSfPanel(anchor, g) {
   if (next?.classList.contains("sf-panel")) {
     const same = next.dataset.link === g.link;
     next.remove();
-    if (same) return;
+    if (same) { endLatestSession(); return; }
   }
   const panel = document.createElement("div");
   panel.className = "sf-panel card";
@@ -1466,7 +1480,7 @@ window.addEventListener("resize", () => {
   if (isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); renderTab(); }
 });
 
-function init() {
+async function init() {
   $("#theme").value = store.get("theme", "chesscom");
   applyTheme($("#theme").value);
   $("#op-lang").value = state.opLang;
@@ -1483,6 +1497,7 @@ function init() {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.tab === "__rival") { state.rival = null; renderResults(); return; }
+    if (b.dataset.tab !== "ana") endLatestSession();
     state.tab = b.dataset.tab;
     store.set("tab:" + (state.view === "compare" ? "cmp" : "my"), state.tab);
     document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
@@ -1529,17 +1544,20 @@ function init() {
   if (q.get("user2")) $("#p2-nick").value = q.get("user2");
   const auto = $("#auto-latest");
   auto.checked = store.get("autoLatest", "1") !== "0";
-  auto.addEventListener("change", () => store.set("autoLatest", auto.checked ? "1" : "0"));
+  auto.addEventListener("change", () => { store.set("autoLatest", auto.checked ? "1" : "0"); latestSession = null; });
   skipLatest = q.get("latest") === "0";
   wantLatest = q.get("latest") === "1";
-  // Bez ?user= bierzemy ostatnio używanego gracza (zapamiętany nick albo ostatnio oglądany).
-  const lastUser = q.get("user") || (wantLatest ? getRecent()[0]?.user || store.get("lastNick", "") : "");
+  // Bez ?user= bierzemy ostatnio oglądanego gracza, ale tylko gdy jest już w pamięci (wtedy wczytuje się od razu).
+  let lastUser = q.get("user");
+  if (!lastUser) {
+    const rec = getRecent().find((r) => r.scope === "single");
+    if (rec && (await cachedPlayer(rec.user, rec.plat).catch(() => null))) {
+      lastUser = rec.user;
+      $("#p1-plat").value = rec.plat === "Lichess" ? "Lichess" : "Chess.com";
+    }
+  }
   if (lastUser) {
     $("#p1-nick").value = lastUser;
-    if (!q.get("user") && wantLatest) {
-      const rec = getRecent().find((r) => r.user === lastUser && r.scope === "single");
-      if (rec?.plat) $("#p1-plat").value = rec.plat;
-    }
     startAnalysis();
   } else {
     wantLatest = false;

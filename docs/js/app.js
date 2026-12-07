@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=92";
-import { renderBoard } from "./board.js?v=92";
-import { patterns } from "./insights.js?v=92";
-import { startTrainer } from "./trainer.js?v=92";
-import { initInstallPrompt } from "./install.js?v=92";
-import { disablePageZoom } from "./nozoom.js?v=92";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=92";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=92";
-import { tOpening, tReason } from "./i18n.js?v=92";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=93";
+import { renderBoard } from "./board.js?v=93";
+import { patterns } from "./insights.js?v=93";
+import { startTrainer } from "./trainer.js?v=93";
+import { initInstallPrompt } from "./install.js?v=93";
+import { disablePageZoom } from "./nozoom.js?v=93";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=93";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=93";
+import { tOpening, tReason } from "./i18n.js?v=93";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=92";
+} from "./stats.js?v=93";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -784,7 +784,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=92");
+    engineMod = await import("./engine.js?v=93");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1056,7 +1056,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       }
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || "🏁"} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
-    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}${cur < N && r.plies[cur].bestSan ? ` <button class="best-mini" data-nav="var" data-base="${cur}" title="Pokaż na planszy najlepszy ruch zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}</div>`;
+    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? ` <button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}</div>`;
     info.innerHTML = html;
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));

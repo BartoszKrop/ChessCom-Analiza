@@ -1,17 +1,17 @@
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=88";
-import { renderBoard } from "./board.js?v=88";
-import { patterns } from "./insights.js?v=88";
-import { startTrainer } from "./trainer.js?v=88";
-import { initInstallPrompt } from "./install.js?v=88";
-import { disablePageZoom } from "./nozoom.js?v=88";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=88";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=88";
-import { tOpening, tReason } from "./i18n.js?v=88";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=89";
+import { renderBoard } from "./board.js?v=89";
+import { patterns } from "./insights.js?v=89";
+import { startTrainer } from "./trainer.js?v=89";
+import { initInstallPrompt } from "./install.js?v=89";
+import { disablePageZoom } from "./nozoom.js?v=89";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=89";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=89";
+import { tOpening, tReason } from "./i18n.js?v=89";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=88";
+} from "./stats.js?v=89";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -783,7 +783,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=88");
+    engineMod = await import("./engine.js?v=89");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1049,12 +1049,13 @@ function sfViewer(panel, g, r, eng, onDeeper) {
         <div class="sf-verdict" style="--k:${k.color}"><b>${k.name}</b>${last.drop >= 1 ? ` · −${Math.round(last.drop)}% szans na wygraną` : ""}</div>
         ${whyText(last.why) ? `<div class="sf-why">${esc(whyText(last.why))}</div>` : ""}`;
       if (instead) html += `<div class="legend"><span><i style="background:#3aa655"></i>zagrany ruch</span><span><i style="background:#4a90d9"></i>${k.err ? "ruch, który należało zagrać" : "najlepszy ruch silnika"}</span></div>`;
-      if (last.bestSan && (k.err || last.kind === "good" || last.kind === "excellent")) {
-        html += `<div class="${k.err ? "" : "muted"}">${k.err ? "Lepiej było" : "Najlepszy był"}: <b>${esc(k.err && last.line.length ? last.line.slice(0, 4).join(" ") : last.bestSan)}</b> <button class="icon-btn" data-nav="var" data-base="${cur - 1}" aria-label="Zobacz linię na planszy" title="Zobacz linię na planszy">▶</button></div>`;
+      if (last.bestSan) {
+        html += `<button class="best-btn" data-nav="var" data-base="${cur - 1}" title="Pokaż na planszy ruch silnika zamiast zagranego i kilka kolejnych">★ Pokaż najlepszy ruch</button>`;
+        if (k.err && last.line.length) html += `<div class="muted">Lepiej było: <b>${esc(last.line.slice(0, 4).join(" "))}</b></div>`;
       }
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || "🏁"} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
-    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>${cur < N && r.plies[cur].line.length ? ` <button class="icon-btn" data-nav="var" data-base="${cur}" aria-label="Zobacz linię na planszy" title="Zobacz linię na planszy">▶</button>` : ""}` : ""}</div>`;
+    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
     info.innerHTML = html;
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));

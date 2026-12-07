@@ -1,6 +1,6 @@
 // Tryb „ćwicz błędy”: pozycje sprzed Twoich błędów z partii, trzeba kliknąć właściwy ruch (ten, który wskazał silnik).
 import { Chess } from "../vendor/chess.js";
-import { renderBoard } from "./board.js?v=88";
+import { renderBoard } from "./board.js?v=89";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BAD = ["blunder", "mistake", "miss"];
@@ -24,10 +24,10 @@ export function startTrainer(panel, g, r, flip, onExit) {
     const { p, i } = items[k];
     const best = r.best[i];
     const prev = i ? r.plies[i - 1] : null;
-    const arrows = shown || done ? [{ from: best.slice(0, 2), to: best.slice(2, 4), color: "#4a90d9" }] : [];
+    const arrows = done && !ov ? [{ from: best.slice(0, 2), to: best.slice(2, 4), color: "#4a90d9" }] : [];
     const arr = ov ? [] : arrows;
     renderBoard(boardEl, ov ? { fen: ov.fen, flip, last: [ov.from, ov.to], anim: { from: ov.from, to: ov.to }, arrows: arr } : { fen: r.fens[i], flip, last: prev ? [prev.from, prev.to] : null, arrows: arr });
-    if (hinted && !done && !shown) boardEl.querySelector(`[data-sq="${best.slice(0, 2)}"]`)?.classList.add("hint");
+    if (hinted && !done && !shown) boardEl.querySelector(`[data-sq="${best.slice(0, 2)}"]`)?.classList.add("tr-hint");
     if (sel) {
       boardEl.querySelector(`[data-sq="${sel}"]`)?.classList.add("sel");
       for (const m of chessAt().moves({ square: sel, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
@@ -57,8 +57,9 @@ export function startTrainer(panel, g, r, flip, onExit) {
   const stop = () => { clearTimeout(timer); ov = null; busy = false; reply = ""; wrong = null; };
   const reset = () => { stop(); sel = null; hinted = shown = done = false; tries = mistakes = 0; };
   // Poprawny ruch: figura faktycznie się przesuwa, po chwili odpowiada rywal (kolejny ruch linii silnika).
-  const solveOk = (m) => {
-    done = true; solved++; if (!hinted && !mistakes) clean++; sel = null; wrong = null;
+  const solveOk = (m, count = true) => {
+    if (count) { done = true; solved++; if (!hinted && !mistakes) clean++; }
+    sel = null; wrong = null;
     ov = { fen: m.after, from: m.from, to: m.to };
     draw();
     const rep = items[k].p.line?.[1];
@@ -94,7 +95,11 @@ export function startTrainer(panel, g, r, flip, onExit) {
     const t = e.target.closest("[data-tr]")?.dataset.tr;
     if (!t) return;
     if (t === "hint") { hinted = true; draw(); }
-    else if (t === "show") { stop(); shown = true; sel = null; draw(); }
+    else if (t === "show") {
+      stop(); shown = true; sel = null;
+      const c = chessAt(), b = r.best[items[k].i], m = c.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || "q" });
+      m.after = c.fen(); solveOk(m, false);
+    }
     else if (t === "next") { if (k >= items.length - 1) summary(); else { k++; reset(); draw(); } }
     else if (t === "exit") finish();
     else if (t === "again") { boardEl.style.opacity = boardEl.style.pointerEvents = ""; k = 0; solved = clean = 0; reset(); draw(); }

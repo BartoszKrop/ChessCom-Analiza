@@ -1,17 +1,18 @@
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=89";
-import { renderBoard } from "./board.js?v=89";
-import { patterns } from "./insights.js?v=89";
-import { startTrainer } from "./trainer.js?v=89";
-import { initInstallPrompt } from "./install.js?v=89";
-import { disablePageZoom } from "./nozoom.js?v=89";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=89";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=89";
-import { tOpening, tReason } from "./i18n.js?v=89";
+import { Chess } from "../vendor/chess.js";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=91";
+import { renderBoard } from "./board.js?v=91";
+import { patterns } from "./insights.js?v=91";
+import { startTrainer } from "./trainer.js?v=91";
+import { initInstallPrompt } from "./install.js?v=91";
+import { disablePageZoom } from "./nozoom.js?v=91";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=91";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=91";
+import { tOpening, tReason } from "./i18n.js?v=91";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=89";
+} from "./stats.js?v=91";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -783,7 +784,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=89");
+    engineMod = await import("./engine.js?v=91");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1003,6 +1004,10 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   function updateVar() {
     const { base, steps, n } = vr, st = n ? steps[n - 1] : null;
     renderBoard(boardEl, { fen: st ? st.fen : r.fens[base], flip, last: st ? [st.from, st.to] : null, anim: animate && st ? { from: st.from, to: st.to } : null, arrows: [] });
+    boardEl.firstElementChild.classList.add("hypo");
+    boardEl.insertAdjacentHTML("beforeend", `<div class="bd-var"><span>Hipoteza</span><button data-var="first" aria-label="Początek linii" title="Początek linii">⏮</button><button data-var="prev" aria-label="Poprzedni ruch linii" title="Poprzedni">◀</button><button data-var="next" aria-label="Następny ruch linii" title="Następny">▶</button><button data-var="close" aria-label="Wróć do partii" title="Wróć do partii">✕</button></div>`);
+    boardEl.querySelector('[data-var="prev"]').classList.toggle("dim", n === 0);
+    boardEl.querySelector('[data-var="next"]').classList.toggle("dim", n === steps.length);
     const ev = r.evals[base], white = eng.winChance(ev), fill = panel.querySelector(".evalbar .fill");
     fill.style.height = `${white}%`; fill.style.top = flip ? "0" : "auto"; fill.style.bottom = flip ? "auto" : "0";
     let no = Math.floor(base / 2) + 1, w = base % 2 === 0, txt = "";
@@ -1012,10 +1017,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       if (!w) no++;
       w = !w;
     });
-    info.innerHTML = `<div class="sf-move">Linia silnika</div><div class="var-line">${txt}</div>
-      <div class="var-btns"><button data-var="first" aria-label="Początek linii" title="Początek linii">⏮</button><button data-var="prev" aria-label="Poprzedni ruch linii" title="Poprzedni">◀</button><button data-var="next" aria-label="Następny ruch linii" title="Następny">▶</button><button data-var="close" aria-label="Zamknij podgląd" title="Zamknij">✕</button></div>`;
-    info.querySelector('[data-var="prev"]').classList.toggle("dim", n === 0);
-    info.querySelector('[data-var="next"]').classList.toggle("dim", n === steps.length);
+    info.innerHTML = `<div class="sf-move">Hipotetyczna linia silnika</div><div class="var-line">${txt}</div><div class="muted">To tylko podgląd: ✕ wraca do prawdziwej partii.</div>`;
   }
 
   function update() {
@@ -1028,6 +1030,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (instead) arrows.push({ from: instead.slice(0, 2), to: instead.slice(2, 4), color: "#4a90d9" });
 
     renderBoard(boardEl, { fen: r.fens[cur], flip, anim: animate && last ? { from: last.from, to: last.to } : null, last: last ? [last.from, last.to] : null, lastColor: last && KIND[last.kind].list ? KIND[last.kind].color : "", arrows, badge: last ? { sq: last.to, html: badge(last.kind, "board") } : null });
+    // Mała ikona na planszy: tylko gdy zagrany ruch nie był najlepszy; pokazuje hipotetyczną planszę z ruchem silnika.
+    if (last?.bestSan) boardEl.insertAdjacentHTML("beforeend", `<button class="bd-best" data-nav="var" data-base="${cur - 1}" aria-label="Pokaż najlepszy ruch" title="Pokaż najlepszy ruch (podgląd hipotetyczny)">★</button>`);
     // Koniec partii widać na samej planszy (zwykły widok nie ma już opisu pod planszą).
     if (cur === N) boardEl.insertAdjacentHTML("beforeend", `<div class="sf-boardend ${g.result}">${END_ICON[g.result] || "🏁"} ${esc(endText(g))}</div>`);
 
@@ -1050,7 +1054,6 @@ function sfViewer(panel, g, r, eng, onDeeper) {
         ${whyText(last.why) ? `<div class="sf-why">${esc(whyText(last.why))}</div>` : ""}`;
       if (instead) html += `<div class="legend"><span><i style="background:#3aa655"></i>zagrany ruch</span><span><i style="background:#4a90d9"></i>${k.err ? "ruch, który należało zagrać" : "najlepszy ruch silnika"}</span></div>`;
       if (last.bestSan) {
-        html += `<button class="best-btn" data-nav="var" data-base="${cur - 1}" title="Pokaż na planszy ruch silnika zamiast zagranego i kilka kolejnych">★ Pokaż najlepszy ruch</button>`;
         if (k.err && last.line.length) html += `<div class="muted">Lepiej było: <b>${esc(last.line.slice(0, 4).join(" "))}</b></div>`;
       }
     }

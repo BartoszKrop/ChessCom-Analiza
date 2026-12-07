@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=91";
-import { renderBoard } from "./board.js?v=91";
-import { patterns } from "./insights.js?v=91";
-import { startTrainer } from "./trainer.js?v=91";
-import { initInstallPrompt } from "./install.js?v=91";
-import { disablePageZoom } from "./nozoom.js?v=91";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=91";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=91";
-import { tOpening, tReason } from "./i18n.js?v=91";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=92";
+import { renderBoard } from "./board.js?v=92";
+import { patterns } from "./insights.js?v=92";
+import { startTrainer } from "./trainer.js?v=92";
+import { initInstallPrompt } from "./install.js?v=92";
+import { disablePageZoom } from "./nozoom.js?v=92";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=92";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=92";
+import { tOpening, tReason } from "./i18n.js?v=92";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=91";
+} from "./stats.js?v=92";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -784,7 +784,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=91");
+    engineMod = await import("./engine.js?v=92");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1030,8 +1030,6 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (instead) arrows.push({ from: instead.slice(0, 2), to: instead.slice(2, 4), color: "#4a90d9" });
 
     renderBoard(boardEl, { fen: r.fens[cur], flip, anim: animate && last ? { from: last.from, to: last.to } : null, last: last ? [last.from, last.to] : null, lastColor: last && KIND[last.kind].list ? KIND[last.kind].color : "", arrows, badge: last ? { sq: last.to, html: badge(last.kind, "board") } : null });
-    // Mała ikona na planszy: tylko gdy zagrany ruch nie był najlepszy; pokazuje hipotetyczną planszę z ruchem silnika.
-    if (last?.bestSan) boardEl.insertAdjacentHTML("beforeend", `<button class="bd-best" data-nav="var" data-base="${cur - 1}" aria-label="Pokaż najlepszy ruch" title="Pokaż najlepszy ruch (podgląd hipotetyczny)">★</button>`);
     // Koniec partii widać na samej planszy (zwykły widok nie ma już opisu pod planszą).
     if (cur === N) boardEl.insertAdjacentHTML("beforeend", `<div class="sf-boardend ${g.result}">${END_ICON[g.result] || "🏁"} ${esc(endText(g))}</div>`);
 
@@ -1058,7 +1056,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       }
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || "🏁"} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
-    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
+    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}${cur < N && r.plies[cur].bestSan ? ` <button class="best-mini" data-nav="var" data-base="${cur}" title="Pokaż na planszy najlepszy ruch zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}</div>`;
     info.innerHTML = html;
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));

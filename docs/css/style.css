@@ -468,3 +468,11 @@ body.noscroll #to-top { display: none; }
 .sf-panel > .sf-source .info { font-size: .75rem; opacity: .8; margin: 0; }
 .auto-latest { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
 .auto-latest input { width: auto; margin: 0; }
+/* Podgląd linii silnika i przyciski-ikony */
+.icon-btn { min-height: 0; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: none; color: var(--accent); font-size: 12px; line-height: 1; vertical-align: middle; }
+.var-line { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.var-mv { min-height: 0; padding: 2px 7px; border-radius: 6px; border: 1px solid transparent; background: none; font-weight: 600; }
+.var-mv.on { background: var(--accent); color: #fff; }
+.var-btns { display: flex; gap: 8px; margin-top: 8px; }
+.var-btns button { flex: 1; min-height: 38px; }
+.var-btns .dim { opacity: .4; }

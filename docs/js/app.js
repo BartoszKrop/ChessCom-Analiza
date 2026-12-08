@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=93";
-import { renderBoard } from "./board.js?v=93";
-import { patterns } from "./insights.js?v=93";
-import { startTrainer } from "./trainer.js?v=93";
-import { initInstallPrompt } from "./install.js?v=93";
-import { disablePageZoom } from "./nozoom.js?v=93";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=93";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=93";
-import { tOpening, tReason } from "./i18n.js?v=93";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=94";
+import { renderBoard } from "./board.js?v=94";
+import { patterns } from "./insights.js?v=94";
+import { startTrainer } from "./trainer.js?v=94";
+import { initInstallPrompt } from "./install.js?v=94";
+import { disablePageZoom } from "./nozoom.js?v=94";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=94";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=94";
+import { tOpening, tReason } from "./i18n.js?v=94";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=93";
+} from "./stats.js?v=94";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -46,6 +46,7 @@ const state = {
   tab: null,
   opLang: store.get("opLang", "pl"),
   filters: { from: "", to: "", mode: "", colors: ["w", "b"], hourMin: 0, hourMax: 23 },
+  insMonth: null, // miesiąc pokazywany w „Wnioski”
   anaPreset: null, // np. { group } po kliknięciu debiutu
 };
 
@@ -113,12 +114,13 @@ function plot(el, traces, layout = {}) {
     legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0, xanchor: "left" },
     xaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid"), showgrid: false },
     yaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid") },
-    hoverlabel: { namelength: -1 }, dragmode: "pan",
+    hoverlabel: { namelength: -1 }, dragmode: false,
   };
-  const merged = { ...base, ...layout, xaxis: { ...base.xaxis, ...layout.xaxis }, yaxis: { ...base.yaxis, ...layout.yaxis } };
+  // Wykresy są nieruchome: bez przesuwania, przybliżania i zmiany zakresu.
+  const merged = { ...base, ...layout, dragmode: false, xaxis: { ...base.xaxis, ...layout.xaxis, fixedrange: true }, yaxis: { ...base.yaxis, ...layout.yaxis, fixedrange: true } };
   // Rysujemy w następnej klatce, gdy siatka (np. dwa wykresy obok siebie) ma już docelowe szerokości.
   ensurePlotly().catch(() => {});
-  return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: true, displaylogo: false, modeBarButtons: [["resetScale2d"]], scrollZoom: true, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });
+  return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: false, displaylogo: false, scrollZoom: false, doubleClick: false, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });
 }
 
 const isNarrow = () => window.innerWidth < 640;
@@ -568,13 +570,26 @@ const signed = (v) => (v > 0 ? `+${v}` : String(v));
 const wdlBar = (r) => `<div class="wdl" title="W ${r.w} / R ${r.d} / P ${r.l}"><i style="width:${(r.w / r.n) * 100}%;background:var(--win)"></i><i style="width:${(r.d / r.n) * 100}%;background:var(--draw)"></i><i style="width:${(r.l / r.n) * 100}%;background:var(--loss)"></i></div>`;
 
 // ----- Wnioski
-function tabInsights(el, games) {
+function tabInsights(el, allGames) {
+  // Wnioski dotyczą jednego wybranego miesiąca; dane ogólne (all-time) są w zakładkach Statystyki i Czas.
+  const months = [...new Set(allGames.map((g) => g.month))].sort();
+  if (!months.includes(state.insMonth)) state.insMonth = months[months.length - 1];
+  const idx = months.indexOf(state.insMonth);
+  const bar = document.createElement("div");
+  bar.className = "month-pick";
+  bar.innerHTML = `<button data-d="-1" title="Poprzedni miesiąc" ${idx <= 0 ? "disabled" : ""}>‹</button>
+    <select title="Miesiąc">${months.slice().reverse().map((m) => `<option value="${m}" ${m === state.insMonth ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select>
+    <button data-d="1" title="Następny miesiąc" ${idx >= months.length - 1 ? "disabled" : ""}>›</button>`;
+  el.appendChild(bar);
+  bar.querySelector("select").addEventListener("change", (e) => { state.insMonth = e.target.value; renderTab(); });
+  bar.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.insMonth = months[idx + Number(b.dataset.d)]; renderTab(); }));
+
+  const month = state.insMonth;
+  const games = allGames.filter((g) => g.month === month);
   const overall = pct(counts(games).W, games.length);
 
   // Podsumowanie miesiąca
-  const month = games[games.length - 1].month;
-  const cur = monthSummary(games, month), prev = monthSummary(games, prevMonth(month));
-  el.insertAdjacentHTML("beforeend", `<h3>Podsumowanie: ${monthName(month)}</h3>`);
+  const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
   const delta = (a, b, unit = "") => (prev.n ? `${signed(a - b)}${unit} vs ${monthName(prev.month).split(" ")[0]}` : "brak partii miesiąc wcześniej");
   const eloCards = Object.entries(cur.elo).map(([m, e]) => metric(`${m}`, e.end, `${signed(e.change)} w tym miesiącu`)).join("");
   el.insertAdjacentHTML("beforeend", `<div class="metrics">
@@ -588,7 +603,7 @@ function tabInsights(el, games) {
   const drop = SESSION_ORDER.slice(1).find((k) => ses.get(k)?.n >= SMALL_SAMPLE && ses.get(k).winPct <= overall - 5);
   info(el, drop
     ? `Od ${drop}. partii w sesji wygrywasz wyraźnie rzadziej (${ses.get(drop).winPct}% przy średniej ${overall}%). Dobry moment na przerwę.`
-    : `Liczba partii w sesji nie obniża wyraźnie Twoich wyników (średnio ${overall}%).`);
+    : `Liczba partii w sesji nie obniża wyraźnie Twoich wyników w tym miesiącu (średnio ${overall}%).`);
 
   // Siła rywala
   const diff = ratingDiffWin(games);
@@ -597,24 +612,27 @@ function tabInsights(el, games) {
   const wn = weak.reduce((s, e) => s + e.n, 0), ww = weak.reduce((s, e) => s + e.w, 0);
   if (wn >= SMALL_SAMPLE) info(el, `Z rywalami słabszymi o ponad 100 pkt wygrywasz ${pct(ww, wn)}% (${wn} partii).`);
 
-  // Na czas
+  // Szybkie poddania
+  const qr = quickResigns(games);
+  el.insertAdjacentHTML("beforeend", `<h3 title="Porażki przez poddanie albo porzucenie partii przed 20. ruchem">Szybkie poddania (przed 20. ruchem) ⓘ</h3>`);
+  if (!qr.n) info(el, "Brak szybkich poddań w tym miesiącu. Walczysz do końca 💪");
+  else {
+    el.insertAdjacentHTML("beforeend", `<div class="metrics">${metric("Szybkie poddania", qr.n, `${qr.pct}% wszystkich porażek`)}${qr.byMode.map((r) => metric(r.mode, `${r.pct}%`, `${r.n} z ${r.losses} porażek`)).join("")}</div>`);
+    el.insertAdjacentHTML("beforeend", `<div class="callout">Najczęściej w debiutach: ${qr.byGroup.map((o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.n})`).join(", ")}</div>`);
+  }
+}
+
+// Partie rozstrzygnięte na czas i najczęstsi rywale (all-time): dane ogólne, nie wnioski miesięczne.
+function timeResultsBox(el, games) {
   el.insertAdjacentHTML("beforeend", "<h3>Partie rozstrzygnięte na czas</h3>");
   table(el, [
     { key: "mode", label: "Tryb" },
     { key: "lossPct", label: "Porażki na czas", num: true, nowrap: true, html: (r) => `${r.lossPct}% <span class="muted">(${r.lostOnTime}/${r.losses})</span>` },
     { key: "winPct", label: "Wygrane na czas", num: true, nowrap: true, html: (r) => `${r.winPct}% <span class="muted">(${r.wonOnTime}/${r.wins})</span>` },
   ], timeResults(games));
+}
 
-  // Szybkie poddania
-  const qr = quickResigns(games);
-  el.insertAdjacentHTML("beforeend", `<h3 title="Porażki przez poddanie albo porzucenie partii przed 20. ruchem">Szybkie poddania (przed 20. ruchem) ⓘ</h3>`);
-  if (!qr.n) info(el, "Brak szybkich poddań. Walczysz do końca 💪");
-  else {
-    el.insertAdjacentHTML("beforeend", `<div class="metrics">${metric("Szybkie poddania", qr.n, `${qr.pct}% wszystkich porażek`)}${qr.byMode.map((r) => metric(r.mode, `${r.pct}%`, `${r.n} z ${r.losses} porażek`)).join("")}</div>`);
-    el.insertAdjacentHTML("beforeend", `<div class="callout">Najczęściej w debiutach: ${qr.byGroup.map((o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.n})`).join(", ")}</div>`);
-  }
-
-  // Rywale
+function opponentsBox(el, games) {
   const opps = opponents(games);
   el.insertAdjacentHTML("beforeend", "<h3>Najczęstsi rywale</h3>");
   if (!opps.length) return info(el, "Brak rywali z co najmniej 3 partiami.");
@@ -685,6 +703,7 @@ function tabStats(el, games) {
     grid.appendChild(box);
     plot(chartBox(box, title), [{ type: "pie", hole: 0.4, labels: r.items.map(([k]) => tReason(k)), values: r.items.map(([, v]) => v), marker: { colors: palette }, sort: false }]);
   }
+  opponentsBox(el, games);
 }
 
 const MONTHS_PL = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
@@ -724,6 +743,7 @@ function tabHist(el, games) {
 }
 
 function tabTime(el, games) {
+  timeResultsBox(el, games);
   const hours = Array.from({ length: 24 }, (_, i) => i);
   el.insertAdjacentHTML("beforeend", `<div class="info small">Zielone słupki: powyżej 50% wygranych, czerwone: poniżej. Przygaszone: mniej niż ${SMALL_SAMPLE} partii, więc wynik jest mało wiarygodny.</div>`);
   plot(chartBox(el, "Skuteczność wg godzin"), [winBar(groupWin(games, (g) => g.hour), hours, "Win%")], { ...LINE50, yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { dtick: isNarrow() ? 3 : 1, title: { text: "Godzina" } } });
@@ -784,7 +804,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=93");
+    engineMod = await import("./engine.js?v=94");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

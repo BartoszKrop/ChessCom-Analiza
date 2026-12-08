@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=95";
-import { renderBoard } from "./board.js?v=95";
-import { patterns } from "./insights.js?v=95";
-import { startTrainer } from "./trainer.js?v=95";
-import { initInstallPrompt } from "./install.js?v=95";
-import { disablePageZoom } from "./nozoom.js?v=95";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=95";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=95";
-import { tOpening, tReason } from "./i18n.js?v=95";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=96";
+import { renderBoard } from "./board.js?v=96";
+import { patterns } from "./insights.js?v=96";
+import { startTrainer } from "./trainer.js?v=96";
+import { initInstallPrompt } from "./install.js?v=96";
+import { disablePageZoom } from "./nozoom.js?v=96";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=96";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=96";
+import { tOpening, tReason } from "./i18n.js?v=96";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=95";
+} from "./stats.js?v=96";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -311,14 +311,14 @@ function endLatestSession() {
   if (c) c.checked = false;
 }
 
-async function startAnalysis(e) {
+async function startAnalysis(e, auto = false) {
   e?.preventDefault();
   const btn = $("#start-btn");
   const n1 = $("#p1-nick").value.trim(), p1 = $("#p1-plat").value;
   const n2 = $("#p2-nick").value.trim(), p2 = $("#p2-plat").value;
   if (!n1 || (state.scope !== "single" && !n2)) return;
-  // Domyślnie po wczytaniu gracza od razu otwieramy ostatnią partię; można to wyłączyć (pole na ekranie startowym albo ?latest=0).
-  const latest = wantLatest || ($("#auto-latest").checked && !skipLatest); wantLatest = false; skipLatest = false;
+  // Domyślnie przy wejściu do aplikacji od razu otwieramy ostatnią partię; można to wyłączyć (pole na ekranie startowym albo ?latest=0).
+  const latest = auto && (wantLatest || ($("#auto-latest").checked && !skipLatest)); // tylko przy wejściu do aplikacji, nie po ręcznym kliknięciu wantLatest = false; skipLatest = false;
   btn.disabled = true;
   showError($("#start-error"), null);
   ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
@@ -806,7 +806,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=95");
+    engineMod = await import("./engine.js?v=96");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1639,7 +1639,7 @@ async function init() {
   }
   if (lastUser) {
     $("#p1-nick").value = lastUser;
-    startAnalysis();
+    startAnalysis(null, true);
   } else {
     wantLatest = false;
     $("#p1-nick").value = store.get("lastNick", "");

@@ -289,6 +289,7 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
 let wantLatest = false;
 let skipLatest = false;
 let nextSfDepth = null;
+let nextSfFull = false; // „od razu ostatni mecz”: po analizie otwórz też pełną analizę
 let latestSession = null; // link ostatniej partii otwartej trybem „od razu ostatni mecz”
 function openLatest() {
   if (!state.data?.games.length || state.view !== "my") return;
@@ -296,6 +297,7 @@ function openLatest() {
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
   if (!btn) return;
+  nextSfFull = true;
   nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
   btn.click();
   latestSession = btn.dataset.link || "x";
@@ -869,8 +871,8 @@ async function openSfPanel(anchor, g) {
   panel.className = "sf-panel card";
   panel.dataset.link = g.link;
   anchor.after(panel);
-  const depth = nextSfDepth; nextSfDepth = null;
-  runSf(panel, g, depth);
+  const depth = nextSfDepth, full = nextSfFull; nextSfDepth = null; nextSfFull = false;
+  runSf(panel, g, depth, full);
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.

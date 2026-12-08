@@ -483,3 +483,6 @@ body.noscroll #to-top { display: none; }
 .month-pick { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
 .month-pick button, .month-pick select { min-height: 32px; padding: 2px 10px; font-size: .95rem; }
 .month-pick button:disabled { opacity: .35; }
+.sf-sum tr.acc2 td { padding-top: 0; font-size: .9rem; color: var(--muted); }
+.sf-sit { margin-top: 10px; }
+.sf-sit td .muted { font-size: .85em; }

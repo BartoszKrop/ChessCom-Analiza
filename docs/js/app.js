@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=94";
-import { renderBoard } from "./board.js?v=94";
-import { patterns } from "./insights.js?v=94";
-import { startTrainer } from "./trainer.js?v=94";
-import { initInstallPrompt } from "./install.js?v=94";
-import { disablePageZoom } from "./nozoom.js?v=94";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=94";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=94";
-import { tOpening, tReason } from "./i18n.js?v=94";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=95";
+import { renderBoard } from "./board.js?v=95";
+import { patterns } from "./insights.js?v=95";
+import { startTrainer } from "./trainer.js?v=95";
+import { initInstallPrompt } from "./install.js?v=95";
+import { disablePageZoom } from "./nozoom.js?v=95";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=95";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=95";
+import { tOpening, tReason } from "./i18n.js?v=95";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=94";
+} from "./stats.js?v=95";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -289,6 +289,7 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
 let wantLatest = false;
 let skipLatest = false;
 let nextSfDepth = null;
+let nextSfFull = false; // „od razu ostatni mecz”: po analizie otwórz też pełną analizę
 let latestSession = null; // link ostatniej partii otwartej trybem „od razu ostatni mecz”
 function openLatest() {
   if (!state.data?.games.length || state.view !== "my") return;
@@ -296,6 +297,7 @@ function openLatest() {
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
   if (!btn) return;
+  nextSfFull = true;
   nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
   btn.click();
   latestSession = btn.dataset.link || "x";
@@ -804,7 +806,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=94");
+    engineMod = await import("./engine.js?v=95");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -869,8 +871,8 @@ async function openSfPanel(anchor, g) {
   panel.className = "sf-panel card";
   panel.dataset.link = g.link;
   anchor.after(panel);
-  const depth = nextSfDepth; nextSfDepth = null;
-  runSf(panel, g, depth);
+  const depth = nextSfDepth, full = nextSfFull; nextSfDepth = null; nextSfFull = false;
+  runSf(panel, g, depth, full);
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.
@@ -936,8 +938,15 @@ const KIND_HELP = {
 function summaryTable(r) {
   const rows = KIND_LIST.filter((k) => r.counts[k] || r.countsOpp[k]).map((k) =>
     `<tr class="kr" data-kind="${k}" tabindex="0" title="Kliknij, żeby zobaczyć, co to znaczy i gdzie te ruchy są w partii"><td>${badge(k, "sm")} ${KIND[k].short}</td><td class="num${r.counts[k] ? "" : " zero"}">${r.counts[k]}</td><td class="num${r.countsOpp[k] ? "" : " zero"}">${r.countsOpp[k]}</td></tr>`).join("");
+  const me = engineMod.situationStats(r, true), op = engineMod.situationStats(r, false); // engineMod jest już załadowany po analizie
+  const v = (x, suf = "") => (x === null ? "–" : `${x}${suf}`);
+  const sit = [["ahead", "Prowadzisz", "⬆"], ["even", "Wyrównana", "＝"], ["behind", "Przegrywasz", "⬇"]].filter(([k]) => me[k].n || op[k].n)
+    .map(([k, label, ic]) => `<tr><td>${ic} ${label}</td><td class="num">${v(me[k].acc, "%")} <span class="muted">· ${v(me[k].acpl)}</span></td><td class="num">${v(op[k].acc, "%")} <span class="muted">· ${v(op[k].acpl)}</span></td></tr>`).join("");
   return `<table class="sf-sum"><thead><tr><th></th><th class="num">Ty</th><th class="num">Rywal</th></tr></thead>
-    <tbody><tr class="acc"><td>Celność</td><td class="num">${r.accuracy}%</td><td class="num">${r.accuracyOpp}%</td></tr>${rows}</tbody></table><div class="sf-kindhelp hidden"></div>`;
+    <tbody><tr class="acc"><td>Celność</td><td class="num">${r.accuracy}%</td><td class="num">${r.accuracyOpp}%</td></tr>
+    <tr class="acc2" title="Średnia strata na ruch w setnych piona (ACPL). Im mniej, tym lepiej."><td>Strata na ruch</td><td class="num">${v(me.all.acpl)}</td><td class="num">${v(op.all.acpl)}</td></tr>${rows}</tbody></table>
+    <table class="sf-sum sf-sit" title="Celność · strata na ruch (ACPL) wg oceny silnika przed ruchem: prowadzi od +1,0, przegrywa od −1,0"><thead><tr><th>Celność · ACPL</th><th class="num">Ty</th><th class="num">Rywal</th></tr></thead><tbody>${sit}</tbody></table>
+    <div class="info small">Sytuacja wg oceny silnika przed ruchem: prowadzi od +1,0, przegrywa od −1,0. ACPL w setnych piona, mniej = lepiej.</div><div class="sf-kindhelp hidden"></div>`;
 }
 const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
 

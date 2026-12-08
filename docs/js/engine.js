@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=94";
+import { sanMoves } from "./parse.js?v=95";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -37,6 +37,29 @@ export function gameAccuracy(evals, drops, isMine) {
   }
   if (!acc.length) return 0;
   return Math.round((acc.reduce((x, a) => x + a, 0) / acc.length) * 10) / 10;
+}
+// Średnia strata na ruch (ACPL) i celność wg sytuacji na planszy, osobno dla każdej ze stron.
+// Sytuacja wynika z oceny silnika przed ruchem z perspektywy grającego: >= +SITUATION_CP prowadzi, <= -SITUATION_CP przegrywa,
+// reszta to pozycja wyrównana (1 pion = 100 cp). Strata ruchu jest obcięta do ACPL_CAP, a ruchy najlepsze/świetne/znakomite liczą się jako 0.
+export const SITUATION_CP = 100;
+export const ACPL_CAP = 1000;
+const NO_LOSS = new Set(["brilliant", "great", "best"]);
+export function situationStats(res, mine) {
+  const mk = () => ({ n: 0, acc: 0, loss: 0 });
+  const buckets = { ahead: mk(), even: mk(), behind: mk(), all: mk() };
+  res.plies.forEach((p, i) => {
+    if (p.mine !== mine) return;
+    const sign = i % 2 === 0 ? 1 : -1;
+    const before = sign * res.evals[i], after = sign * res.evals[i + 1];
+    const cap = (x) => Math.max(-ACPL_CAP, Math.min(ACPL_CAP, x));
+    const loss = NO_LOSS.has(p.kind) ? 0 : Math.max(0, cap(before) - cap(after));
+    const acc = p.drop <= 0 ? 100 : moveAccuracy(p.drop, GAME_K);
+    const key = before >= SITUATION_CP ? "ahead" : before <= -SITUATION_CP ? "behind" : "even";
+    for (const b of [buckets[key], buckets.all]) { b.n++; b.acc += acc; b.loss += loss; }
+  });
+  const out = {};
+  for (const [k, b] of Object.entries(buckets)) out[k] = { n: b.n, acc: b.n ? Math.round((b.acc / b.n) * 10) / 10 : null, acpl: b.n ? Math.round(b.loss / b.n) : null };
+  return out;
 }
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
 export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];

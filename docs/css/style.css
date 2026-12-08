@@ -486,3 +486,10 @@ body.noscroll #to-top { display: none; }
 .sf-sum tr.acc2 td { padding-top: 0; font-size: .9rem; color: var(--muted); }
 .sf-sit { margin-top: 10px; }
 .sf-sit td .muted { font-size: .85em; }
+
+/* Komputer: w zwykłym widoku analizy jest miejsce, więc wykres oceny jest widoczny nad planszą (na telefonie tylko w pełnej analizie). */
+@media (min-width: 900px) {
+  .sf-panel:not(.full) { display: flex; flex-direction: column; }
+  .sf-panel:not(.full) > .sf-evalchart { display: block; order: -1; flex: none; height: 130px; margin: 0 0 4px; }
+  .sf-panel:not(.full) > .sf-evaltitle { display: block; order: -2; margin: 0 0 4px; font-size: .78rem; font-weight: 500; color: var(--muted); }
+}

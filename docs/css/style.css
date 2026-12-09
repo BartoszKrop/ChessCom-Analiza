@@ -499,3 +499,11 @@ body.noscroll #to-top { display: none; }
 /* Pasek hipotezy pod planszą, żeby nie zasłaniał pól (własne ruchy figurami z pierwszej linii). */
 .board:has(.bd.hypo) { margin-bottom: 42px; }
 .board:has(.bd.hypo) .bd-var { bottom: auto; top: 100%; margin-top: 6px; }
+.bd.hypo { --sq-light: #d9d9de; --sq-dark: #8b8b97; outline-color: #b08cf7; }
+.sf-tryrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.bdg.alt { text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+.best-mini.alt { border-color: #b08cf7; color: #b08cf7; }
+.var-mv.own { border-color: #b08cf7; }
+.var-mv.own.on { background: #8f6bf5; }
+.alt-head b { color: #b08cf7; }
+.var-mv.on { background: #8f6bf5; }

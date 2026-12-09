@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=98";
-import { renderBoard } from "./board.js?v=98";
-import { patterns } from "./insights.js?v=98";
-import { startTrainer } from "./trainer.js?v=98";
-import { initInstallPrompt } from "./install.js?v=98";
-import { disablePageZoom } from "./nozoom.js?v=98";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=98";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=98";
-import { tOpening, tReason } from "./i18n.js?v=98";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=99";
+import { renderBoard } from "./board.js?v=99";
+import { patterns } from "./insights.js?v=99";
+import { startTrainer } from "./trainer.js?v=99";
+import { initInstallPrompt } from "./install.js?v=99";
+import { disablePageZoom } from "./nozoom.js?v=99";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=99";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=99";
+import { tOpening, tReason } from "./i18n.js?v=99";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=98";
+} from "./stats.js?v=99";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -815,7 +815,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=98");
+    engineMod = await import("./engine.js?v=99");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -844,11 +844,11 @@ const KIND_ICON = {
 const badge = (kind, cls = "") => `<span class="bdg ${cls}${KIND_ICON[kind] ? " ico" : ""}" style="--bc:${KIND[kind].color}" title="${KIND[kind].name}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
 const ALT_COLOR = {
-  brilliant: "#5b2bd6", great: "#7a4df0", best: "#9b51e0", excellent: "#b56bd9", good: "#c27fc9",
-  inaccuracy: "#e07bb5", mistake: "#e0559c", miss: "#d6336c", blunder: "#a3125a",
+  brilliant: "#8f6bf5", great: "#a07cf6", best: "#b08cf7", excellent: "#c09df5", good: "#cdb0f2",
+  inaccuracy: "#f2a6d4", mistake: "#ee86c2", miss: "#e864ac", blunder: "#d93d92",
 };
 const altBadge = (kind, cls = "") => `<span class="bdg alt ${cls}${KIND_ICON[kind] ? " ico" : ""}" style="--bc:${ALT_COLOR[kind]}" title="Twój pomysł: ${KIND[kind].name.toLowerCase()}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
-const ALT_ARROW = "#b04fe0";
+const ALT_ARROW = "#a07cf6";
 // Powód błędu (z engine.explainMove) po polsku.
 const PIECE_PL = { 1: "pion", 2: "dwa pionki", 3: "figurę", 4: "figurę i pionka", 5: "wieżę", 6: "wieżę i pionka", 8: "wieżę i figurę", 9: "hetmana" };
 function whyText(w) {
@@ -1037,6 +1037,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     const sans = own ? [] : lineAt(base).length ? lineAt(base) : bestSanAt(base) ? [bestSanAt(base)] : [];
     const c = new Chess(r.fens[base]), steps = [];
     for (const san of sans) { try { const m = c.move(san); steps.push({ san: m.san, from: m.from, to: m.to, fen: c.fen() }); } catch { break; } }
+    if (steps.length && !own) steps[0].engineBest = true; // pierwszy ruch linii to najlepszy ruch silnika
     vr = { base, steps, n: steps.length ? 1 : 0 };
     sel = null;
     animate = true; update(); animate = false;
@@ -1087,6 +1088,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   function updateVar() {
     const { base, steps, n } = vr, st = n ? steps[n - 1] : null;
     const fen = posFen(n), mover = whiteToMove(n);
+    const bk = st?.own ? st.judge?.kind : st?.engineBest ? "best" : null; // kategoria znaczka na planszy (paleta hipotezy)
     const arrows = [];
     if (st?.own && st.judge) {
       arrows.push({ from: st.from, to: st.to, color: ALT_ARROW });
@@ -1094,9 +1096,9 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       if (bst && !st.judge.isBest) arrows.push({ from: bst.slice(0, 2), to: bst.slice(2, 4), color: "#4a90d9" });
     }
     renderBoard(boardEl, {
-      fen, flip, last: st ? [st.from, st.to] : null, lastColor: st?.own && st.judge ? ALT_COLOR[st.judge.kind] : "",
+      fen, flip, last: st ? [st.from, st.to] : null, lastColor: bk ? ALT_COLOR[bk] : "",
       anim: animate && st ? { from: st.from, to: st.to } : null, arrows,
-      badge: st?.own && st.judge ? { sq: st.to, html: altBadge(st.judge.kind, "board") } : null,
+      badge: bk ? { sq: st.to, html: altBadge(bk, "board") } : null,
     });
     boardEl.firstElementChild.classList.add("hypo");
     if (sel) {
@@ -1116,7 +1118,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     let no = Math.floor(base / 2) + 1, w = base % 2 === 0, txt = "";
     steps.forEach((m, j) => {
       const num = w ? `${no}. ` : j === 0 ? `${no}… ` : "";
-      txt += `<button class="var-mv${m.own ? " own" : ""}${j + 1 === n ? " on" : ""}" data-var="${j + 1}">${num}${esc(m.san)}${m.own && m.judge ? altBadge(m.judge.kind, "sm") : ""}</button> `;
+      txt += `<button class="var-mv${m.own ? " own" : ""}${j + 1 === n ? " on" : ""}" data-var="${j + 1}">${num}${esc(m.san)}${m.own && m.judge ? altBadge(m.judge.kind, "sm") : m.engineBest ? altBadge("best", "sm") : ""}</button> `;
       if (!w) no++;
       w = !w;
     });
@@ -1137,7 +1139,9 @@ function sfViewer(panel, g, r, eng, onDeeper) {
         html += `<div class="legend"><span><i style="background:${ALT_ARROW}"></i>Twój pomysł</span>${jd.isBest ? "" : `<span><i style="background:#4a90d9"></i>najlepszy ruch silnika</span>`}</div>`;
       }
     } else {
-      html = `<div class="sf-move">${steps.length ? "Hipotetyczna linia silnika" : "Zagraj inaczej"}</div>`;
+      html = st?.engineBest
+        ? `<div class="sf-move alt-head">${altBadge("best")} <b>${esc(st.san)}</b> <span class="muted">najlepszy ruch silnika</span></div><div class="sf-verdict" style="--k:${ALT_COLOR.best}"><b>Najlepszy ruch</b></div>`
+        : `<div class="sf-move">${steps.length ? "Hipotetyczna linia silnika" : "Zagraj inaczej"}</div>`;
     }
     html += `<div class="var-line">${txt}</div><div class="muted">${st?.own ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}✕ wraca do prawdziwej partii.</div>`;
     info.innerHTML = html;
@@ -1179,7 +1183,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       }
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || "🏁"} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
-    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? ` <button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}${` <button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik">🧪 Zagraj inaczej</button>`}</div>`;
+    html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
+    html += `<div class="sf-tryrow">${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik">🧪 Zagraj inaczej</button></div>`;
     info.innerHTML = html;
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));

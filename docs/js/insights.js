@@ -86,5 +86,69 @@ export function patterns(results) {
   const early = results.filter((x) => x.res.plies.some((p) => p.mine && p.kind === "blunder" && p.no <= 15)).length;
   if (early >= 3 && pct(early, n) >= 25) out.push({ icon: "⚡", text: `W ${pct(early, n)}% partii robisz błąd rażący już w pierwszych 15 ruchach.` });
 
+  // 8. Przebieg partii z Twojej perspektywy: kto prowadził, comebacki i roztrwonione przewagi.
+  const myEvals = (x) => { const sg = x.game.color === "w" ? 1 : -1; return x.res.evals.map((v) => sg * v); };
+  let plyAhead = 0, plyBehind = 0, plyAll = 0;
+  const ahead2 = [], behind2 = [];
+  for (const x of results) {
+    const ev = myEvals(x);
+    for (let i = 1; i < ev.length; i++) { plyAll++; if (ev[i] >= 100) plyAhead++; else if (ev[i] <= -100) plyBehind++; }
+    if (Math.max(...ev) >= 200) ahead2.push(x);
+    if (Math.min(...ev) <= -200) behind2.push(x);
+  }
+  if (plyAll >= 60) {
+    const a = pct(plyAhead, plyAll), b = pct(plyBehind, plyAll);
+    out.push({ icon: "⚖️", text: `Przez ${a}% pozycji prowadzisz (od +1,0), a przez ${b}% przegrywasz (od −1,0); reszta jest wyrównana. ${a >= b + 5 ? "Częściej to Ty masz przewagę." : b >= a + 5 ? "Częściej to rywal ma przewagę." : "Z grubsza po równo."}` });
+  }
+  if (behind2.length >= 3) {
+    const saved = behind2.filter((x) => x.game.result !== "L");
+    const w = behind2.filter((x) => x.game.result === "W").length;
+    out.push({ icon: "🔄", text: `Comeback: w ${behind2.length} partiach byłeś w wyraźnie gorszej pozycji (−2,0 i gorzej), z czego uratowałeś ${saved.length} (${w} wygranych, ${saved.length - w} remisów), czyli ${pct(saved.length, behind2.length)}%.` });
+  }
+  if (ahead2.length >= 3) {
+    const lostIt = ahead2.filter((x) => x.game.result === "L").length, drew = ahead2.filter((x) => x.game.result === "D").length;
+    out.push({ icon: "🏁", text: `Konwersja przewagi: z ${ahead2.length} partii z przewagą +2,0 lub więcej wygrywasz ${pct(ahead2.length - lostIt - drew, ahead2.length)}%${lostIt ? `, ${lostIt} razy przegrywasz` : ""}${drew ? `, ${drew} razy remisujesz` : ""}.` });
+  }
+
+  // 9. Jak grasz, gdy przegrywasz: ACPL i odsetek błędów w gorszej pozycji vs w lepszej.
+  const stat = { ahead: { n: 0, loss: 0, err: 0 }, behind: { n: 0, loss: 0, err: 0 } };
+  for (const x of results) {
+    const sg = x.game.color === "w" ? 1 : -1;
+    x.res.plies.forEach((p, i) => {
+      if (!p.mine) return;
+      const before = sg * x.res.evals[i], after = sg * x.res.evals[i + 1];
+      const k = before >= 100 ? "ahead" : before <= -100 ? "behind" : null;
+      if (!k) return;
+      const c = (v) => Math.max(-1000, Math.min(1000, v));
+      stat[k].n++; stat[k].loss += p.kind === "best" || p.kind === "great" || p.kind === "brilliant" ? 0 : Math.max(0, c(before) - c(after));
+      if (BIG.has(p.kind)) stat[k].err++;
+    });
+  }
+  if (stat.behind.n >= 20 && stat.ahead.n >= 20) {
+    const f = (k) => Math.round(stat[k].loss / stat[k].n), e = (k) => pct(stat[k].err, stat[k].n);
+    const fb = f("behind"), fa = f("ahead");
+    out.push({ icon: "📉", text: `Gdy przegrywasz, tracisz średnio ${fb} cp na ruch (${e("behind")}% ruchów to błędy), a gdy prowadzisz ${fa} cp (${e("ahead")}%). ${fb > fa * 1.3 ? "W gorszej pozycji grasz wyraźnie słabiej, więc pogorszenie się utrwala." : fb < fa * 0.8 ? "Pod presją grasz precyzyjniej niż z przewagą, więc roztrwanianie przewagi to Twój słaby punkt." : "Jakość gry niewiele zależy od sytuacji."} Uwaga: w przegranej pozycji strata w cp bywa niższa, bo silnik ocenia ją płasko.` });
+  }
+
+  // 10. Tilt: czy po własnym poważnym błędzie robisz kolejny, oraz czy wykorzystujesz błędy rywala.
+  let afterErr = 0, afterErrBad = 0, base = 0, baseBad = 0, oppErr = 0, oppErrPunished = 0;
+  for (const { res } of results) {
+    const pl = res.plies;
+    for (let i = 0; i < pl.length; i++) {
+      if (!pl[i].mine) { if (BIG.has(pl[i].kind) && pl[i + 1]?.mine) { oppErr++; if (!BIG.has(pl[i + 1].kind) && pl[i + 1].kind !== "inaccuracy") oppErrPunished++; } continue; }
+      base++; if (BIG.has(pl[i].kind)) baseBad++;
+      if (i >= 2 && pl[i - 2].mine && BIG.has(pl[i - 2].kind)) { afterErr++; if (BIG.has(pl[i].kind)) afterErrBad++; }
+    }
+  }
+  if (afterErr >= 8 && base) {
+    const r1 = pct(afterErrBad, afterErr), r0 = pct(baseBad, base);
+    if (r1 >= r0 + 8) out.push({ icon: "🌀", text: `Po własnym poważnym błędzie kolejny robisz w ${r1}% przypadków (zwykle ${r0}%). Błędy lubią się u Ciebie łączyć: po pomyłce zrób chwilę przerwy na myślenie.` });
+    else if (r1 <= r0 - 5) out.push({ icon: "🧊", text: `Po własnym błędzie mobilizujesz się: kolejny poważny błąd robisz w ${r1}% przypadków (zwykle ${r0}%).` });
+  }
+  if (oppErr >= 8) {
+    const r = pct(oppErrPunished, oppErr);
+    out.push({ icon: "🎣", text: `Po poważnym błędzie rywala odpowiadasz dobrze (bez własnego błędu) w ${r}% przypadków (${oppErrPunished} z ${oppErr}).${r < 60 ? " Często przegapiasz okazję, bo nie sprawdzasz, co dokładnie rywal osłabił." : ""}` });
+  }
+
   return out;
 }

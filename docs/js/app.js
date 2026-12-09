@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=104";
-import { renderBoard } from "./board.js?v=104";
-import { patterns } from "./insights.js?v=104";
-import { startTrainer } from "./trainer.js?v=104";
-import { initInstallPrompt } from "./install.js?v=104";
-import { disablePageZoom } from "./nozoom.js?v=104";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=104";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=104";
-import { tOpening, tReason } from "./i18n.js?v=104";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=105";
+import { renderBoard } from "./board.js?v=105";
+import { patterns } from "./insights.js?v=105";
+import { startTrainer } from "./trainer.js?v=105";
+import { initInstallPrompt } from "./install.js?v=105";
+import { disablePageZoom } from "./nozoom.js?v=105";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=105";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=105";
+import { tOpening, tReason } from "./i18n.js?v=105";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=104";
+} from "./stats.js?v=105";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,7 +826,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=104");
+    engineMod = await import("./engine.js?v=105");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -997,6 +997,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   let flip = g.color === "b";
   const bad = r.plies.map((p, i) => ({ p, i })).filter(({ p }) => isBadMove(p));
   let cur = 0;
+  let drag = null; // trwające przeciąganie figury (patrz niżej)
 
   panel.innerHTML = `
     <div class="sf-fullhead"><b>📊 Pełna analiza</b><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
@@ -1173,6 +1174,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (vr === my && my.steps.includes(step)) update();
   }
   function updateVar() {
+    if (drag?.active) { drag.pending = true; return; } // nie wymieniamy planszy pod trzymaną figurą
     const { base, steps, n } = vr, st = n ? steps[n - 1] : null;
     const fen = posFen(n), mover = whiteToMove(n);
     const own = st?.own ? st : st?.auto && steps[n - 2]?.own ? steps[n - 2] : null; // własny ruch, którego ocenę pokazujemy (też po automatycznej odpowiedzi rywala)
@@ -1267,6 +1269,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   }
 
   function update() {
+    if (drag?.active) { drag.pending = true; return; }
     if (vr) return updateVar();
     setNavMode(false); syncHypoChart();
     const last = cur ? r.plies[cur - 1] : null;
@@ -1357,14 +1360,15 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   const sqOf = (x, y) => document.elementFromPoint(x, y)?.closest?.(".sq")?.dataset.sq || null;
   // Działa też w zwykłej analizie: przesunięcie figury od razu włącza hipotezę z tej pozycji.
   // Figurę można „podnieść” i przeciągnąć (podąża za kursorem lub palcem) albo kliknąć ją i kliknąć pole docelowe.
-  let drag = null;
   const curFen = () => (vr ? posFen(vr.n) : r.fens[cur]);
   function endDrag() {
     if (!drag) return;
     drag.ghost?.remove();
     drag.pcEl?.classList.remove("lifted");
     boardEl.querySelector(".sq.drag-over")?.classList.remove("drag-over");
+    const pend = drag.pending;
     drag = null;
+    if (pend) update(); // odłożone odświeżenie planszy (np. po zakończeniu liczenia silnika w trakcie przeciągania)
   }
   function moveGhost(x, y) {
     const bd = boardEl.querySelector(".bd");
@@ -1377,36 +1381,38 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (over) boardEl.querySelector(`[data-sq="${over}"]`)?.classList.add("drag-over");
   }
   const playFrom = (a, b) => { if (!vr) openVar(cur, true); playOwn(a, b); };
+  // Figura jest „podniesiona” już w chwili wciśnięcia (jak na chess.com): idzie za kursorem lub palcem, a pola docelowe są zaznaczone.
+  function liftPiece(x, y) {
+    const sqEl = boardEl.querySelector(`[data-sq="${drag.from}"]`), pcEl = sqEl?.querySelector(".pc");
+    if (!pcEl) { drag = null; return; }
+    drag.active = true; drag.pcEl = pcEl;
+    try { boardEl.setPointerCapture(drag.id); } catch { /* bez przechwytywania też działa */ }
+    const ghost = document.createElement("div");
+    ghost.className = pcEl.className + " drag-ghost";
+    boardEl.querySelector(".bd").appendChild(ghost);
+    drag.ghost = ghost;
+    pcEl.classList.add("lifted");
+    sqEl.classList.add("drag-from");
+    for (const m of new Chess(curFen()).moves({ square: drag.from, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
+    moveGhost(x, y);
+  }
   boardEl.addEventListener("pointerdown", (e) => {
     endDrag();
     if (panel.classList.contains("training") || e.button > 0) { downSq = null; return; }
     downSq = sqOf(e.clientX, e.clientY);
     if (!downSq) return;
     const c = new Chess(curFen()), pc = c.get(downSq);
-    if (pc && pc.color === c.turn()) drag = { from: downSq, x: e.clientX, y: e.clientY, active: false, id: e.pointerId };
+    if (pc && pc.color === c.turn()) { drag = { from: downSq, x: e.clientX, y: e.clientY, active: false, moved: false, id: e.pointerId }; liftPiece(e.clientX, e.clientY); }
   });
   boardEl.addEventListener("pointermove", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.active) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
-      const sqEl = boardEl.querySelector(`[data-sq="${drag.from}"]`), pcEl = sqEl?.querySelector(".pc");
-      if (!pcEl) { drag = null; return; }
-      drag.active = true; drag.pcEl = pcEl;
-      try { boardEl.setPointerCapture(e.pointerId); } catch { /* bez przechwytywania też działa */ }
-      const ghost = document.createElement("div");
-      ghost.className = pcEl.className + " drag-ghost";
-      boardEl.querySelector(".bd").appendChild(ghost);
-      drag.ghost = ghost;
-      pcEl.classList.add("lifted");
-      sqEl.classList.add("drag-from");
-      for (const m of new Chess(curFen()).moves({ square: drag.from, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
-    }
+    if (!drag?.active || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 5) drag.moved = true;
     e.preventDefault();
     moveGhost(e.clientX, e.clientY);
   });
   boardEl.addEventListener("pointercancel", () => { endDrag(); downSq = null; });
   boardEl.addEventListener("pointerup", (e) => {
-    const wasDrag = drag?.active ? drag : null;
+    const wasDrag = drag?.moved ? drag : null; // bez przesunięcia to zwykłe kliknięcie (zaznaczenie figury)
     endDrag();
     if (!downSq || panel.classList.contains("training")) return;
     const from = downSq, to = sqOf(e.clientX, e.clientY);
@@ -1927,6 +1933,25 @@ async function init() {
       });
     }
   }
+  // Nowa wersja strony: po powrocie do karty/aplikacji (np. z ekranu głównego telefonu) sprawdzamy, czy wyszła nowsza,
+  // i przeładowujemy ją (poza otwartą analizą, wtedy podpowiadamy przeładowanie), żeby nie działać na starych plikach.
+  const loadedVer = (document.querySelector('script[src*="app.js"]')?.src.match(/v=(\d+)/) || [])[1];
+  let verChecking = false;
+  async function checkVersion() {
+    if (!loadedVer || verChecking) return;
+    verChecking = true;
+    try {
+      const html = await (await fetch("index.html", { cache: "no-store" })).text();
+      const v = (html.match(/app\.js\?v=(\d+)/) || [])[1];
+      if (v && v !== loadedVer) {
+        if (document.querySelector(".sf-panel.full")) toast("Jest nowa wersja aplikacji. Zamknij analizę i odśwież stronę.");
+        else location.reload();
+      }
+    } catch { /* offline */ }
+    verChecking = false;
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
+  setTimeout(checkVersion, 4000);
   ["#f-white", "#f-black"].forEach((s) => $(s).addEventListener("click", () => { $(s).classList.toggle("on"); readFilters(); }));
 
   // Link z nickiem (?user=...&platform=...) od razu uruchamia analizę i działa jako zakładka.

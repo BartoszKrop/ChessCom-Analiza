@@ -555,3 +555,9 @@ body.noscroll #to-top { display: none; }
 .bd .sq.drag-from::before { content: ""; position: absolute; inset: 0; background: rgba(255, 235, 59, .5); z-index: 0; }
 .bd .sq.drag-over::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 .5cqw rgba(255, 255, 255, .75); z-index: 2; }
 .bd .sq { cursor: grab; }
+
+.sug-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: .85rem; }
+.sug-dot { width: 14px; height: 5px; border-radius: 3px; background: #e0903a; }
+.hint-mv.sug { border-color: #e0903a; color: #e0903a; }
+.auto-toggle { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: .8rem; color: var(--muted); cursor: pointer; }
+.auto-toggle input { min-height: 0; width: 16px; height: 16px; padding: 0; }

@@ -22,13 +22,13 @@ function center(sq, flip) {
   return flip ? [7 - f + 0.5, r + 0.5] : [f + 0.5, 7 - r + 0.5];
 }
 
-function arrowSvg({ from, to, color }, flip, i) {
+function arrowSvg({ from, to, color, opacity = 0.82 }, flip, i) {
   const [x1, y1] = center(from, flip), [x2, y2] = center(to, flip);
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
   const ux = dx / len, uy = dy / len, head = 0.42;
   const ex = x2 - ux * head, ey = y2 - uy * head;
   const px = -uy * 0.25, py = ux * 0.25;
-  return `<g opacity=".82" fill="${color}" stroke="${color}">
+  return `<g opacity="${opacity}" fill="${color}" stroke="${color}">
     <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke-width=".17" stroke-linecap="round"/>
     <polygon points="${x2},${y2} ${ex + px},${ey + py} ${ex - px},${ey - py}" stroke="none"/></g>`;
 }

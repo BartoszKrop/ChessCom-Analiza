@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=99";
+import { sanMoves } from "./parse.js?v=100";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -236,7 +236,7 @@ function evaluate(fen, depth, multipv = 1) {
         }
       } else if (line.startsWith("bestmove")) {
         listeners.delete(on);
-        resolve({ ...(lines[1] || { cp: 0, mate: null, pv: [] }), best: line.split(" ")[1], second: lines[2] || null });
+        resolve({ ...(lines[1] || { cp: 0, mate: null, pv: [] }), best: line.split(" ")[1], second: lines[2] || null, all: lines });
       }
     };
     listeners.add(on);
@@ -390,6 +390,22 @@ export async function evalFen(fen, depth = 16) {
   };
 }
 
+// Podpowiedź: n najlepszych ruchów w pozycji z ocenami (centypiony z perspektywy białych), od najlepszego.
+export async function evalTop(fen, depth = 16, n = 3) {
+  await start();
+  const probe = new Chess(fen);
+  if (probe.isGameOver()) return [];
+  const e = await evaluate(fen, depth, n);
+  const sgn = probe.turn() === "w" ? 1 : -1, out = [];
+  for (let k = 1; k <= n; k++) {
+    const l = e.all?.[k];
+    if (!l?.pv?.length) continue;
+    const san = uciToSan(fen, l.pv.slice(0, 1))[0];
+    if (san) out.push({ uci: l.pv[0], san, white: evalToCp(l) * sgn, pv: uciToSan(fen, l.pv) });
+  }
+  return out;
+}
+
 // Ocena własnego (alternatywnego) ruchu tak samo jak ruchów z partii, względem najlepszego ruchu w pozycji.
 // before / after: wyniki evalFen dla pozycji przed i po ruchu, move: obiekt ruchu z chess.js.
 // Zwraca też różnicę w centypionach względem najlepszego ruchu (diffCp > 0: pomysł lepszy niż wskazany przez silnik).
@@ -408,7 +424,10 @@ export function judgeAlt({ before, after, move, moverWhite }) {
     sacrifice: isSacrifice(before.fen, after.fen, after.pv, moverWhite),
   });
   const cap = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
-  return { kind, drop: Math.round(drop * 10) / 10, cpLoss, isBest, evBefore, evAfter, diffCp: isBest ? 0 : cap(evAfter) - cap(evBefore) };
+  const why = ERROR_KINDS.includes(kind)
+    ? explainMove({ fenBefore: before.fen, san: move.san, bestLine: before.pv || [], afterLine: after.pv || [], evalBefore: evBefore, evalAfter: evAfter, moverWhite })
+    : null;
+  return { kind, why, drop: Math.round(drop * 10) / 10, cpLoss, isBest, evBefore, evAfter, diffCp: isBest ? 0 : cap(evAfter) - cap(evBefore) };
 }
 
 // Analiza wielu partii po kolei. onProgress(gameIdx, total, posDone, posTotal). Zwraca wyniki (bez przerwanych).

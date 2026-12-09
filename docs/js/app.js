@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=99";
-import { renderBoard } from "./board.js?v=99";
-import { patterns } from "./insights.js?v=99";
-import { startTrainer } from "./trainer.js?v=99";
-import { initInstallPrompt } from "./install.js?v=99";
-import { disablePageZoom } from "./nozoom.js?v=99";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=99";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=99";
-import { tOpening, tReason } from "./i18n.js?v=99";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=100";
+import { renderBoard } from "./board.js?v=100";
+import { patterns } from "./insights.js?v=100";
+import { startTrainer } from "./trainer.js?v=100";
+import { initInstallPrompt } from "./install.js?v=100";
+import { disablePageZoom } from "./nozoom.js?v=100";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=100";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=100";
+import { tOpening, tReason } from "./i18n.js?v=100";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=99";
+} from "./stats.js?v=100";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -815,7 +815,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=99");
+    engineMod = await import("./engine.js?v=100");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1023,6 +1023,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   plot(chart, [
     { type: "scatter", mode: "lines", x: y.map((_, i) => i / 2), y, fill: "tozeroy", line: { color: css("--accent"), width: 1.5 }, fillcolor: "rgba(129,182,76,.22)", hovertemplate: "ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
     { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
+    { type: "scatter", mode: "lines+markers", x: [], y: [], line: { color: "#b08cf7", width: 2.5, dash: "dot" }, marker: { size: 6, color: "#b08cf7" }, hovertemplate: "hipoteza, ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
   ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " " }, xaxis: { fixedrange: true, ticks: "", nticks: 8 }, margin: { l: 26, r: 8, t: 8, b: 20 } })
     .then(() => chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2))));
   panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<button class="link-btn sf-redo"></button><div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
@@ -1048,6 +1049,37 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (!vr) return;
     if (n < 0 || n > vr.steps.length) return;
     animate = n === vr.n + 1; vr.n = n; sel = null; update(); animate = false;
+  }
+  // W hipotezie dolne przyciski zmieniają znaczenie: ⏮ → powrót do partii, ⏭ → podpowiedź, ◀ ▶ krokują po hipotetycznej linii.
+  function setNavMode(on) {
+    const first = panel.querySelector('[data-nav="first"]'), last = panel.querySelector('[data-nav="last"]');
+    first.textContent = on ? "↩️" : "⏮"; first.title = on ? "Powrót do prawdziwej partii (Esc)" : "";
+    first.setAttribute("aria-label", on ? "Powrót do prawdziwej partii" : "Początek");
+    last.textContent = on ? "💡" : "⏭"; last.title = on ? "Podpowiedź: 3 najlepsze ruchy (P)" : "";
+    last.setAttribute("aria-label", on ? "Podpowiedź" : "Koniec");
+    first.classList.remove("dim"); last.classList.remove("dim");
+    panel.classList.toggle("hypo-mode", on);
+  }
+  async function showHint() {
+    if (!vr) return;
+    const my = vr, n = vr.n, fen = posFen(n);
+    if (vr.hints?.fen === fen) return;
+    vr.hints = { fen, list: null };
+    update();
+    let list = [];
+    try { list = await eng.evalTop(fen, ALT_DEPTH, 3); } catch { /* bez podpowiedzi */ }
+    if (vr === my && my.hints?.fen === fen) { my.hints.list = list; update(); }
+  }
+  // Linia hipotezy na wykresie oceny (trzecia seria): ocena po kolejnych własnych ruchach.
+  function syncHypoChart() {
+    if (!chart.layout || !window.Plotly?.restyle) return;
+    let xs = [], ys = [];
+    if (vr) {
+      const pts = [[vr.base, r.evals[vr.base]]];
+      for (let j = 0; j < vr.steps.length; j++) { if (!vr.steps[j].ev) break; pts.push([vr.base + j + 1, vr.steps[j].ev.white]); }
+      if (pts.length > 1) { xs = pts.map(([i]) => i / 2); ys = pts.map(([, v]) => Math.max(-6, Math.min(6, (mySign * v) / 100))); }
+    }
+    try { window.Plotly.restyle(chart, { x: [xs], y: [ys] }, [2]); } catch { /* wykres opcjonalny */ }
   }
   // Tryb „co by było, gdyby”: w hipotezie można samemu zagrać ruch (kliknięcie figury i pola albo przeciągnięcie).
   // Silnik ocenia go jak ruchy z partii i porównuje z najlepszym ruchem w tej pozycji.
@@ -1095,6 +1127,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       const bst = st.before.best;
       if (bst && !st.judge.isBest) arrows.push({ from: bst.slice(0, 2), to: bst.slice(2, 4), color: "#4a90d9" });
     }
+    const hints = vr.hints?.fen === fen ? vr.hints.list : null;
+    if (hints && !(st?.own && st.judge)) hints.forEach((h, k) => arrows.push({ from: h.uci.slice(0, 2), to: h.uci.slice(2, 4), color: "#4a90d9", opacity: k ? 0.5 : 1 }));
     renderBoard(boardEl, {
       fen, flip, last: st ? [st.from, st.to] : null, lastColor: bk ? ALT_COLOR[bk] : "",
       anim: animate && st ? { from: st.from, to: st.to } : null, arrows,
@@ -1105,9 +1139,9 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       boardEl.querySelector(`[data-sq="${sel}"]`)?.classList.add("sel");
       for (const m of new Chess(fen).moves({ square: sel, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
     }
-    boardEl.insertAdjacentHTML("beforeend", `<div class="bd-var"><span>Hipoteza</span><button data-var="first" aria-label="Początek linii" title="Początek linii">⏮</button><button data-var="prev" aria-label="Cofnij ruch" title="Cofnij">◀</button><button data-var="next" aria-label="Następny ruch linii" title="Następny">▶</button><button data-var="close" aria-label="Wróć do partii" title="Wróć do partii">✕</button></div>`);
-    boardEl.querySelector('[data-var="prev"]').classList.toggle("dim", n === 0);
-    boardEl.querySelector('[data-var="next"]').classList.toggle("dim", n === steps.length);
+    setNavMode(true);
+    panel.querySelector('[data-nav="prev"].big').classList.toggle("dim", n === 0);
+    panel.querySelector('[data-nav="next"]').classList.toggle("dim", n === steps.length);
     // Pasek oceny: ocena pozycji, w której jesteśmy (dla ruchów silnika bez własnej oceny zostaje ocena pozycji wyjściowej).
     const evNow = st?.ev ? st.ev.white : r.evals[base];
     const fill = panel.querySelector(".evalbar .fill");
@@ -1132,6 +1166,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
         const diff = jd.diffCp, dtxt = Math.abs(diff) < 10 ? "tak samo dobry jak najlepszy ruch" : `${diff > 0 ? "lepszy" : "gorszy"} o ${(Math.abs(diff) / 100).toFixed(1)} piona od najlepszego`;
         html = `<div class="sf-move alt-head">${altBadge(jd.kind)} <b>${esc(st.san)}</b> <span class="muted">twój pomysł</span></div>
           <div class="sf-verdict" style="--k:${ALT_COLOR[jd.kind]}"><b>${k.name}</b>${jd.drop >= 1 ? ` · −${Math.round(jd.drop)}% szans na wygraną` : ""}</div>
+          ${whyText(jd.why) ? `<div class="sf-why">${esc(whyText(jd.why))}</div>` : ""}
           <div class="alt-cmp">Ocena po Twoim ruchu: <b>${fmtEval(st.ev.white)}</b>${bestSan ? ` · najlepszy ruch: <b>${esc(bestSan)}</b> (${fmtEval(st.before.white)})` : ""}</div>
           <div class="alt-cmp">Twój pomysł jest ${dtxt}.</div>`;
         const cont = st.ev.pv?.slice(0, 4);
@@ -1143,12 +1178,18 @@ function sfViewer(panel, g, r, eng, onDeeper) {
         ? `<div class="sf-move alt-head">${altBadge("best")} <b>${esc(st.san)}</b> <span class="muted">najlepszy ruch silnika</span></div><div class="sf-verdict" style="--k:${ALT_COLOR.best}"><b>Najlepszy ruch</b></div>`
         : `<div class="sf-move">${steps.length ? "Hipotetyczna linia silnika" : "Zagraj inaczej"}</div>`;
     }
-    html += `<div class="var-line">${txt}</div><div class="muted">${st?.own ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}✕ wraca do prawdziwej partii.</div>`;
+    if (vr.hints?.fen === fen) {
+      const hl = vr.hints.list;
+      html += `<div class="hint-box"><b>💡 Najlepsze ruchy w tej pozycji</b>${hl ? (hl.length ? hl.map((h) => `<button class="hint-mv" data-hint="${h.uci}">${esc(h.san)} <b>${fmtEval(h.white)}</b></button>`).join("") : " brak ruchów") : ` <span class="muted">liczę…</span>`}</div>`;
+    }
+    html += `<div class="var-line">${txt}</div><div class="muted">${st?.own ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}↩️ wraca do partii, 💡 podpowiada (skróty: Esc, P, ← →).</div>`;
+    syncHypoChart();
     info.innerHTML = html;
   }
 
   function update() {
     if (vr) return updateVar();
+    setNavMode(false); syncHypoChart();
     const last = cur ? r.plies[cur - 1] : null;
     // Zielona strzałka: ruch właśnie zagrany. Niebieska: ruch, który należało zagrać zamiast niego (z pozycji przed nim).
     const arrows = [];
@@ -1184,7 +1225,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || "🏁"} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
     html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
-    html += `<div class="sf-tryrow">${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik">🧪 Zagraj inaczej</button></div>`;
+    html += `<div class="sf-tryrow">${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">🧪 Zagraj inaczej</button></div>`;
     info.innerHTML = html;
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));
@@ -1246,6 +1287,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   panel.addEventListener("click", (e) => {
     const kr = e.target.closest("tr[data-kind]");
     if (kr) return toggleKind(kr.dataset.kind);
+    const hint = e.target.closest("[data-hint]")?.dataset.hint;
+    if (hint && vr) return playOwn(hint.slice(0, 2), hint.slice(2, 4));
     const v = e.target.closest("[data-var]")?.dataset.var;
     if (v && vr) {
       if (v === "close") { vr = null; update(); }
@@ -1261,6 +1304,10 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (b.dataset.nav === "try") return openTry(Number(b.dataset.base));
     if (b.dataset.p) return go(Number(b.dataset.p));
     const nav = b.dataset.nav;
+    if (vr && ["first", "prev", "next", "last"].includes(nav)) {
+      if (nav === "first") { vr = null; update(); } else if (nav === "last") showHint(); else stepVar(vr.n + (nav === "next" ? 1 : -1));
+      return;
+    }
     if (nav === "first") go(0);
     else if (nav === "prev") go(cur - 1);
     else if (nav === "next") go(cur + 1);
@@ -1299,11 +1346,14 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   panel.addEventListener("keydown", (e) => {
     if (panel.classList.contains("training")) return;
     if (vr) {
-      if (e.key === "ArrowLeft") { e.preventDefault(); stepVar(vr.n - 1); } else if (e.key === "ArrowRight") { e.preventDefault(); stepVar(vr.n + 1); } else if (e.key === "Escape") { vr = null; update(); }
+      if (e.key === "p" || e.key === "P") showHint();
+      else if (e.key === "h" || e.key === "H") { vr = null; update(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stepVar(vr.n - 1); } else if (e.key === "ArrowRight") { e.preventDefault(); stepVar(vr.n + 1); } else if (e.key === "Escape") { vr = null; update(); }
       return;
     }
     const map = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: N };
     if (e.key in map) { e.preventDefault(); go(map[e.key]); }
+    else if (e.key === "h" || e.key === "H") openTry(Math.max(0, cur - 1));
     else if (e.key === "f" || e.key === "F") toggleFull();
     else if (e.key === "r" || e.key === "R") { flip = !flip; update(); }
     else if (e.key === "Escape" && panel.classList.contains("full")) toggleFull(false);

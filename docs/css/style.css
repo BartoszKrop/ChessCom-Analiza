@@ -507,3 +507,6 @@ body.noscroll #to-top { display: none; }
 .var-mv.own.on { background: #8f6bf5; }
 .alt-head b { color: #b08cf7; }
 .var-mv.on { background: #8f6bf5; }
+.hint-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: .85rem; }
+.hint-mv { min-height: 0; padding: 3px 10px; border-radius: 999px; border: 1px solid #4a90d9; background: none; color: #4a90d9; font-weight: 600; }
+.sf-panel.hypo-mode .sf-nav [data-nav="first"], .sf-panel.hypo-mode .sf-nav [data-nav="last"] { background: rgba(176, 140, 247, .2); }

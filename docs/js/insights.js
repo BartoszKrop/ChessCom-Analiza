@@ -1,6 +1,6 @@
 // Wzorce w grze na podstawie przeanalizowanych partii (wyniki z engine.analyzeGame). Czyste funkcje, bez DOM.
 
-import { winChance } from "./engine.js?v=100";
+import { winChance } from "./engine.js?v=101";
 
 const BIG = new Set(["blunder", "mistake", "miss"]);
 const PHASE_NAME = { open: "debiucie (ruchy 1–12)", middle: "grze środkowej", end: "końcówce" };
@@ -148,6 +148,47 @@ export function patterns(results) {
   if (oppErr >= 8) {
     const r = pct(oppErrPunished, oppErr);
     out.push({ icon: "🎣", text: `Po poważnym błędzie rywala odpowiadasz dobrze (bez własnego błędu) w ${r}% przypadków (${oppErrPunished} z ${oppErr}).${r < 60 ? " Często przegapiasz okazję, bo nie sprawdzasz, co dokładnie rywal osłabił." : ""}` });
+  }
+
+  // 11. Motywy taktyczne w Twoich błędach: czego rywal nie musiał się starać, a co przeoczyłeś.
+  const MOTIF_NAME = { mate: "maty", fork: "widły", pin: "związania", capture: "niebronione bierki" };
+  const allowedM = {}, missedM = {};
+  let withMotif = 0;
+  for (const { res } of results) for (const p of res.plies) {
+    if (!p.mine || !p.motif) continue;
+    withMotif++;
+    const bucket = p.motif.side === "allowed" ? allowedM : missedM;
+    bucket[p.motif.code] = (bucket[p.motif.code] || 0) + 1;
+  }
+  const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${MOTIF_NAME[k]} (${v})`).join(", ");
+  const totA = Object.values(allowedM).reduce((x, y) => x + y, 0), totM = Object.values(missedM).reduce((x, y) => x + y, 0);
+  if (withMotif >= 5) {
+    const parts = [];
+    if (totA >= 3) parts.push(`rywal zyskiwał po Twoim ruchu głównie: ${top(allowedM)}`);
+    if (totM >= 3) parts.push(`przeoczyłeś u siebie głównie: ${top(missedM)}`);
+    if (parts.length) out.push({ icon: "🧩", text: `Taktyka w Twoich błędach: ${parts.join("; ")}. Przed ruchem sprawdź, czy rywal nie ma takiego uderzenia.` });
+  }
+
+  // 12. Zegar: błędy przy małej ilości czasu i przy szybkich ruchach.
+  const lowT = { n: 0, bad: 0 }, okT = { n: 0, bad: 0 }, fast = { n: 0, bad: 0 }, slow = { n: 0, bad: 0 };
+  let blundersAll = 0, blundersLow = 0;
+  for (const { res } of results) for (const p of res.plies) {
+    if (!p.mine) continue;
+    if (p.tl != null) {
+      const b = BIG.has(p.kind), bucket = p.tl < 30 ? lowT : okT;
+      bucket.n++; if (b) bucket.bad++;
+      if (p.kind === "blunder") { blundersAll++; if (p.tl < 30) blundersLow++; }
+    }
+    if (p.sp != null && p.tl != null && p.tl >= 30) { const g = p.sp < 3 ? fast : slow; g.n++; if (BIG.has(p.kind)) g.bad++; }
+  }
+  if (lowT.n >= 20 && okT.n >= 30) {
+    const a = pct(lowT.bad, lowT.n), b = pct(okT.bad, okT.n);
+    if (a >= b + 4) out.push({ icon: "⏱️", text: `Przy mniej niż 30 s na zegarze ${a}% Twoich ruchów to błędy (przy większym zapasie ${b}%).${blundersAll >= 3 ? ` ${pct(blundersLow, blundersAll)}% błędów rażących wypada w ostatnich 30 s.` : ""} Warto oszczędzać czas w debiucie.` });
+  }
+  if (fast.n >= 25 && slow.n >= 25) {
+    const a = pct(fast.bad, fast.n), b = pct(slow.bad, slow.n);
+    if (a >= b + 4) out.push({ icon: "💨", text: `Ruchy wykonane w mniej niż 3 s (przy zapasie czasu) są błędne w ${a}% przypadków, a te przemyślane dłużej w ${b}%. Spokojniejsze tempo w trudnych pozycjach się opłaca.` });
+    else if (b >= a + 4) out.push({ icon: "🐢", text: `Szybkie ruchy (poniżej 3 s) wychodzą Ci lepiej (${a}% błędów) niż długie namysły (${b}%): intuicja działa, nie przemyśl na siłę.` });
   }
 
   return out;

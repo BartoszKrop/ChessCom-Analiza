@@ -55,3 +55,15 @@ test("patterns: comeback, konwersja, prowadzenie, tilt", () => {
   assert.match(t, /Konwersja przewagi: z 3 partii/);
   assert.match(t, /Przez \d+% pozycji prowadzisz/);
 });
+
+test("patterns: motywy taktyczne i zegar", () => {
+  const mk = (tl, kind, sp, motif = null) => ({ san: "Nf3", kind, phase: "middle", why: null, mine: true, no: 20, tl, sp, motif });
+  const plies = [];
+  for (let i = 0; i < 24; i++) plies.push(mk(20, i % 2 ? "best" : "mistake", 2, i === 0 ? null : null));
+  for (let i = 0; i < 12; i++) plies.push(mk(20, i < 6 ? "mistake" : "best", 2, i < 4 ? { side: "allowed", code: "fork" } : i < 6 ? { side: "missed", code: "pin" } : null));
+  for (let i = 0; i < 40; i++) plies.push(mk(90, i < 2 ? "mistake" : "best", 6));
+  const rs = [game("L", plies), game("L", []), game("W", [])];
+  const texts = patterns(rs).map((x) => x.text).join("\n");
+  assert.match(texts, /Taktyka w Twoich błędach: rywal zyskiwał po Twoim ruchu głównie: widły \(4\)/);
+  assert.match(texts, /Przy mniej niż 30 s na zegarze \d+%/);
+});

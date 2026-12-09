@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=103";
-import { renderBoard } from "./board.js?v=103";
-import { patterns } from "./insights.js?v=103";
-import { startTrainer } from "./trainer.js?v=103";
-import { initInstallPrompt } from "./install.js?v=103";
-import { disablePageZoom } from "./nozoom.js?v=103";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=103";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=103";
-import { tOpening, tReason } from "./i18n.js?v=103";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=104";
+import { renderBoard } from "./board.js?v=104";
+import { patterns } from "./insights.js?v=104";
+import { startTrainer } from "./trainer.js?v=104";
+import { initInstallPrompt } from "./install.js?v=104";
+import { disablePageZoom } from "./nozoom.js?v=104";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=104";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=104";
+import { tOpening, tReason } from "./i18n.js?v=104";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=103";
+} from "./stats.js?v=104";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -815,7 +815,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=103");
+    engineMod = await import("./engine.js?v=104");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -848,6 +848,7 @@ const ALT_COLOR = {
   inaccuracy: "#f2a6d4", mistake: "#ee86c2", miss: "#e864ac", blunder: "#d93d92",
 };
 const altBadge = (kind, cls = "") => `<span class="bdg alt ${cls}${KIND_ICON[kind] ? " ico" : ""}" style="--bc:${ALT_COLOR[kind]}" title="Twój pomysł: ${KIND[kind].name.toLowerCase()}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
+const SUG_ARROW = "#e0903a"; // strzałka podpowiedzianego ruchu rywala
 const ALT_ARROW = "#a07cf6";
 // Powód błędu (z engine.explainMove) po polsku.
 const PIECE_PL = { 1: "pion", 2: "dwa pionki", 3: "figurę", 4: "figurę i pionka", 5: "wieżę", 6: "wieżę i pionka", 8: "wieżę i figurę", 9: "hetmana" };
@@ -1111,6 +1112,26 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     st.ev ||= await eng.evalFen(st.fen, ALT_DEPTH);
     return st.ev;
   }
+  // Ustawienie „Rywal gra sam” (domyślnie wyłączone, pamiętane w przeglądarce).
+  const autoReply = () => { try { return localStorage.getItem("sfAutoReply") === "1"; } catch { return false; } };
+  function setAutoReply(on) {
+    try { localStorage.setItem("sfAutoReply", on ? "1" : "0"); } catch { /* bez zapisu też działa */ }
+    // Włączone w trakcie: zagraj od razu już podpowiedziany ruch rywala.
+    if (on && vr) { const st = vr.steps[vr.n - 1]; if (st?.own && st.suggest && vr.n === vr.steps.length) playSuggest(vr, st); else update(); } else update();
+  }
+  // Zagrywa podpowiedziany ruch rywala (step.suggest) jako krok hipotezy.
+  async function playSuggest(my, step) {
+    const n = my.steps.indexOf(step) + 1;
+    if (vr !== my || !step.suggest || my.steps.length !== n || my.n !== n) return;
+    const c2 = new Chess(step.fen);
+    let m2;
+    try { m2 = c2.move(step.suggest.san); } catch { return; }
+    const reply = { san: m2.san, from: m2.from, to: m2.to, fen: c2.fen(), auto: true };
+    my.steps.push(reply); my.n = n + 1; sel = null;
+    animate = true; update(); animate = false;
+    try { reply.ev = await eng.evalFen(reply.fen, ALT_DEPTH); } catch { /* zostaje ocena sprzed odpowiedzi */ }
+    if (vr === my && my.steps.includes(reply)) update();
+  }
   async function playOwn(from, to) {
     const my = vr, n = vr.n, c = new Chess(posFen(n));
     let mv;
@@ -1121,19 +1142,15 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     my.steps.push(step);
     my.n = n + 1; sel = null;
     animate = true; update(); animate = false;
-    // Rywal odpowiada sam jednym szybkim ruchem (płytkie przeliczenie), żeby nie trzeba było wymyślać jego ruchów.
+    // Rywal: szybki ruch silnika (płytkie przeliczenie). Domyślnie tylko go zaznaczamy (strzałka + przycisk), żeby można było
+    // zagrać inny ruch rywala; z włączoną opcją „Rywal gra sam” jest od razu grany.
     eng.quickMove(step.fen).catch(() => null).then(async (q) => {
       if (!q) return;
-      await new Promise((res) => setTimeout(res, 450));
       if (vr !== my || my.steps[n] !== step || my.steps.length !== n + 1 || my.n !== n + 1) return;
-      const c2 = new Chess(step.fen);
-      let m2;
-      try { m2 = c2.move(q.san); } catch { return; }
-      const reply = { san: m2.san, from: m2.from, to: m2.to, fen: c2.fen(), auto: true };
-      my.steps.push(reply); my.n = n + 2; sel = null;
-      animate = true; update(); animate = false;
-      try { reply.ev = await eng.evalFen(reply.fen, ALT_DEPTH); } catch { /* zostaje ocena sprzed odpowiedzi */ }
-      if (vr === my && my.steps.includes(reply)) update();
+      step.suggest = q;
+      if (!autoReply()) { update(); return; }
+      await new Promise((res) => setTimeout(res, 450));
+      playSuggest(my, step);
     });
     try {
       const before = await ensureEv(n);
@@ -1155,6 +1172,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       const bst = st.before.best;
       if (bst && !st.judge.isBest) arrows.push({ from: bst.slice(0, 2), to: bst.slice(2, 4), color: "#4a90d9" });
     }
+    const sug = st?.own && st.suggest && n === steps.length ? st.suggest : null; // podpowiedziany ruch rywala (jeszcze niezagrany)
+    if (sug) arrows.push({ from: sug.uci.slice(0, 2), to: sug.uci.slice(2, 4), color: SUG_ARROW });
     const hints = vr.hints?.fen === fen ? vr.hints.list : null;
     if (hints && !(st?.own && st.judge)) hints.forEach((h, k) => arrows.push({ from: h.uci.slice(0, 2), to: h.uci.slice(2, 4), color: "#4a90d9", opacity: k ? 0.5 : 1 }));
     renderBoard(boardEl, {
@@ -1199,18 +1218,20 @@ function sfViewer(panel, g, r, eng, onDeeper) {
           <div class="alt-cmp">Twój pomysł jest ${dtxt}.</div>`;
         const cont = own.ev.pv?.slice(0, 4);
         if (cont?.length) html += `<div class="muted">Najlepsza kontynuacja: <b>${esc(cont.join(" "))}</b></div>`;
-        html += `<div class="legend"><span><i style="background:${ALT_ARROW}"></i>Twój pomysł</span>${jd.isBest ? "" : `<span><i style="background:#4a90d9"></i>najlepszy ruch silnika</span>`}</div>`;
+        html += `<div class="legend"><span><i style="background:${ALT_ARROW}"></i>Twój pomysł</span>${own === st && st.suggest && n === steps.length ? `<span><i style="background:${SUG_ARROW}"></i>ruch rywala</span>` : ""}${jd.isBest ? "" : `<span><i style="background:#4a90d9"></i>najlepszy ruch silnika</span>`}</div>`;
       }
     } else {
       html = st?.engineBest
         ? `<div class="sf-move alt-head">${altBadge("best")} <b>${esc(st.san)}</b> <span class="muted">najlepszy ruch silnika</span></div><div class="sf-verdict" style="--k:${ALT_COLOR.best}"><b>Najlepszy ruch</b></div>`
         : `<div class="sf-move">${steps.length ? "Hipotetyczna linia silnika" : "Zagraj inaczej"}</div>`;
     }
+    if (sug) html += `<div class="sug-row"><span class="sug-dot"></span>Rywal zagrałby: <button class="hint-mv sug" data-sug="1">${esc(sug.san)} ▶</button><span class="muted">albo zagraj inny ruch rywala</span></div>`;
     if (st?.auto) html = `<div class="sf-move alt-head auto">Rywal odpowiada: <b>${esc(st.san)}</b> <span class="muted">szybka odpowiedź silnika</span></div>` + html;
     if (vr.hints?.fen === fen) {
       const hl = vr.hints.list;
       html += `<div class="hint-box"><b>💡 Najlepsze ruchy w tej pozycji</b>${hl ? (hl.length ? hl.map((h) => `<button class="hint-mv" data-hint="${h.uci}">${esc(h.san)} <b>${fmtEval(h.white)}</b></button>`).join("") : " brak ruchów") : ` <span class="muted">liczę…</span>`}</div>`;
     }
+    html += `<label class="auto-toggle"><input type="checkbox" data-autoreply${autoReply() ? " checked" : ""}> 🤖 Rywal gra sam (automatycznie)</label>`;
     html += `<div class="var-line">${txt}</div><div class="muted">${st?.own || st?.auto ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}↩️ wraca do partii, 💡 podpowiada (skróty: Esc, P, ← →).</div>`;
     syncHypoChart();
     info.innerHTML = html;
@@ -1391,9 +1412,11 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     sel = c.get(to)?.color === c.turn() && sel !== to ? to : null;
     update();
   });
+  panel.addEventListener("change", (e) => { if (e.target.matches?.("[data-autoreply]")) setAutoReply(e.target.checked); });
   panel.addEventListener("click", (e) => {
     const kr = e.target.closest("tr[data-kind]");
     if (kr) return toggleKind(kr.dataset.kind);
+    if (e.target.closest("[data-sug]") && vr) { const st = vr.steps[vr.n - 1]; if (st?.suggest) playSuggest(vr, st); return; }
     const hint = e.target.closest("[data-hint]")?.dataset.hint;
     if (hint && vr) return playOwn(hint.slice(0, 2), hint.slice(2, 4));
     const v = e.target.closest("[data-var]")?.dataset.var;

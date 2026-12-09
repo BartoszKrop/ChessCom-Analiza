@@ -486,3 +486,16 @@ body.noscroll #to-top { display: none; }
 .sf-sum tr.acc2 td { padding-top: 0; font-size: .9rem; color: var(--muted); }
 .sf-sit { margin-top: 10px; }
 .sf-sit td .muted { font-size: .85em; }
+
+/* Tryb „co by było, gdyby”: własne pomysły w fioletach i różach. */
+.bd.hypo { touch-action: none; }
+.bd.hypo .sq { cursor: pointer; }
+.bdg.alt { border-radius: 32%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55) inset; }
+.var-mv.own { border-color: #b04fe0; }
+.var-mv.own.on { background: #b04fe0; }
+.best-mini.alt { border-color: #b04fe0; color: #b04fe0; }
+.alt-head b { color: #b04fe0; }
+.alt-cmp { margin: 2px 0; font-size: .9rem; }
+/* Pasek hipotezy pod planszą, żeby nie zasłaniał pól (własne ruchy figurami z pierwszej linii). */
+.board:has(.bd.hypo) { margin-bottom: 42px; }
+.board:has(.bd.hypo) .bd-var { bottom: auto; top: 100%; margin-top: 6px; }

@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=97";
+import { sanMoves } from "./parse.js?v=98";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -70,12 +70,17 @@ export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "i
 // szansa <= 20% albo >= 80%: +5 ≈ 86%, +8 ≈ 95%), kilka % ukrywa dużą stratę, więc dodatkowo patrzymy na utratę
 // w centypionach względem najlepszego ruchu silnika. To porównanie z oceną silnika, a nie z materiałem, więc
 // poświęcenia, które utrzymują ocenę, nie są karane. Progi: >= 300 błąd rażący, >= 150 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
+const MATE_CP = 10000;
 export const CP_CAP = 1500;
 export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
 export const isSaturated = (winBefore) => winBefore >= 80 || winBefore <= 20;
 export function cpLossOf(evalBefore, evalAfter) {
   const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
-  return Math.max(0, c(evalBefore) - c(evalAfter));
+  let loss = Math.max(0, c(evalBefore) - c(evalAfter));
+  // Mat obcięty do ±CP_CAP wygląda jak „bez straty”, więc przeoczony mat liczymy osobno: gdy po ruchu mata już nie ma,
+  // to co najmniej błąd (niedokładność, jeśli i tak zostaje druzgocąca przewaga, +10 i więcej).
+  if (evalBefore >= MATE_CP - 500 && evalAfter < MATE_CP - 500) loss = Math.max(loss, evalAfter >= 1000 ? CP_THRESHOLDS.inaccuracy : CP_THRESHOLDS.mistake);
+  return loss;
 }
 export function classify(drop, cpLoss = 0) {
   if (drop >= 20 || cpLoss >= CP_THRESHOLDS.blunder) return "blunder";
@@ -152,7 +157,6 @@ export function isSacrifice(fenBefore, fenAfter, line, moverWhite) {
   } catch { return false; }
 }
 
-const MATE_CP = 10000;
 export const evalToCp = (e) => (e.mate != null ? Math.sign(e.mate || 1) * (MATE_CP - Math.abs(e.mate) * 10) : e.cp);
 
 // Zmiana materiału (z perspektywy grającego) po odegraniu `sans` z pozycji `fen`.
@@ -259,7 +263,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v13|";
+const CACHE_PREFIX = "sf|v14|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -370,6 +374,41 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
   };
   if (game.link && cacheSet) cacheSet(CACHE_PREFIX + game.link, res);
   return res;
+}
+
+// Ocena dowolnej pozycji (do trybu „co by było, gdyby”): oceny w centypionach z perspektywy białych.
+export async function evalFen(fen, depth = 16) {
+  await start();
+  const probe = new Chess(fen);
+  if (probe.isCheckmate()) return { fen, white: probe.turn() === "w" ? -MATE_CP : MATE_CP, best: null, pv: [], second: null };
+  if (probe.isDraw() || probe.isStalemate()) return { fen, white: 0, best: null, pv: [], second: null };
+  const e = await evaluate(fen, depth, 2);
+  const best = e.best && e.best !== "(none)" ? e.best : null;
+  return {
+    fen, white: evalToCp(e) * (probe.turn() === "w" ? 1 : -1), best,
+    pv: uciToSan(fen, e.pv?.length ? e.pv : best ? [best] : []), second: e.second ? evalToCp(e.second) : null,
+  };
+}
+
+// Ocena własnego (alternatywnego) ruchu tak samo jak ruchów z partii, względem najlepszego ruchu w pozycji.
+// before / after: wyniki evalFen dla pozycji przed i po ruchu, move: obiekt ruchu z chess.js.
+// Zwraca też różnicę w centypionach względem najlepszego ruchu (diffCp > 0: pomysł lepszy niż wskazany przez silnik).
+export function judgeAlt({ before, after, move, moverWhite }) {
+  const sign = moverWhite ? 1 : -1;
+  const evBefore = sign * before.white, evAfter = sign * after.white;
+  const winBefore = winChance(evBefore), winAfter = winChance(evAfter);
+  const isBest = before.best === move.lan || before.pv?.[0] === move.san;
+  const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(evBefore, evAfter);
+  const drop = isBest ? 0 : effectiveDrop(Math.max(0, winBefore - winAfter), cpLoss);
+  const gap = isBest && before.second !== null ? winBefore - winChance(before.second) : null;
+  const pos = new Chess(before.fen);
+  const kind = classifyMove({
+    inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: move.piece === "k",
+    drop, cpLoss, isBest, gap, winBefore, winAfter,
+    sacrifice: isSacrifice(before.fen, after.fen, after.pv, moverWhite),
+  });
+  const cap = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
+  return { kind, drop: Math.round(drop * 10) / 10, cpLoss, isBest, evBefore, evAfter, diffCp: isBest ? 0 : cap(evAfter) - cap(evBefore) };
 }
 
 // Analiza wielu partii po kolei. onProgress(gameIdx, total, posDone, posTotal). Zwraca wyniki (bez przerwanych).

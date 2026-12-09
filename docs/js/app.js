@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=96";
-import { renderBoard } from "./board.js?v=96";
-import { patterns } from "./insights.js?v=96";
-import { startTrainer } from "./trainer.js?v=96";
-import { initInstallPrompt } from "./install.js?v=96";
-import { disablePageZoom } from "./nozoom.js?v=96";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=96";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=96";
-import { tOpening, tReason } from "./i18n.js?v=96";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=97";
+import { renderBoard } from "./board.js?v=97";
+import { patterns } from "./insights.js?v=97";
+import { startTrainer } from "./trainer.js?v=97";
+import { initInstallPrompt } from "./install.js?v=97";
+import { disablePageZoom } from "./nozoom.js?v=97";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=97";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=97";
+import { tOpening, tReason } from "./i18n.js?v=97";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=96";
+} from "./stats.js?v=97";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -482,8 +482,8 @@ function showResults() {
   renderResults();
 }
 
-const MY_TABS = [["stats", "📊 Statystyki"], ["ins", "💡 Wnioski"], ["hist", "📅 Historia"], ["time", "⏳ Czas"], ["open", "🔬 Debiuty"], ["ana", "🧠 Analiza"]];
-const CMP_TABS = [["cstats", "📊 Ogólne"], ["cins", "💡 Wnioski"], ["chist", "📅 Historia"], ["ctime", "⏳ Czas"], ["copen", "🔬 Debiuty"], ["cana", "🧠 Analiza"], ["h2h", "🥊 H2H"]];
+const MY_TABS = [["ana", "🧠 Analiza"], ["stats", "📊 Statystyki"], ["ins", "💡 Wnioski"], ["hist", "📅 Historia"], ["time", "⏳ Czas"], ["open", "🔬 Debiuty"]];
+const CMP_TABS = [["cana", "🧠 Analiza"], ["cstats", "📊 Ogólne"], ["cins", "💡 Wnioski"], ["chist", "📅 Historia"], ["ctime", "⏳ Czas"], ["copen", "🔬 Debiuty"], ["h2h", "🥊 H2H"]];
 
 // Nagłówek wyników: nick, awatar, kafelki rankingu.
 function renderHeader() {
@@ -588,6 +588,15 @@ function tabInsights(el, allGames) {
 
   const month = state.insMonth;
   const games = allGames.filter((g) => g.month === month);
+  const analyzable = games.filter((g) => g.link);
+  el.insertAdjacentHTML("beforeend", `<details class="card sf-batch" open>
+    <summary>🧠 Wnioski Stockfisha z miesiąca</summary>
+    <div class="sf-batch-head"><div class="sf-batch-ctl"><button id="m-go" class="primary">Przeanalizuj wszystkie partie miesiąca (${analyzable.length})</button></div></div>
+    <div id="m-prog"></div><div id="m-out"></div>
+    <div class="info small">Partie już przeanalizowane są zapamiętane w przeglądarce, więc liczą się tylko nowe. Przy wielu partiach może to potrwać.</div>
+  </details>`);
+  const runMonth = batchRunner($("#m-go"), $("#m-prog"), $("#m-out"), `Przeanalizuj wszystkie partie miesiąca (${analyzable.length})`);
+  $("#m-go").addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
   const overall = pct(counts(games).W, games.length);
 
   // Podsumowanie miesiąca
@@ -806,7 +815,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=96");
+    engineMod = await import("./engine.js?v=97");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1217,16 +1226,22 @@ function batchBox(el, getList) {
     <div id="b-prog"></div><div id="b-out"></div>
     <div class="info small">Partie już przeanalizowane są zapamiętane w przeglądarce, więc liczą się tylko nowe. Na telefonie jedna partia to kilka–kilkanaście sekund.</div>
   </details>`);
+  const run = batchRunner($("#b-go"), $("#b-prog"), $("#b-out"), "Analizuj");
+  $("#b-go").addEventListener("click", () => run(() => getList().slice(0, Number($("#b-n").value))));
+}
+
+// Wspólny przebieg analizy wielu partii: przycisk (start/przerwij), pasek postępu i wnioski w `out`.
+function batchRunner(btn, prog, out, idleLabel) {
   let running = false;
-  $("#b-go").addEventListener("click", async () => {
+  return async (getGames) => {
     const eng = await engine();
     if (running) { eng.cancelAnalysis(); return; }
-    const games = getList().slice(0, Number($("#b-n").value));
+    const games = getGames();
     if (!games.length) return;
     running = true;
-    $("#b-go").textContent = "Przerwij";
-    $("#b-prog").innerHTML = `<div class="progress"><div class="bar"></div><span>Start…</span></div>`;
-    const bar = $("#b-prog .bar"), lbl = $("#b-prog span");
+    btn.textContent = "Przerwij";
+    prog.innerHTML = `<div class="progress"><div class="bar"></div><span>Start…</span></div>`;
+    const bar = prog.querySelector(".bar"), lbl = prog.querySelector("span");
     const { results, cancelled } = await eng.analyzeMany(games, {
       onProgress: (gi, gt, d, t) => {
         bar.style.width = `${((gi + (t ? d / t : 0)) / gt) * 100}%`;
@@ -1235,10 +1250,10 @@ function batchBox(el, getList) {
       onResult: (g, r) => document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(g.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(r.accuracy)}%`)),
     });
     running = false;
-    $("#b-go").textContent = "Analizuj";
-    $("#b-prog").innerHTML = cancelled ? `<div class="info small">Przerwano. Pokazuję ${results.length} przeanalizowanych partii.</div>` : "";
-    if (results.length) renderBatch($("#b-out"), results, eng);
-  });
+    btn.textContent = idleLabel;
+    prog.innerHTML = cancelled ? `<div class="info small">Przerwano. Pokazuję ${results.length} przeanalizowanych partii.</div>` : "";
+    if (results.length) renderBatch(out, results, eng);
+  };
 }
 
 function renderBatch(out, results, eng) {

@@ -44,3 +44,14 @@ test("gameAccuracy: jeden pechowy błąd na końcu nie przekreśla lepszej gry (
   const a = gameAccuracy(evals, drops, (i) => i % 2 === 0), b = gameAccuracy(evals, drops, (i) => i % 2 === 1);
   assert.ok(a > b - 3, `${a} vs ${b}`);
 });
+
+test("patterns: comeback, konwersja, prowadzenie, tilt", () => {
+  const mk = (result, evals) => ({ game: { result, color: "w" }, res: { accuracy: 80, evals, plies: evals.slice(1).map((_, i) => ({ san: "e4", kind: i % 8 === 0 ? "blunder" : "good", phase: "middle", why: null, mine: i % 2 === 0, no: i })) } });
+  const down = Array.from({ length: 25 }, (_, i) => (i < 10 ? 0 : -300));
+  const up = Array.from({ length: 25 }, (_, i) => (i < 10 ? 0 : 300));
+  const rs = [mk("W", down), mk("L", down), mk("D", down), mk("W", up), mk("L", up), mk("W", up)];
+  const t = patterns(rs).map((x) => x.text).join("\n");
+  assert.match(t, /Comeback: w 3 partiach.*uratowałeś 2/);
+  assert.match(t, /Konwersja przewagi: z 3 partii/);
+  assert.match(t, /Przez \d+% pozycji prowadzisz/);
+});

@@ -24,3 +24,13 @@ test("situationStats dzieli ruchy wg oceny i liczy ACPL", () => {
   assert.equal(op.behind.n, 2);
   assert.equal(op.ahead.acpl, null);
 });
+
+test("situationStats myView: ruchy rywala wg sytuacji z perspektywy gracza", () => {
+  const res = {
+    evals: [0, 150, 150, 100, 100],
+    plies: [{ mine: true, kind: "best", drop: 0 }, { mine: false, kind: "good", drop: 0 }, { mine: true, kind: "inaccuracy", drop: 6 }, { mine: false, kind: "best", drop: 0 }],
+  };
+  const op = situationStats(res, false, true);
+  assert.equal(op.ahead.n, 2); // rywal gra, gdy to Ty prowadzisz
+  assert.equal(op.behind.n, 0);
+});

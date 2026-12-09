@@ -44,7 +44,8 @@ export function gameAccuracy(evals, drops, isMine) {
 export const SITUATION_CP = 100;
 export const ACPL_CAP = 1000;
 const NO_LOSS = new Set(["brilliant", "great", "best"]);
-export function situationStats(res, mine) {
+// myView = true: sytuacja liczona z Twojej perspektywy także dla ruchów rywala (wiersz „Prowadzisz” = rywal ruszał się w gorszej pozycji).
+export function situationStats(res, mine, myView = false) {
   const mk = () => ({ n: 0, acc: 0, loss: 0 });
   const buckets = { ahead: mk(), even: mk(), behind: mk(), all: mk() };
   res.plies.forEach((p, i) => {
@@ -54,7 +55,8 @@ export function situationStats(res, mine) {
     const cap = (x) => Math.max(-ACPL_CAP, Math.min(ACPL_CAP, x));
     const loss = NO_LOSS.has(p.kind) ? 0 : Math.max(0, cap(before) - cap(after));
     const acc = p.drop <= 0 ? 100 : moveAccuracy(p.drop, GAME_K);
-    const key = before >= SITUATION_CP ? "ahead" : before <= -SITUATION_CP ? "behind" : "even";
+    const view = myView && p.mine !== true ? -before : before; // dla ruchów rywala przy myView ocena z perspektywy gracza
+    const key = view >= SITUATION_CP ? "ahead" : view <= -SITUATION_CP ? "behind" : "even";
     for (const b of [buckets[key], buckets.all]) { b.n++; b.acc += acc; b.loss += loss; }
   });
   const out = {};

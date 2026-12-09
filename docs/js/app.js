@@ -18,17 +18,28 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // Plotly (duży plik) ładujemy dopiero przy pierwszym wykresie, żeby strona startowa była lekka.
-const PLOTLY_URL = "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js";
+// Najpierw własna kopia (docs/vendor/plotly), bo CDN bywa blokowany na komputerach (adblock, firmowa sieć);
+// CDN jest tylko zapasem.
+const PLOTLY_URLS = ["vendor/plotly/plotly.min.js", "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"];
 let plotlyPromise = null;
-function ensurePlotly() {
-  if (window.Plotly) return Promise.resolve(window.Plotly);
-  plotlyPromise ||= new Promise((resolve, reject) => {
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
     const sc = document.createElement("script");
-    sc.src = PLOTLY_URL;
-    sc.onload = () => resolve(window.Plotly);
-    sc.onerror = () => { plotlyPromise = null; reject(new Error("Nie udało się wczytać biblioteki wykresów (brak internetu?)")); };
+    sc.src = src;
+    sc.onload = () => (window.Plotly ? resolve(window.Plotly) : reject(new Error("Plotly: pusty skrypt")));
+    sc.onerror = () => { sc.remove(); reject(new Error("Nie wczytano " + src)); };
     document.head.appendChild(sc);
   });
+}
+function ensurePlotly() {
+  if (window.Plotly) return Promise.resolve(window.Plotly);
+  plotlyPromise ||= (async () => {
+    for (const url of PLOTLY_URLS) {
+      try { return await loadScript(url); } catch { /* następne źródło */ }
+    }
+    plotlyPromise = null;
+    throw new Error("Nie udało się wczytać biblioteki wykresów. Odśwież stronę (Ctrl+F5) lub wyłącz blokadę reklam dla tej strony.");
+  })();
   return plotlyPromise;
 }
 

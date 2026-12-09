@@ -65,3 +65,11 @@ test("sanMoves czyta ruchy z PGN Chess.com i z listy Lichess", () => {
   assert.deepEqual(sanMoves(pgn), ["e4", "c5", "Nf3", "d6", "d4"]);
   assert.deepEqual(sanMoves("e4 e5 Nf3 Nc6 Bb5", 3), ["e4", "e5", "Nf3"]);
 });
+
+import { clocksFromPgn, timeBaseFromPgn } from "../../docs/js/parse.js";
+test("zegar z PGN: pozostały czas po każdym półruchu i czas na partię", () => {
+  const pgn = '[TimeControl "180+2"]\n\n1. e4 {[%clk 0:03:00.9]} 1... e5 {[%clk 0:02:59.5]} 2. Nf3 {[%clk 0:02:58]}';
+  assert.deepEqual(clocksFromPgn(pgn), [180.9, 179.5, 178]);
+  assert.equal(timeBaseFromPgn(pgn), 180);
+  assert.equal(timeBaseFromPgn('[TimeControl "1/86400"]'), null);
+});

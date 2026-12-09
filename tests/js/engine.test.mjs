@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v14|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v15|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -164,4 +164,13 @@ test("judgeAlt: własny ruch oceniany względem najlepszego ruchu silnika", () =
   const bad = judgeAlt({ before, after: after({ white: -400, pv: [] }), move: { lan: "f2f3", san: "f3", piece: "p" }, moverWhite: true });
   assert.ok(["mistake", "blunder"].includes(bad.kind));
   assert.equal(bad.diffCp, -430);
+});
+
+import { tacticOf } from "../../docs/js/engine.js";
+test("tacticOf: mat, widły, związanie, zbicie niebronionej bierki, spokojny ruch", () => {
+  assert.equal(tacticOf("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", "Ra8#"), "mate");
+  assert.equal(tacticOf("r2qk3/8/8/1N6/8/8/8/4K3 w - - 0 1", "Nc7+"), "fork");
+  assert.equal(tacticOf("4k3/4n3/8/8/8/8/8/R6K w - - 0 1", "Re1"), "pin");
+  assert.equal(tacticOf("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1", "Rxd5"), "capture");
+  assert.equal(tacticOf("4k3/8/8/8/8/8/3R4/4K3 w - - 0 1", "Rd3"), null);
 });

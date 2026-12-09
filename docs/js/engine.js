@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves } from "./parse.js?v=100";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=101";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -182,6 +182,58 @@ export function explainMove({ fenBefore, san, bestLine = [], afterLine = [], eva
   return { code: "position" };
 }
 
+
+// Motyw taktyczny ruchu `san` zagranego z pozycji `fen`: "mat", "fork" (widły), "pin" (związanie), "capture" (zbicie bierki
+// niebronionej albo wartościowszej niż bijąca) albo null. Używane do opisu, co rywal zyskał po Twoim błędzie
+// albo jaką taktykę przeoczyłeś.
+const ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const sqName = (f, r) => "abcdefgh"[f] + (r + 1);
+function pinsBy(c, by) {
+  const out = new Set(), victim = by === "w" ? "b" : "w";
+  for (const row of c.board()) for (const p of row) {
+    if (!p || p.color !== by || !["b", "r", "q"].includes(p.type)) continue;
+    const f0 = "abcdefgh".indexOf(p.square[0]), r0 = Number(p.square[1]) - 1;
+    const dirs = p.type === "b" ? DIAG : p.type === "r" ? ORTHO : [...ORTHO, ...DIAG];
+    for (const [df, dr] of dirs) {
+      let f = f0 + df, r = r0 + dr, first = null;
+      while (f >= 0 && f < 8 && r >= 0 && r < 8) {
+        const q = c.get(sqName(f, r));
+        if (q) {
+          if (!first) { if (q.color !== victim || q.type === "k" || q.type === "p") break; first = { q, sq: sqName(f, r) }; }
+          else {
+            if (q.color === victim && (q.type === "k" || PIECE_VALUE[q.type] > PIECE_VALUE[first.q.type])) out.add(`${p.square}>${first.sq}`);
+            break;
+          }
+        }
+        f += df; r += dr;
+      }
+    }
+  }
+  return out;
+}
+export function tacticOf(fen, san) {
+  try {
+    const before = new Chess(fen), mover = before.turn(), victim = mover === "w" ? "b" : "w";
+    const pinsBefore = pinsBy(before, mover);
+    const c = new Chess(fen), mv = c.move(san);
+    if (!mv) return null;
+    if (c.isCheckmate()) return "mate";
+    const val = PIECE_VALUE[mv.piece] ?? 0;
+    let targets = 0;
+    for (const row of c.board()) for (const p of row) {
+      if (!p || p.color !== victim) continue;
+      const hit = c.attackers(p.square, mover).includes(mv.to);
+      if (!hit) continue;
+      if (p.type === "k") { targets++; continue; }
+      if (PIECE_VALUE[p.type] > val || !c.attackers(p.square, victim).length) targets++;
+    }
+    if (targets >= 2) return "fork";
+    for (const k of pinsBy(c, mover)) if (!pinsBefore.has(k)) return "pin";
+    if (mv.captured && (PIECE_VALUE[mv.captured] > val || !c.attackers(mv.to, victim).length)) return "capture";
+    return null;
+  } catch { return null; }
+}
+
 let worker = null, ready = null, queue = Promise.resolve();
 const listeners = new Set();
 
@@ -263,7 +315,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v14|";
+const CACHE_PREFIX = "sf|v15|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -328,6 +380,8 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     onProgress?.(i + 1, fens.length);
   }
 
+  const clocks = game.clocks?.length ? game.clocks : clocksFromPgn(game.pgn);
+  const tcBase = game.tcBase ?? timeBaseFromPgn(game.pgn);
   // Ruchy: utrata szansy wygranej względem oceny przed ruchem (perspektywa strony, która ruszała).
   const meWhite = game.color === "w";
   const plies = [];
@@ -353,8 +407,17 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     const why = ERROR_KINDS.includes(kind)
       ? explainMove({ fenBefore: fens[i], san: mv.san, bestLine: pv[i], afterLine: pv[i + 1] || [], evalBefore: sign * evals[i], evalAfter: sign * evals[i + 1], moverWhite: white })
       : null;
+    // Motyw błędu: co rywal zyskuje po Twoim ruchu (jego najlepsza odpowiedź) albo jaką taktykę przeoczyłeś (Twój najlepszy ruch).
+    let motif = null;
+    if (kind === "mistake" || kind === "miss" || kind === "blunder") {
+      const reply = pv[i + 1]?.[0], t1 = reply ? tacticOf(fens[i + 1], reply) : null;
+      if (t1) motif = { side: "allowed", code: t1 };
+      else if (!isBest && pv[i]?.[0]) { const t2 = tacticOf(fens[i], pv[i][0]); if (t2) motif = { side: "missed", code: t2 }; }
+    }
+    const hasClk = clocks.length >= moves.length;
     plies.push({
-      why, no: Math.floor(i / 2) + 1, san: mv.san, lan: mv.lan, from: mv.from, to: mv.to,
+      why, motif, clk: hasClk ? clocks[i] : null, tl: hasClk ? (i >= 2 ? clocks[i - 2] : tcBase) : null,
+      sp: hasClk && i >= 2 ? Math.max(0, Math.round((clocks[i - 2] - clocks[i]) * 10) / 10) : null, no: Math.floor(i / 2) + 1, san: mv.san, lan: mv.lan, from: mv.from, to: mv.to,
       mine: white === meWhite, drop: Math.round(drop * 10) / 10, kind, gap: gap === null ? null : Math.round(gap), wb: Math.round(winBefore),
       bestSan: isBest ? null : pv[i][0] || null, line: isBest ? [] : pv[i], phase: phaseOf(fens[i], Math.floor(i / 2) + 1),
     });
@@ -368,7 +431,7 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
   };
   const me = sideStats(true), opp = sideStats(false);
   const res = {
-    fens, evals, best, plies, depth,
+    fens, evals, best, plies, depth, tcBase,
     accuracy: me.accuracy, accuracyOpp: opp.accuracy, counts: me.counts, countsOpp: opp.counts,
     blunders: me.counts.blunder, mistakes: me.counts.mistake + me.counts.miss, inaccuracies: me.counts.inaccuracy,
   };

@@ -127,6 +127,16 @@ export function moveTimesFromPgn(pgn, isWhite) {
   return mine.length < 2 ? [] : clockDeltas(mine);
 }
 
+// Zegar po każdym półruchu (sekundy, kolejność jak w partii: biały, czarny, ...) z komentarzy [%clk ...] w PGN Chess.com.
+export function clocksFromPgn(pgn) {
+  return [...String(pgn || "").matchAll(/\[%clk ([0-9:.]+)\]/g)].map((m) => clockToSeconds(m[1]));
+}
+// Czas na partię w sekundach z nagłówka TimeControl ("180+2" → 180; partie korespondencyjne "1/86400" pomijamy).
+export function timeBaseFromPgn(pgn) {
+  const m = String(pgn || "").match(/\[TimeControl "(\d+)(?:\+\d+)?"\]/);
+  return m ? Number(m[1]) : null;
+}
+
 export function moveTimesFromLichess(clocks, isWhite) {
   if (!clocks || clocks.length < 4) return [];
   return clockDeltas(every2(clocks, isWhite ? 0 : 1).map((c) => c / 100));
@@ -169,6 +179,7 @@ export function parseLichessGame(g, user, account) {
     opp: g.players[op]?.user?.name || "Anonim", color: my === "white" ? "w" : "b",
     reason: g.status, pgn: g.moves || "", link: `https://lichess.org/${g.id}`,
     moveTimes: moveTimesFromLichess(g.clocks, my === "white"),
+    clocks: (g.clocks || []).map((c) => c / 100), tcBase: g.clock?.initial ?? null,
   };
 }
 

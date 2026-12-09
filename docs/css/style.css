@@ -510,3 +510,14 @@ body.noscroll #to-top { display: none; }
 .hint-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: .85rem; }
 .hint-mv { min-height: 0; padding: 3px 10px; border-radius: 999px; border: 1px solid #4a90d9; background: none; color: #4a90d9; font-weight: 600; }
 .sf-panel.hypo-mode .sf-nav [data-nav="first"], .sf-panel.hypo-mode .sf-nav [data-nav="last"] { background: rgba(176, 140, 247, .2); }
+
+/* Zegary w analizie */
+.sf-clk { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 8px 0; }
+.sf-clk .clk { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 8px; padding: 6px 10px 9px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-size: .8rem; color: var(--muted); }
+.sf-clk .clk b { text-align: right; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.sf-clk .clk i { grid-column: 1 / -1; display: block; height: 3px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.sf-clk .clk u { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.sf-clk .clk.opp u { background: #8a8a92; }
+.sf-clk .clk.low b { color: var(--loss); }
+.sf-clk .clk.low u { background: var(--loss); }
+.sf-clk .clk-sp { grid-column: 1 / -1; font-size: .75rem; color: var(--muted); }

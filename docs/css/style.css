@@ -546,3 +546,12 @@ body.noscroll #to-top { display: none; }
   .sf-panel.full .sf-nav button { min-height: 52px; }
 }
 @media (min-width: 1000px) { .sf-panel:not(.full) .sf-main { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); } }
+
+/* Przeciąganie figur: podnoszona figura podąża za kursorem lub palcem. */
+.bd { user-select: none; -webkit-user-select: none; }
+.bd .pc { touch-action: none; }
+.bd .pc.lifted { opacity: .3; }
+.bd .pc.drag-ghost { position: absolute; inset: auto; width: 12.5%; height: 12.5%; z-index: 30; pointer-events: none; transform: scale(1.15); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); animation: none; touch-action: none; }
+.bd .sq.drag-from::before { content: ""; position: absolute; inset: 0; background: rgba(255, 235, 59, .5); z-index: 0; }
+.bd .sq.drag-over::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 .5cqw rgba(255, 255, 255, .75); z-index: 2; }
+.bd .sq { cursor: grab; }

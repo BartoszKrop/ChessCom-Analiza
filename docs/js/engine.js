@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=102";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=103";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -451,6 +451,16 @@ export async function evalFen(fen, depth = 16) {
     fen, white: evalToCp(e) * (probe.turn() === "w" ? 1 : -1), best,
     pv: uciToSan(fen, e.pv?.length ? e.pv : best ? [best] : []), second: e.second ? evalToCp(e.second) : null,
   };
+}
+
+// Szybka odpowiedź rywala w hipotezie: jeden sensowny ruch z płytkiego przeliczenia (nie najlepszy, byle OK). null, gdy partia skończona.
+export async function quickMove(fen, depth = 8) {
+  await start();
+  if (new Chess(fen).isGameOver()) return null;
+  const e = await evaluate(fen, depth, 1);
+  const uci = e.best && e.best !== "(none)" ? e.best : null;
+  const san = uci ? uciToSan(fen, [uci])[0] : null;
+  return san ? { uci, san } : null;
 }
 
 // Podpowiedź: n najlepszych ruchów w pozycji z ocenami (centypiony z perspektywy białych), od najlepszego.

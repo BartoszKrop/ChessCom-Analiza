@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=102";
-import { renderBoard } from "./board.js?v=102";
-import { patterns } from "./insights.js?v=102";
-import { startTrainer } from "./trainer.js?v=102";
-import { initInstallPrompt } from "./install.js?v=102";
-import { disablePageZoom } from "./nozoom.js?v=102";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=102";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=102";
-import { tOpening, tReason } from "./i18n.js?v=102";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=103";
+import { renderBoard } from "./board.js?v=103";
+import { patterns } from "./insights.js?v=103";
+import { startTrainer } from "./trainer.js?v=103";
+import { initInstallPrompt } from "./install.js?v=103";
+import { disablePageZoom } from "./nozoom.js?v=103";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=103";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=103";
+import { tOpening, tReason } from "./i18n.js?v=103";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=102";
+} from "./stats.js?v=103";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -815,7 +815,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=102");
+    engineMod = await import("./engine.js?v=103");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1048,7 +1048,6 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   let vr = null;
   const lineAt = (i) => (i < N ? r.plies[i].line : []) || [];
   function openVar(base, own = false) {
-    if (base >= N) return;
     const sans = own ? [] : lineAt(base).length ? lineAt(base) : bestSanAt(base) ? [bestSanAt(base)] : [];
     const c = new Chess(r.fens[base]), steps = [];
     for (const san of sans) { try { const m = c.move(san); steps.push({ san: m.san, from: m.from, to: m.to, fen: c.fen() }); } catch { break; } }
@@ -1103,11 +1102,11 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   const whiteToMove = (k) => (vr.base + k) % 2 === 0;
   const baseEv = () => {
     const base = vr.base, ply = r.plies[base];
-    const pv = ply.line?.length ? ply.line : bestSanAt(base) ? [bestSanAt(base)] : [];
+    const pv = ply?.line?.length ? ply.line : bestSanAt(base) ? [bestSanAt(base)] : [];
     return { fen: r.fens[base], white: r.evals[base], best: r.best?.[base] || null, pv, second: null };
   };
   async function ensureEv(k) {
-    if (!k) return baseEv();
+    if (!k) return vr.base >= N ? (vr.b0 ||= await eng.evalFen(r.fens[vr.base], ALT_DEPTH)) : baseEv(); // po ostatnim ruchu partii nie ma zapisanej analizy
     const st = vr.steps[k - 1];
     st.ev ||= await eng.evalFen(st.fen, ALT_DEPTH);
     return st.ev;
@@ -1122,6 +1121,20 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     my.steps.push(step);
     my.n = n + 1; sel = null;
     animate = true; update(); animate = false;
+    // Rywal odpowiada sam jednym szybkim ruchem (płytkie przeliczenie), żeby nie trzeba było wymyślać jego ruchów.
+    eng.quickMove(step.fen).catch(() => null).then(async (q) => {
+      if (!q) return;
+      await new Promise((res) => setTimeout(res, 450));
+      if (vr !== my || my.steps[n] !== step || my.steps.length !== n + 1 || my.n !== n + 1) return;
+      const c2 = new Chess(step.fen);
+      let m2;
+      try { m2 = c2.move(q.san); } catch { return; }
+      const reply = { san: m2.san, from: m2.from, to: m2.to, fen: c2.fen(), auto: true };
+      my.steps.push(reply); my.n = n + 2; sel = null;
+      animate = true; update(); animate = false;
+      try { reply.ev = await eng.evalFen(reply.fen, ALT_DEPTH); } catch { /* zostaje ocena sprzed odpowiedzi */ }
+      if (vr === my && my.steps.includes(reply)) update();
+    });
     try {
       const before = await ensureEv(n);
       const after = step.ev = await eng.evalFen(step.fen, ALT_DEPTH);
@@ -1134,6 +1147,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   function updateVar() {
     const { base, steps, n } = vr, st = n ? steps[n - 1] : null;
     const fen = posFen(n), mover = whiteToMove(n);
+    const own = st?.own ? st : st?.auto && steps[n - 2]?.own ? steps[n - 2] : null; // własny ruch, którego ocenę pokazujemy (też po automatycznej odpowiedzi rywala)
     const bk = st?.own ? st.judge?.kind : st?.engineBest ? "best" : null; // kategoria znaczka na planszy (paleta hipotezy)
     const arrows = [];
     if (st?.own && st.judge) {
@@ -1157,7 +1171,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     panel.querySelector('[data-nav="prev"].big').classList.toggle("dim", n === 0);
     panel.querySelector('[data-nav="next"]').classList.toggle("dim", n === steps.length);
     // Pasek oceny: ocena pozycji, w której jesteśmy (dla ruchów silnika bez własnej oceny zostaje ocena pozycji wyjściowej).
-    const evNow = st?.ev ? st.ev.white : r.evals[base];
+    const evNow = st?.ev ? st.ev.white : st?.auto ? steps[n - 2]?.ev?.white ?? r.evals[base] : r.evals[base];
     const fill = panel.querySelector(".evalbar .fill");
     fill.style.height = `${eng.winChance(evNow)}%`; fill.style.top = flip ? "0" : "auto"; fill.style.bottom = flip ? "auto" : "0";
     panel.querySelector(".evalbar span").textContent = fmtEval(evNow);
@@ -1171,19 +1185,19 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       w = !w;
     });
     let html = "";
-    if (st?.own) {
-      const jd = st.judge;
-      if (st.pending) html = `<div class="sf-move alt-head">Twój pomysł: <b>${esc(st.san)}</b></div><div class="muted">Silnik liczy… (głębokość ${ALT_DEPTH})</div>`;
-      else if (st.failed || !jd) html = `<div class="sf-move alt-head">Twój pomysł: <b>${esc(st.san)}</b></div><div class="muted">Nie udało się ocenić tego ruchu.</div>`;
+    if (own) {
+      const jd = own.judge;
+      if (own.pending) html = `<div class="sf-move alt-head">Twój pomysł: <b>${esc(own.san)}</b></div><div class="muted">Silnik liczy… (głębokość ${ALT_DEPTH})</div>`;
+      else if (own.failed || !jd) html = `<div class="sf-move alt-head">Twój pomysł: <b>${esc(own.san)}</b></div><div class="muted">Nie udało się ocenić tego ruchu.</div>`;
       else {
-        const k = KIND[jd.kind], bestSan = st.before.pv?.[0];
+        const k = KIND[jd.kind], bestSan = own.before.pv?.[0];
         const diff = jd.diffCp, dtxt = Math.abs(diff) < 10 ? "tak samo dobry jak najlepszy ruch" : `${diff > 0 ? "lepszy" : "gorszy"} o ${(Math.abs(diff) / 100).toFixed(1)} piona od najlepszego`;
-        html = `<div class="sf-move alt-head">${altBadge(jd.kind)} <b>${esc(st.san)}</b> <span class="muted">twój pomysł</span></div>
+        html = `<div class="sf-move alt-head">${altBadge(jd.kind)} <b>${esc(own.san)}</b> <span class="muted">twój pomysł</span></div>
           <div class="sf-verdict" style="--k:${ALT_COLOR[jd.kind]}"><b>${k.name}</b>${jd.drop >= 1 ? ` · −${Math.round(jd.drop)}% szans na wygraną` : ""}</div>
           ${whyText(jd.why) ? `<div class="sf-why">${esc(whyText(jd.why))}</div>` : ""}
-          <div class="alt-cmp">Ocena po Twoim ruchu: <b>${fmtEval(st.ev.white)}</b>${bestSan ? ` · najlepszy ruch: <b>${esc(bestSan)}</b> (${fmtEval(st.before.white)})` : ""}</div>
+          <div class="alt-cmp">Ocena po Twoim ruchu: <b>${fmtEval(own.ev.white)}</b>${bestSan ? ` · najlepszy ruch: <b>${esc(bestSan)}</b> (${fmtEval(own.before.white)})` : ""}</div>
           <div class="alt-cmp">Twój pomysł jest ${dtxt}.</div>`;
-        const cont = st.ev.pv?.slice(0, 4);
+        const cont = own.ev.pv?.slice(0, 4);
         if (cont?.length) html += `<div class="muted">Najlepsza kontynuacja: <b>${esc(cont.join(" "))}</b></div>`;
         html += `<div class="legend"><span><i style="background:${ALT_ARROW}"></i>Twój pomysł</span>${jd.isBest ? "" : `<span><i style="background:#4a90d9"></i>najlepszy ruch silnika</span>`}</div>`;
       }
@@ -1192,11 +1206,12 @@ function sfViewer(panel, g, r, eng, onDeeper) {
         ? `<div class="sf-move alt-head">${altBadge("best")} <b>${esc(st.san)}</b> <span class="muted">najlepszy ruch silnika</span></div><div class="sf-verdict" style="--k:${ALT_COLOR.best}"><b>Najlepszy ruch</b></div>`
         : `<div class="sf-move">${steps.length ? "Hipotetyczna linia silnika" : "Zagraj inaczej"}</div>`;
     }
+    if (st?.auto) html = `<div class="sf-move alt-head auto">Rywal odpowiada: <b>${esc(st.san)}</b> <span class="muted">szybka odpowiedź silnika</span></div>` + html;
     if (vr.hints?.fen === fen) {
       const hl = vr.hints.list;
       html += `<div class="hint-box"><b>💡 Najlepsze ruchy w tej pozycji</b>${hl ? (hl.length ? hl.map((h) => `<button class="hint-mv" data-hint="${h.uci}">${esc(h.san)} <b>${fmtEval(h.white)}</b></button>`).join("") : " brak ruchów") : ` <span class="muted">liczę…</span>`}</div>`;
     }
-    html += `<div class="var-line">${txt}</div><div class="muted">${st?.own ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}↩️ wraca do partii, 💡 podpowiada (skróty: Esc, P, ← →).</div>`;
+    html += `<div class="var-line">${txt}</div><div class="muted">${st?.own || st?.auto ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}↩️ wraca do partii, 💡 podpowiada (skróty: Esc, P, ← →).</div>`;
     syncHypoChart();
     info.innerHTML = html;
   }
@@ -1230,6 +1245,10 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (instead) arrows.push({ from: instead.slice(0, 2), to: instead.slice(2, 4), color: "#4a90d9" });
 
     renderBoard(boardEl, { fen: r.fens[cur], flip, anim: animate && last ? { from: last.from, to: last.to } : null, last: last ? [last.from, last.to] : null, lastColor: last && KIND[last.kind].list ? KIND[last.kind].color : "", arrows, badge: last ? { sq: last.to, html: badge(last.kind, "board") } : null });
+    if (sel) {
+      boardEl.querySelector(`[data-sq="${sel}"]`)?.classList.add("sel");
+      for (const m of new Chess(r.fens[cur]).moves({ square: sel, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
+    }
     // Koniec partii widać na samej planszy (zwykły widok nie ma już opisu pod planszą).
     if (cur === N) boardEl.insertAdjacentHTML("beforeend", `<div class="sf-boardend ${g.result}">${END_ICON[g.result] || "🏁"} ${esc(endText(g))}</div>`);
 
@@ -1284,7 +1303,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (selKind) box.innerHTML = `<div>${badge(selKind)} <b>${KIND[selKind].name}</b></div><div>${KIND_HELP[selKind]}</div><div class="muted">Ty: ${r.counts[selKind]} · rywal: ${r.countsOpp[selKind]}. Te ruchy są podświetlone na liście. Kliknij wiersz jeszcze raz, żeby wyłączyć.</div>`;
   }
   let animate = false;
-  function go(i) { vr = null; const n = Math.max(0, Math.min(N, i)); animate = n === cur + 1; cur = n; update(); animate = false; }
+  function go(i) { vr = null; sel = null; const n = Math.max(0, Math.min(N, i)); animate = n === cur + 1; cur = n; update(); animate = false; }
   function toggleFull(on = !panel.classList.contains("full")) {
     panel.classList.toggle("full", on);
     document.body.classList.toggle("noscroll", on);
@@ -1304,16 +1323,71 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   // Własne ruchy w hipotezie: kliknięcie figury i pola albo przeciągnięcie figury na pole.
   let downSq = null;
   const sqOf = (x, y) => document.elementFromPoint(x, y)?.closest?.(".sq")?.dataset.sq || null;
-  boardEl.addEventListener("pointerdown", (e) => { downSq = vr && !panel.classList.contains("training") ? sqOf(e.clientX, e.clientY) : null; });
+  // Działa też w zwykłej analizie: przesunięcie figury od razu włącza hipotezę z tej pozycji.
+  // Figurę można „podnieść” i przeciągnąć (podąża za kursorem lub palcem) albo kliknąć ją i kliknąć pole docelowe.
+  let drag = null;
+  const curFen = () => (vr ? posFen(vr.n) : r.fens[cur]);
+  function endDrag() {
+    if (!drag) return;
+    drag.ghost?.remove();
+    drag.pcEl?.classList.remove("lifted");
+    boardEl.querySelector(".sq.drag-over")?.classList.remove("drag-over");
+    drag = null;
+  }
+  function moveGhost(x, y) {
+    const bd = boardEl.querySelector(".bd");
+    if (!bd || !drag?.ghost) return;
+    const rc = bd.getBoundingClientRect(), sz = rc.width / 8;
+    drag.ghost.style.left = `${x - rc.left - sz / 2}px`;
+    drag.ghost.style.top = `${y - rc.top - sz / 2}px`;
+    const over = sqOf(x, y);
+    boardEl.querySelector(".sq.drag-over")?.classList.remove("drag-over");
+    if (over) boardEl.querySelector(`[data-sq="${over}"]`)?.classList.add("drag-over");
+  }
+  const playFrom = (a, b) => { if (!vr) openVar(cur, true); playOwn(a, b); };
+  boardEl.addEventListener("pointerdown", (e) => {
+    endDrag();
+    if (panel.classList.contains("training") || e.button > 0) { downSq = null; return; }
+    downSq = sqOf(e.clientX, e.clientY);
+    if (!downSq) return;
+    const c = new Chess(curFen()), pc = c.get(downSq);
+    if (pc && pc.color === c.turn()) drag = { from: downSq, x: e.clientX, y: e.clientY, active: false, id: e.pointerId };
+  });
+  boardEl.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+      const sqEl = boardEl.querySelector(`[data-sq="${drag.from}"]`), pcEl = sqEl?.querySelector(".pc");
+      if (!pcEl) { drag = null; return; }
+      drag.active = true; drag.pcEl = pcEl;
+      try { boardEl.setPointerCapture(e.pointerId); } catch { /* bez przechwytywania też działa */ }
+      const ghost = document.createElement("div");
+      ghost.className = pcEl.className + " drag-ghost";
+      boardEl.querySelector(".bd").appendChild(ghost);
+      drag.ghost = ghost;
+      pcEl.classList.add("lifted");
+      sqEl.classList.add("drag-from");
+      for (const m of new Chess(curFen()).moves({ square: drag.from, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
+    }
+    e.preventDefault();
+    moveGhost(e.clientX, e.clientY);
+  });
+  boardEl.addEventListener("pointercancel", () => { endDrag(); downSq = null; });
   boardEl.addEventListener("pointerup", (e) => {
-    if (!vr || !downSq || panel.classList.contains("training")) return;
+    const wasDrag = drag?.active ? drag : null;
+    endDrag();
+    if (!downSq || panel.classList.contains("training")) return;
     const from = downSq, to = sqOf(e.clientX, e.clientY);
     downSq = null;
-    if (!to) return;
-    const c = new Chess(posFen(vr.n));
+    const c = new Chess(curFen());
     const legal = (a, b) => c.moves({ square: a, verbose: true }).some((m) => m.to === b);
-    if (from !== to) { if (c.get(from)?.color === c.turn() && legal(from, to)) playOwn(from, to); return; }
-    if (sel && sel !== to && legal(sel, to)) return playOwn(sel, to);
+    if (wasDrag) {
+      if (to && to !== from && legal(from, to)) playFrom(from, to);
+      else { sel = null; update(); }
+      return;
+    }
+    if (!to || from !== to) return;
+    if (sel && sel !== to && legal(sel, to)) return playFrom(sel, to);
     sel = c.get(to)?.color === c.turn() && sel !== to ? to : null;
     update();
   });

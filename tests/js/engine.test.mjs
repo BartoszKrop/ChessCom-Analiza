@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v13|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v14|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -131,4 +131,37 @@ test("utrata w pionach liczy się tylko w nasyconym zakresie win%", () => {
   assert.ok(isSaturated(wc(560)) && isSaturated(wc(-560)));
   assert.ok(!isSaturated(wc(0)) && !isSaturated(wc(200)));
   assert.ok(!isSaturated(wc(-200)));
+});
+
+import { judgeAlt } from "../../docs/js/engine.js";
+
+test("oddanie figury w przegranej pozycji (−9 → −11) to błąd, mimo że win% prawie się nie zmienia", () => {
+  const drop = wc(-900) - wc(-1100);
+  assert.ok(drop < 3, "krzywa nasycona: " + drop.toFixed(1));
+  assert.equal(classifyMove({ drop: effectiveDrop(drop, cpLossOf(-900, -1100)), cpLoss: cpLossOf(-900, -1100), isBest: false }), "mistake");
+  // hetman za nic przy −9: błąd rażący; drobne straty w przegranej pozycji nie
+  assert.equal(classify(effectiveDrop(wc(-900) - wc(-1250), 350), 350), "blunder");
+  assert.equal(classifyMove({ drop: 0.5, cpLoss: cpLossOf(-900, -930), isBest: false }), "excellent");
+});
+
+test("przeoczony mat: co najmniej błąd (niedokładność, gdy zostaje +10 i więcej); nieprzeoczony mat bez kary", () => {
+  assert.ok(cpLossOf(9990, 400) >= 150);
+  assert.equal(cpLossOf(9990, 1450), 100);
+  assert.equal(cpLossOf(9990, 9970), 0); // dłuższy mat to wciąż mat
+  assert.ok(cpLossOf(0, -9990) >= 1500); // dopuszczony mat
+});
+
+test("judgeAlt: własny ruch oceniany względem najlepszego ruchu silnika", () => {
+  const start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const after = (uci) => ({ fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", ...uci });
+  const before = { fen: start, white: 30, best: "e2e4", pv: ["e4", "e5"], second: 20 };
+  const e4 = { lan: "e2e4", san: "e4", piece: "p" };
+  assert.equal(judgeAlt({ before, after: after({ white: 30, pv: [] }), move: e4, moverWhite: true }).isBest, true);
+  const f3 = judgeAlt({ before, after: after({ white: 10, pv: [] }), move: { lan: "f2f3", san: "f3", piece: "p" }, moverWhite: true });
+  assert.equal(f3.isBest, false);
+  assert.equal(f3.diffCp, -20);
+  assert.ok(["excellent", "good"].includes(f3.kind));
+  const bad = judgeAlt({ before, after: after({ white: -400, pv: [] }), move: { lan: "f2f3", san: "f3", piece: "p" }, moverWhite: true });
+  assert.ok(["mistake", "blunder"].includes(bad.kind));
+  assert.equal(bad.diffCp, -430);
 });

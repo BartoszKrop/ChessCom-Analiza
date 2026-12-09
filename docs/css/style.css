@@ -521,3 +521,28 @@ body.noscroll #to-top { display: none; }
 .sf-clk .clk.low b { color: var(--loss); }
 .sf-clk .clk.low u { background: var(--loss); }
 .sf-clk .clk-sp { grid-column: 1 / -1; font-size: .75rem; color: var(--muted); }
+
+/* Komputer (szeroki ekran): pełna analiza jak na chess.com. Duża szachownica po lewej na całą wysokość ekranu,
+   po prawej ruchy, ocena i zegary, a pod nimi wykres. Telefon i wąskie okna zostają bez zmian. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .sf-panel.full {
+    --bw: clamp(420px, calc(100dvh - 215px), 58vw); /* szerokość samej planszy */
+    display: grid; align-content: start; justify-content: center; column-gap: 24px;
+    grid-template-columns: calc(var(--bw) + 30px) minmax(340px, 540px);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: "head head" "board side" "board ctitle" "board chart" "board source";
+    padding-bottom: 20px;
+  }
+  .sf-panel.full .sf-fullhead { grid-area: head; }
+  .sf-panel.full .sf-main { display: contents; }
+  .sf-panel.full .sf-boardcol { grid-area: board; align-self: start; position: sticky; top: 52px; }
+  .sf-panel.full .sf-side { grid-area: side; display: flex; flex-direction: column; min-width: 0; }
+  .sf-panel.full .sf-side .sf-info { order: 0; }
+  .sf-panel.full .sf-side .sf-movelist { order: 1; max-height: 36dvh; min-height: 120px; }
+  .sf-panel.full .sf-side .sf-sum, .sf-panel.full .sf-side .sf-kindhelp, .sf-panel.full .sf-side .info { order: 2; }
+  .sf-panel.full > .sf-evaltitle { grid-area: ctitle; display: block; order: 0; margin: 10px 0 2px; }
+  .sf-panel.full > .sf-evalchart { grid-area: chart; order: 0; height: 170px; margin: 0; }
+  .sf-panel.full > .sf-source { grid-area: source; margin-top: 10px; }
+  .sf-panel.full .sf-nav button { min-height: 52px; }
+}
+@media (min-width: 1000px) { .sf-panel:not(.full) .sf-main { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); } }

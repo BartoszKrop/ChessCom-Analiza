@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=106";
-import { renderBoard } from "./board.js?v=106";
-import { patterns } from "./insights.js?v=106";
-import { startTrainer } from "./trainer.js?v=106";
-import { initInstallPrompt } from "./install.js?v=106";
-import { disablePageZoom } from "./nozoom.js?v=106";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=106";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=106";
-import { tOpening, tReason } from "./i18n.js?v=106";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=107";
+import { renderBoard } from "./board.js?v=107";
+import { patterns } from "./insights.js?v=107";
+import { startTrainer } from "./trainer.js?v=107";
+import { initInstallPrompt } from "./install.js?v=107";
+import { disablePageZoom } from "./nozoom.js?v=107";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=107";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=107";
+import { tOpening, tReason } from "./i18n.js?v=107";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=106";
+} from "./stats.js?v=107";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,7 +826,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=106");
+    engineMod = await import("./engine.js?v=107");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1967,9 +1967,15 @@ async function init() {
   wantLatest = q.get("latest") === "1";
   // Bez ?user= bierzemy ostatnio oglądanego gracza, ale tylko gdy jest już w pamięci (wtedy wczytuje się od razu).
   let lastUser = q.get("user");
+  // Klik w logo wraca do logowania: wtedy jednorazowo nie wchodzimy sami na zapamiętanego gracza.
+  let fromLogo = false;
+  try { fromLogo = sessionStorage.getItem("noAutoStart") === "1"; sessionStorage.removeItem("noAutoStart"); } catch { /* bez sessionStorage */ }
   if (!lastUser) {
     const rec = getRecent().find((r) => r.scope === "single");
-    if (rec && (await cachedPlayer(rec.user, rec.plat).catch(() => null))) {
+    if (rec && fromLogo) {
+      $("#p1-plat").value = rec.plat === "Lichess" ? "Lichess" : "Chess.com";
+      $("#p1-nick").value = rec.user;
+    } else if (rec && (await cachedPlayer(rec.user, rec.plat).catch(() => null))) {
       lastUser = rec.user;
       $("#p1-plat").value = rec.plat === "Lichess" ? "Lichess" : "Chess.com";
     }
@@ -1979,8 +1985,9 @@ async function init() {
     startAnalysis(null, true);
   } else {
     wantLatest = false;
-    $("#p1-nick").value = store.get("lastNick", "");
+    if (!$("#p1-nick").value) $("#p1-nick").value = store.get("lastNick", "");
   }
+  document.querySelector(".brand")?.addEventListener("click", () => { try { sessionStorage.setItem("noAutoStart", "1"); } catch { /* bez sessionStorage */ } });
   $("#p1-nick").addEventListener("change", (e) => store.set("lastNick", e.target.value.trim()));
 }
 

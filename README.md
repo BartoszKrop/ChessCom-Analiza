@@ -1,5 +1,7 @@
 # ChessStats
 
+**Moje projekty:** [Mountained](https://mountained.pl) · [ChessStats (Chess.com)](https://bartoszkrop.github.io/ChessCom-Analiza/) · [SpotiStats (Spotify)](https://bartoszkrop.github.io/SpotiStats2.0/)
+
 Statystyki partii z Chess.com i Lichess: ranking, skuteczność wg godzin/dni/długości partii, tempo ruchów, serie, wnioski (sesje, siła rywala, rywale, podsumowanie miesiąca), drzewko debiutów, porównanie graczy i H2H.
 
 ## Strona (`docs/`)

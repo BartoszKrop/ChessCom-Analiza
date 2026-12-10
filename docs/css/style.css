@@ -529,8 +529,8 @@ body.noscroll #to-top { display: none; }
     --bw: clamp(420px, calc(100dvh - 215px), 58vw); /* szerokość samej planszy */
     display: grid; align-content: start; justify-content: center; column-gap: 24px;
     grid-template-columns: calc(var(--bw) + 30px) minmax(340px, 540px);
-    grid-template-rows: auto auto auto auto 1fr;
-    grid-template-areas: "head head" "board side" "board ctitle" "board chart" "board source";
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "head head" "board chart" "board side" "board source";
     padding-bottom: 20px;
   }
   .sf-panel.full .sf-fullhead { grid-area: head; }
@@ -540,8 +540,8 @@ body.noscroll #to-top { display: none; }
   .sf-panel.full .sf-side .sf-info { order: 0; }
   .sf-panel.full .sf-side .sf-movelist { order: 1; max-height: 36dvh; min-height: 120px; }
   .sf-panel.full .sf-side .sf-sum, .sf-panel.full .sf-side .sf-kindhelp, .sf-panel.full .sf-side .info { order: 2; }
-  .sf-panel.full > .sf-evaltitle { grid-area: ctitle; display: block; order: 0; margin: 10px 0 2px; }
-  .sf-panel.full > .sf-evalchart { grid-area: chart; order: 0; height: 170px; margin: 0; }
+  .sf-panel.full > .sf-evaltitle { display: none; }
+  .sf-panel.full > .sf-evalchart { grid-area: chart; order: 0; height: 130px; margin: 0 0 8px; }
   .sf-panel.full > .sf-source { grid-area: source; margin-top: 10px; }
   .sf-panel.full .sf-nav button { min-height: 52px; }
 }
@@ -561,3 +561,11 @@ body.noscroll #to-top { display: none; }
 .hint-mv.sug { border-color: #e0903a; color: #e0903a; }
 .auto-toggle { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: .8rem; color: var(--muted); cursor: pointer; }
 .auto-toggle input { min-height: 0; width: 16px; height: 16px; padding: 0; }
+
+/* Zegary: małe znaczniki obok przycisków, nie osobny wiersz. */
+.sf-tryrow { align-items: center; }
+.sf-tryrow .sf-clk { display: flex; gap: 6px; margin: 0 0 0 auto; }
+.sf-clk .clk { position: relative; display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 9px 6px; border-radius: 8px; background: rgba(255, 255, 255, .06); font-size: .72rem; color: var(--muted); grid-template-columns: none; }
+.sf-clk .clk b { font-size: .92rem; text-align: left; }
+.sf-clk .clk em { font-style: normal; font-size: .68rem; color: var(--muted); }
+.sf-clk .clk i { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; margin: 0; grid-column: auto; }

@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=105";
-import { renderBoard } from "./board.js?v=105";
-import { patterns } from "./insights.js?v=105";
-import { startTrainer } from "./trainer.js?v=105";
-import { initInstallPrompt } from "./install.js?v=105";
-import { disablePageZoom } from "./nozoom.js?v=105";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=105";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=105";
-import { tOpening, tReason } from "./i18n.js?v=105";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=106";
+import { renderBoard } from "./board.js?v=106";
+import { patterns } from "./insights.js?v=106";
+import { startTrainer } from "./trainer.js?v=106";
+import { initInstallPrompt } from "./install.js?v=106";
+import { disablePageZoom } from "./nozoom.js?v=106";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=106";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=106";
+import { tOpening, tReason } from "./i18n.js?v=106";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=105";
+} from "./stats.js?v=106";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,7 +826,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=105");
+    engineMod = await import("./engine.js?v=106");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1258,14 +1258,14 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     for (let j = 0; j < k; j++) { const c = r.plies[j].clk; if (c == null) continue; if (j % 2 === 0) w = c; else b = c; }
     const base = r.tcBase || Math.max(...r.plies.map((p) => p.clk ?? 0), 1);
     const mineW = g.color !== "b", mine = mineW ? w ?? r.tcBase : b ?? r.tcBase, opp = mineW ? b ?? r.tcBase : w ?? r.tcBase;
-    const row = (label, v, cls) => {
+    const last = k > 0 ? r.plies[k - 1] : null;
+    const row = (label, v, cls, mover) => {
       if (v == null) return "";
       const frac = Math.max(0, Math.min(1, v / base)), low = v < 15 || frac < 0.1;
-      return `<div class="clk ${cls}${low ? " low" : ""}"><span>${label}</span><b>${fmtClock(v)}</b><i><u style="width:${Math.round(frac * 100)}%"></u></i></div>`;
+      const sp = mover && last?.sp != null ? `<em title="Czas ostatniego ruchu">−${last.sp < 10 ? last.sp.toFixed(1) : Math.round(last.sp)} s</em>` : "";
+      return `<div class="clk ${cls}${low ? " low" : ""}" title="${label}: ${fmtClock(v)} na zegarze"><span>${label}</span><b>${fmtClock(v)}</b>${sp}<i><u style="width:${Math.round(frac * 100)}%"></u></i></div>`;
     };
-    const last = k > 0 ? r.plies[k - 1] : null;
-    const spent = last?.sp != null ? `<div class="clk-sp">${last.mine ? "Twój ruch" : "Ruch rywala"} zajął ${last.sp < 10 ? last.sp.toFixed(1) : Math.round(last.sp)} s</div>` : "";
-    return `<div class="sf-clk">${row("⏱ Ty", mine, "me")}${row("Rywal", opp, "opp")}${spent}</div>`;
+    return `<div class="sf-clk">${row("⏱ Ty", mine, "me", last?.mine)}${row("Rywal", opp, "opp", last && !last.mine)}</div>`;
   }
 
   function update() {
@@ -1310,9 +1310,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       }
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || "🏁"} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
-    html += clockHtml(cur);
     html += `<div class="muted">Ocena: <b>${fmtEval(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
-    html += `<div class="sf-tryrow">${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">🧪 Zagraj inaczej</button></div>`;
+    html += `<div class="sf-tryrow">${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">🧪 Zagraj inaczej</button>${clockHtml(cur)}</div>`;
     info.innerHTML = html;
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));

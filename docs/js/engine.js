@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=107";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=108";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -73,7 +73,12 @@ export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "i
 const MATE_CP = 10000;
 export const CP_CAP = 1500;
 export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
-export const isSaturated = (winBefore) => winBefore >= 80 || winBefore <= 20;
+// Okno „nasycenia”: pozycja wyraźnie wygrana/przegrana (10–20% lub 80–90%, ok. ±3…±6 pionów). Poza nim (poniżej 10% lub powyżej 90%)
+// partia jest już rozstrzygnięta i dalsza strata w centypionach nic nie zmienia, więc jej nie liczymy.
+export const isSaturated = (winBefore) => (winBefore >= 80 && winBefore <= 90) || (winBefore >= 10 && winBefore <= 20);
+// Strona z beznadziejną pozycją (szansa poniżej 10%) nie może stracić więcej niż te kilka punktów, a każdy jej ruch i tak
+// niewiele zmienia, więc utratę szansy skalujemy proporcjonalnie do tego, ile szansy w ogóle jej zostało.
+export const scaleDrop = (drop, winBefore) => (winBefore < 10 ? drop * (winBefore / 10) : drop);
 export function cpLossOf(evalBefore, evalAfter) {
   const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
   let loss = Math.max(0, c(evalBefore) - c(evalAfter));
@@ -315,7 +320,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v15|";
+const CACHE_PREFIX = "sf|v16|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -393,7 +398,7 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     const isBest = best[i] === mv.lan || pv[i][0] === mv.san;
     // Najlepszy ruch silnika nie traci nic; różnice między głębokościami obliczeń to szum.
     const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(sign * evals[i], sign * evals[i + 1]);
-    const drop = isBest ? 0 : effectiveDrop(Math.max(0, winBefore - winAfter), cpLoss);
+    const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore), cpLoss);
     const gap = isBest && second[i] !== null ? winBefore - winChance(second[i]) : null;
     const prev = plies[i - 1];
     const pos = new Chess(fens[i]);
@@ -488,7 +493,7 @@ export function judgeAlt({ before, after, move, moverWhite }) {
   const winBefore = winChance(evBefore), winAfter = winChance(evAfter);
   const isBest = before.best === move.lan || before.pv?.[0] === move.san;
   const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(evBefore, evAfter);
-  const drop = isBest ? 0 : effectiveDrop(Math.max(0, winBefore - winAfter), cpLoss);
+  const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore), cpLoss);
   const gap = isBest && before.second !== null ? winBefore - winChance(before.second) : null;
   const pos = new Chess(before.fen);
   const kind = classifyMove({

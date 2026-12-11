@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v15|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v16|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -36,7 +36,7 @@ test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", asyn
   assert.equal(await cachedAnalysis({ link: "none" }, 12), undefined ?? null);
 });
 
-import { classifyMove, cpLossOf, isSaturated, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
+import { classifyMove, cpLossOf, isSaturated, scaleDrop, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
 
 test("classifyMove: kategorie jak na Chess.com", () => {
   const base = { drop: 0, isBest: true, gap: 3, winBefore: 50, winAfter: 50 };
@@ -173,4 +173,16 @@ test("tacticOf: mat, widły, związanie, zbicie niebronionej bierki, spokojny ru
   assert.equal(tacticOf("4k3/4n3/8/8/8/8/8/R6K w - - 0 1", "Re1"), "pin");
   assert.equal(tacticOf("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1", "Rxd5"), "capture");
   assert.equal(tacticOf("4k3/8/8/8/8/8/3R4/4K3 w - - 0 1", "Rd3"), null);
+});
+
+test("beznadziejna pozycja (poniżej 10% szans): strata wieży nie jest błędem rażącym", () => {
+  // Przypadek Bartka: sam król kontra dwie wieże i pionki, ruch rywala traci jeszcze wieżę (ok. -9 → -15,7 z jego strony).
+  const before = wc(-900), after = wc(-1570);
+  assert.ok(!isSaturated(before));
+  const drop = scaleDrop(Math.max(0, before - after), before);
+  assert.ok(drop < 2, "skalowana strata: " + drop.toFixed(2));
+  const k = classifyMove({ drop: effectiveDrop(drop, 0), cpLoss: 0, isBest: false });
+  assert.ok(!["blunder", "mistake", "miss"].includes(k), k);
+  // Prawdziwy błąd zwycięzcy nadal jest błędem: z 95% do 40%.
+  assert.equal(classifyMove({ drop: scaleDrop(55, 95), isBest: false }), "blunder");
 });

@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=112";
-import { renderBoard } from "./board.js?v=112";
-import { patterns } from "./insights.js?v=112";
-import { startTrainer } from "./trainer.js?v=112";
-import { initInstallPrompt } from "./install.js?v=112";
-import { disablePageZoom } from "./nozoom.js?v=112";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=112";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=112";
-import { tOpening, tReason } from "./i18n.js?v=112";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=113";
+import { renderBoard } from "./board.js?v=113";
+import { patterns } from "./insights.js?v=113";
+import { startTrainer } from "./trainer.js?v=113";
+import { initInstallPrompt } from "./install.js?v=113";
+import { disablePageZoom } from "./nozoom.js?v=113";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=113";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=113";
+import { tOpening, tReason } from "./i18n.js?v=113";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=112";
+} from "./stats.js?v=113";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,7 +826,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=112");
+    engineMod = await import("./engine.js?v=113");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1563,7 +1563,7 @@ function batchRunner(btn, prog, out, idleLabel) {
 function insightRows(pats) {
   const bar = (b) => `<span class="ib"><i>${esc(b.l)}</i><span><u style="width:${Math.max(2, Math.min(100, b.v))}%"></u></span><b>${b.v}%</b></span>`;
   const stack = (st) => `<span class="istack" title="prowadzisz / równo / gorzej"><u style="width:${st[0]}%;background:var(--win)"></u><u style="width:${st[1]}%;background:var(--draw)"></u><u style="width:${st[2]}%;background:var(--loss)"></u></span>`;
-  return ["Błędy", "Przebieg", "Reakcje", "Zegar"].map((g) => {
+  return ["Błędy", "Przebieg", "Reakcje"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
     return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${x.icon}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;

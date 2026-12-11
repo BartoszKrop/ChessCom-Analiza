@@ -65,7 +65,16 @@ test("patterns: motywy taktyczne i zegar", () => {
   const rs = [game("L", plies), game("L", []), game("W", [])];
   const texts = patterns(rs).map((x) => x.text).join("\n");
   assert.match(texts, /Taktyka w Twoich błędach: rywal zyskiwał po Twoim ruchu głównie: widły \(4\)/);
-  assert.match(texts, /Przy mniej niż 30 s na zegarze \d+%/);
+});
+
+test("patterns: tempo ruchu, szybciej kontra wolniej", () => {
+  const mk = (kind, sp) => ({ san: "Nf3", kind, phase: "middle", why: null, mine: true, no: 20, tl: 90, sp });
+  const plies = [];
+  for (let i = 0; i < 20; i++) plies.push(mk(i < 10 ? "mistake" : "best", 2));
+  for (let i = 0; i < 20; i++) plies.push(mk(i < 1 ? "mistake" : "best", 15));
+  const p = patterns([game("L", plies), game("L", []), game("W", [])]).find((x) => x.g === "Zegar");
+  assert.equal(p.val, "szybciej gorzej");
+  assert.match(p.text, /Częściej mylisz się, grając szybko/);
 });
 
 test("patterns: każdy wzorzec ma grupę, etykietę i wartość do tabeli", () => {

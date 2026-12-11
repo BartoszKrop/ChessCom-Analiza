@@ -78,7 +78,8 @@ export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
 export const isSaturated = (winBefore) => (winBefore >= 80 && winBefore <= 90) || (winBefore >= 10 && winBefore <= 20);
 // Strona z beznadziejną pozycją (szansa poniżej 10%) nie może stracić więcej niż te kilka punktów, a każdy jej ruch i tak
 // niewiele zmienia, więc utratę szansy skalujemy proporcjonalnie do tego, ile szansy w ogóle jej zostało.
-export const scaleDrop = (drop, winBefore) => (winBefore < 10 ? drop * (winBefore / 10) : drop);
+// Zwycięzca, który po ruchu nadal ma wyraźną przewagę (z ponad 90% zostaje co najmniej 75%), też nie popełnia tu poważnego błędu.
+export const scaleDrop = (drop, winBefore, winAfter = 0) => (winBefore < 10 ? drop * (winBefore / 10) : winBefore >= 90 && winAfter >= 75 ? drop * 0.25 : drop);
 export function cpLossOf(evalBefore, evalAfter) {
   const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
   let loss = Math.max(0, c(evalBefore) - c(evalAfter));
@@ -110,7 +111,7 @@ export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore =
   // poprawia pozycję albo jest wyraźnie lepsze od innych ruchów. Nie: ucieczka królem, odpowiedź na szach
   // (strata jest wtedy wymuszona wcześniejszym ruchem, a nie poświęceniem), jedyny możliwy ruch ani pozycja już wygrana.
   const gains = winAfter - winBefore >= 5 || (gap !== null && gap >= 10);
-  if (sacrifice && !kingMove && !inCheck && legal > 1 && drop < 3 && winBefore >= 35 && winBefore < 90 && winAfter >= 65 && gains) return "brilliant";
+  if (sacrifice && !kingMove && !inCheck && legal > 1 && drop < 3 && winBefore >= 35 && winBefore < 80 && winAfter >= 65 && gains) return "brilliant";
   if (legal <= 1) return isBest ? "best" : drop < 2 ? "excellent" : "good"; // jedyny ruch: bez pochwał
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   if (isBest && !recapture && !(inCheck && kingMove) && gap !== null && winAfter >= 25 && ((gap >= 15 && winBefore < 75) || (prevOppError && gap >= 10 && winBefore < 90))) return "great";
@@ -398,7 +399,7 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     const isBest = best[i] === mv.lan || pv[i][0] === mv.san;
     // Najlepszy ruch silnika nie traci nic; różnice między głębokościami obliczeń to szum.
     const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(sign * evals[i], sign * evals[i + 1]);
-    const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore), cpLoss);
+    const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore, winAfter), cpLoss);
     const gap = isBest && second[i] !== null ? winBefore - winChance(second[i]) : null;
     const prev = plies[i - 1];
     const pos = new Chess(fens[i]);
@@ -493,7 +494,7 @@ export function judgeAlt({ before, after, move, moverWhite }) {
   const winBefore = winChance(evBefore), winAfter = winChance(evAfter);
   const isBest = before.best === move.lan || before.pv?.[0] === move.san;
   const cpLoss = isBest || !isSaturated(winBefore) ? 0 : cpLossOf(evBefore, evAfter);
-  const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore), cpLoss);
+  const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore, winAfter), cpLoss);
   const gap = isBest && before.second !== null ? winBefore - winChance(before.second) : null;
   const pos = new Chess(before.fen);
   const kind = classifyMove({

@@ -196,3 +196,11 @@ test("pewna wygrana (ponad 90% szans): ruch do +8,6 nie jest błędem rażącym"
     assert.ok(!["blunder", "mistake", "miss"].includes(k), `${before}: ${k} (${drop.toFixed(1)})`);
   }
 });
+
+test("zwycięzca zachowujący wyraźną przewagę: poświęcenie bez ?? i bez !!", () => {
+  const winB = wc(1200), winA = wc(740);
+  const drop = scaleDrop(winB - winA, winB, winA);
+  assert.ok(drop < 5, String(drop));
+  const k = classifyMove({ drop, isBest: false, sacrifice: true, winBefore: winB, winAfter: winA });
+  assert.ok(["good", "excellent"].includes(k), k);
+});

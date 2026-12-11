@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v17|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v18|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -211,4 +211,15 @@ test("zwycięzca zachowujący wyraźną przewagę: poświęcenie bez ?? i bez !!
   assert.ok(drop < 5, String(drop));
   const k = classifyMove({ drop, isBest: false, sacrifice: true, winBefore: winB, winAfter: winA });
   assert.ok(["good", "excellent"].includes(k), k);
+});
+
+import { isThreatResponse, classifyMove as cm2 } from "../../docs/js/engine.js";
+test("ucieczka figury przed pionkiem nie jest „!”", () => {
+  const fen = "4k3/8/8/3p4/4N3/8/8/4K3 w - - 0 1"; // pion d5 bije... skoczek e4 atakowany przez pionka d5? (d5 bije c4/e4)
+  assert.equal(isThreatResponse(fen, "Nc3"), true);
+  assert.equal(isThreatResponse(fen, "Kd2"), false);
+  assert.equal(isThreatResponse("4k3/8/8/3p4/4N3/8/8/4K3 w - - 0 1", "Nxd6"), false);
+  const base = { drop: 0, isBest: true, gap: 30, winBefore: 50, winAfter: 50 };
+  assert.equal(cm2({ ...base, reactive: false }), "great");
+  assert.equal(cm2({ ...base, reactive: true }), "best");
 });

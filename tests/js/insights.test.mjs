@@ -81,3 +81,13 @@ test("patterns: wzorce z metryką do porównania miesięcy mają m i up", () => 
   assert.equal(typeof hung.m, "number");
   assert.equal(hung.up, -1);
 });
+
+test("patterns: błędy w niedoczasie", async () => {
+  const { patterns } = await import("../../docs/js/insights.js");
+  const ply = (kind, clk) => ({ mine: true, kind, clk, san: "e4", phase: "middle", no: 20 });
+  const res = { tcBase: 180, accuracy: 80, evals: [0, 0], plies: [ply("blunder", 5), ply("mistake", 8), ply("blunder", 100), ply("mistake", 120), ply("best", 150), ply("best", 140)] };
+  const results = [1, 2, 3].map(() => ({ game: { result: "L", color: "w" }, res }));
+  const row = patterns(results).find((x) => x.label === "Błędy w niedoczasie");
+  assert.ok(row);
+  assert.equal(row.val, "50%");
+});

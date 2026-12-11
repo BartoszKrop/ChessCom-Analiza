@@ -3,9 +3,9 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=118";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=118";
-import { bookKey, hash } from "./bookkey.js?v=118";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=119";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=119";
+import { bookKey, hash } from "./bookkey.js?v=119";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -559,17 +559,28 @@ export async function evalTop(fen, depth = 16, n = 3) {
 // Ocena własnego (alternatywnego) ruchu tak samo jak ruchów z partii, względem najlepszego ruchu w pozycji.
 // before / after: wyniki evalFen dla pozycji przed i po ruchu, move: obiekt ruchu z chess.js.
 // Zwraca też różnicę w centypionach względem najlepszego ruchu (diffCp > 0: pomysł lepszy niż wskazany przez silnik).
-export function judgeAlt({ before, after, move, moverWhite }) {
+// Te same reguły co w analizie partii: „!” (jedyny dobry ruch, wykorzystanie błędu, widełki), „Przeoczenie” po błędzie rywala,
+// odbicie bierki, reakcja na zagrożenie i ruchy książkowe. prevFen/prevSan: poprzedni ruch rywala (do odbicia),
+// prevOppError: był błędem (?/✕/??), bookLine: wszystkie dotychczasowe ruchy były w teorii.
+export function judgeAlt({ before, after, move, moverWhite, prevFen = null, prevSan = null, prevOppError = false, bookLine = false }) {
   const sign = moverWhite ? 1 : -1;
   const evBefore = sign * before.white, evAfter = sign * after.white;
   const isBest = before.best === move.lan || before.pv?.[0] === move.san;
   const { winBefore, winAfter, cpLoss, drop } = moveLoss(evBefore, evAfter, isBest);
   const gap = isBest && before.second !== null ? winBefore - winChance(before.second) : null;
   const pos = new Chess(before.fen);
+  let prev = null;
+  try { if (prevFen && prevSan) prev = new Chess(prevFen).move(prevSan); } catch { prev = null; }
+  const strong = isBest && gap !== null && gap >= 8;
   const kind = classifyMove({
     inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: move.piece === "k",
     drop, cpLoss, isBest, gap, winBefore, winAfter,
     sacrifice: isSacrifice(before.fen, after.fen, after.pv, moverWhite),
+    reactive: strong && isThreatResponse(before.fen, move.san),
+    tactic: strong ? tacticOf(before.fen, move.san) : null,
+    prevOppError,
+    recapture: !!move.captured && !!prev?.captured && prev.to === move.to,
+    book: bookLine && inBook(after.fen),
   });
   const cap = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
   const why = ERROR_KINDS.includes(kind)

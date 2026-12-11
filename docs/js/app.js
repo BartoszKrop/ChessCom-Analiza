@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=118";
-import { renderBoard } from "./board.js?v=118";
-import { patterns } from "./insights.js?v=118";
-import { startTrainer } from "./trainer.js?v=118";
-import { initInstallPrompt } from "./install.js?v=118";
-import { disablePageZoom } from "./nozoom.js?v=118";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=118";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=118";
-import { tOpening, tReason } from "./i18n.js?v=118";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=119";
+import { renderBoard } from "./board.js?v=119";
+import { patterns } from "./insights.js?v=119";
+import { startTrainer } from "./trainer.js?v=119";
+import { initInstallPrompt } from "./install.js?v=119";
+import { disablePageZoom } from "./nozoom.js?v=119";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=119";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=119";
+import { tOpening, tReason } from "./i18n.js?v=119";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=118";
+} from "./stats.js?v=119";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -832,7 +832,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=118");
+    engineMod = await import("./engine.js?v=119");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1128,7 +1128,12 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     return { fen: r.fens[base], white: r.evals[base], best: r.best?.[base] || null, pv, second: null };
   };
   async function ensureEv(k) {
-    if (!k) return vr.base >= N ? (vr.b0 ||= await eng.evalFen(r.fens[vr.base], ALT_DEPTH)) : baseEv(); // po ostatnim ruchu partii nie ma zapisanej analizy
+    // Po ostatnim ruchu partii nie ma zapisanej analizy. Zapis nie ma też drugiego ruchu silnika (potrzebny do „!”), więc
+    // dociągamy go jednym przeliczeniem, a ocenę i najlepszy ruch zostawiamy z analizy partii (te same co na liście ruchów).
+    if (!k) {
+      const b0 = (vr.b0 ||= await eng.evalFen(r.fens[vr.base], ALT_DEPTH).catch(() => null));
+      return vr.base >= N ? b0 : { ...baseEv(), second: b0?.second ?? null };
+    }
     const st = vr.steps[k - 1];
     st.ev ||= await eng.evalFen(st.fen, ALT_DEPTH);
     return st.ev;
@@ -1177,7 +1182,15 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       const before = await ensureEv(n);
       const after = step.ev = await eng.evalFen(step.fen, ALT_DEPTH);
       step.before = before;
-      step.judge = eng.judgeAlt({ before, after, move: mv, moverWhite: whiteToMove(n) });
+      // Kontekst jak w partii: poprzedni ruch rywala (odbicie, „Przeoczenie” po jego błędzie) i czy wciąż jesteśmy w teorii.
+      const prevStep = n ? my.steps[n - 1] : null, prevPly = n ? null : r.plies[vr.base - 1];
+      const prevKind = prevStep ? prevStep.judge?.kind : prevPly?.kind;
+      const bookLine = r.plies.slice(0, vr.base).every((p) => p.kind === "book") && my.steps.slice(0, n).every((s) => eng.inBook(s.fen));
+      step.judge = eng.judgeAlt({
+        before, after, move: mv, moverWhite: whiteToMove(n), bookLine,
+        prevFen: n ? posFen(n - 1) : vr.base ? r.fens[vr.base - 1] : null, prevSan: prevStep ? prevStep.san : prevPly?.san || null,
+        prevOppError: ["mistake", "miss", "blunder"].includes(prevKind),
+      });
     } catch { step.failed = true; }
     step.pending = false;
     if (vr === my && my.steps.includes(step)) update();
@@ -1575,6 +1588,7 @@ const C = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}"${fill ? '
 const P = (d) => `<path d="${d}"/>`;
 const INS_ICONS = {
   "🎯": C(12, 12, 9) + C(12, 12, 5) + C(12, 12, 1, 1),
+  "⏱": C(12, 13, 8) + P("M12 9v4l2.5 2M10 2h4M12 2v3"),
   "♞": P("M7 21h11M9 21c0-5 1-7 3-9-3 0-5-2-5-4l4-5 1 2 4 2v5c0 4 2 5 2 9"),
   "⚪": C(12, 12, 8), "⚫": C(12, 12, 8, 1),
   "♚": P("M12 3v5M9.5 5.5h5M5 21h14l-1.5-9c-.3-2.5-2.5-4-5.5-4s-5.2 1.5-5.5 4z"),

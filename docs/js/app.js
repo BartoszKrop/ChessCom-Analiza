@@ -1755,6 +1755,7 @@ function tabAnalysis(el, games) {
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
+    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="any">Przeanalizowane</option><option value="brilliant">Z ruchem !!</option><option value="great">Z ruchem !</option><option value="blunder">Z błędem rażącym ??</option></select></label>
   </div>
   <div id="a-count" class="info small"></div>
   <div id="a-list" class="game-list"></div>
@@ -1793,15 +1794,25 @@ function tabAnalysis(el, games) {
     shown = Math.min(shown + PAGE, list.length);
     $("#a-more").classList.toggle("hidden", shown >= list.length);
   };
-  const refill = () => {
-    const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value;
-    list = games.filter((g) => (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
+  let refillTok = 0;
+  const refill = async () => {
+    const tok = ++refillTok;
+    const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value, an = $("#a-an").value;
+    let next = games.filter((g) => (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
       && (!day || g.day === day) && (!preset.color || !grp || g.color === preset.color)).slice().reverse();
-    $("#a-count").textContent = list.length ? `${list.length} partii, od najnowszej.` : "Brak partii dla podanych kryteriów.";
+    if (an) {
+      // Tylko partie z zapisaną analizą; „!!”, „!” i „??” liczą się tylko dla Twoich ruchów.
+      const saved = await Promise.all(next.map((g) => (g.link ? cacheGet(sfKey(g)).catch(() => null) : null)));
+      if (tok !== refillTok) return;
+      next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
+    }
+    list = next;
+    const noun = an ? " przeanalizowanych partii" : " partii";
+    $("#a-count").textContent = list.length ? `${list.length}${noun}, od najnowszej.` : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
     $("#a-list").innerHTML = ""; shown = 0;
     draw();
   };
-  ["#a-opp", "#a-group", "#a-res", "#a-day"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
+  ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
   $("#a-more").addEventListener("click", draw);
   $("#a-list").addEventListener("click", async (e) => {
     const sf = e.target.closest(".gc-sf");

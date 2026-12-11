@@ -73,3 +73,11 @@ test("patterns: każdy wzorzec ma grupę, etykietę i wartość do tabeli", () =
   assert.ok(ps.length);
   for (const p of ps) assert.ok(["Błędy", "Przebieg", "Reakcje"].includes(p.g) && p.label && p.val, p.text);
 });
+
+test("patterns: wzorce z metryką do porównania miesięcy mają m i up", () => {
+  const lost = () => game("L", [ply("Qh5", "blunder", "open", { code: "material", pts: 9 }, 3)], [0, -300]);
+  const ps = patterns([lost(), lost(), lost(), game("W", [ply("e4", "best")], [0, 500])]);
+  const hung = ps.find((p) => p.label.startsWith("Oddana figura"));
+  assert.equal(typeof hung.m, "number");
+  assert.equal(hung.up, -1);
+});

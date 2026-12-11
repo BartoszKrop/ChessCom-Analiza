@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=115";
-import { renderBoard } from "./board.js?v=115";
-import { patterns } from "./insights.js?v=115";
-import { startTrainer } from "./trainer.js?v=115";
-import { initInstallPrompt } from "./install.js?v=115";
-import { disablePageZoom } from "./nozoom.js?v=115";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=115";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=115";
-import { tOpening, tReason } from "./i18n.js?v=115";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=116";
+import { renderBoard } from "./board.js?v=116";
+import { patterns } from "./insights.js?v=116";
+import { startTrainer } from "./trainer.js?v=116";
+import { initInstallPrompt } from "./install.js?v=116";
+import { disablePageZoom } from "./nozoom.js?v=116";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=116";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=116";
+import { tOpening, tReason } from "./i18n.js?v=116";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=115";
+} from "./stats.js?v=116";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -606,7 +606,13 @@ function tabInsights(el, allGames) {
     <div id="m-prog"></div><div id="m-out"></div>
     <div class="info small">Partie już przeanalizowane są zapamiętane w przeglądarce, więc liczą się tylko nowe. Przy wielu partiach może to potrwać.</div>
   </details>`);
-  const runMonth = batchRunner($("#m-go"), $("#m-prog"), $("#m-out"), `Przeanalizuj wszystkie partie miesiąca (${analyzable.length})`);
+  // Poprzedni miesiąc: tylko partie już przeanalizowane (z zapisu w przeglądarce), do porównania trendu.
+  const getPrev = async () => {
+    const pm = prevMonth(month), out = [];
+    for (const g of allGames) if (g.month === pm && g.link) { const res = await cacheGet(sfKey(g)); if (res?.plies) out.push({ game: g, res }); }
+    return out;
+  };
+  const runMonth = batchRunner($("#m-go"), $("#m-prog"), $("#m-out"), `Przeanalizuj wszystkie partie miesiąca (${analyzable.length})`, getPrev);
   $("#m-go").addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
   const overall = pct(counts(games).W, games.length);
 
@@ -826,7 +832,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=115");
+    engineMod = await import("./engine.js?v=116");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1534,7 +1540,7 @@ function batchBox(el, getList) {
 }
 
 // Wspólny przebieg analizy wielu partii: przycisk (start/przerwij), pasek postępu i wnioski w `out`.
-function batchRunner(btn, prog, out, idleLabel) {
+function batchRunner(btn, prog, out, idleLabel, getPrev) {
   let running = false;
   return async (getGames) => {
     const eng = await engine();
@@ -1555,7 +1561,7 @@ function batchRunner(btn, prog, out, idleLabel) {
     running = false;
     btn.textContent = idleLabel;
     prog.innerHTML = cancelled ? `<div class="info small">Przerwano. Pokazuję ${results.length} przeanalizowanych partii.</div>` : "";
-    if (results.length) renderBatch(out, results, eng);
+    if (results.length) renderBatch(out, results, eng, getPrev ? await getPrev().catch(() => []) : []);
   };
 }
 
@@ -1582,17 +1588,25 @@ const INS_ICONS = {
 const insIcon = (e) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${INS_ICONS[e] || C(12, 12, 4, 1)}</svg>`;
 
 // Wzorce jako zwarta lista wierszy w grupach: ikona, nazwa, liczba i mini-paski; opis po rozwinięciu.
-function insightRows(pats) {
+function insightRows(pats, prev = []) {
+  const prevBy = new Map(prev.map((x) => [x.label, x]));
+  const trend = (x) => {
+    const o = prevBy.get(x.label);
+    if (x.m == null || o?.m == null) return "";
+    const d = Math.round((x.m - o.m) * 100) / 100, big = Math.abs(d) >= (x.unit ? 0.1 : 3);
+    if (!big) return `<small class="trend" title="Bez zmiany względem poprzedniego miesiąca">＝</small>`;
+    return `<small class="trend ${d * x.up > 0 ? "good" : "bad"}" title="Zmiana względem poprzedniego miesiąca (${o.m}${x.unit ? "" : "%"} → ${x.m}${x.unit ? "" : "%"})">${d > 0 ? "▲" : "▼"} ${d > 0 ? "+" : ""}${d}${x.unit ? "" : " pp"}</small>`;
+  };
   const bar = (b) => `<span class="ib"><i>${esc(b.l)}</i><span><u style="width:${Math.max(2, Math.min(100, b.v))}%"></u></span><b>${b.v}%</b></span>`;
   const stack = (st) => `<span class="istack" title="prowadzisz / równo / gorzej"><u style="width:${st[0]}%;background:var(--win)"></u><u style="width:${st[1]}%;background:var(--draw)"></u><u style="width:${st[2]}%;background:var(--loss)"></u></span>`;
   return ["Błędy", "Przebieg", "Reakcje"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
-    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;
+    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;
   }).join("");
 }
 
-function renderBatch(out, results, eng) {
+function renderBatch(out, results, eng, prevResults = []) {
   out.innerHTML = "";
   // Przeanalizowane partie od razu pokazują celność na przyciskach i otwierają się z zapamiętanym wynikiem.
   results.forEach(({ game, res }) => game.link && document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(game.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(res.accuracy)}%`)));
@@ -1639,7 +1653,8 @@ function renderBatch(out, results, eng) {
   }
 
   const pats = patterns(rs);
-  if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis i wskazówkę.</div>`);
+  const prevPats = prevResults.length >= 3 ? patterns(prevResults.slice().sort((a, b) => a.game.endTs - b.game.endTs)) : [];
+  if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats, prevPats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis.${prevPats.length ? " ▲▼ = zmiana względem poprzedniego miesiąca (zielone: lepiej)." : ""}</div>`);
 
   out.insertAdjacentHTML("beforeend", "<h3>Najsłabsze partie</h3>");
   const resName = RESULT_ICON;

@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=119";
-import { renderBoard } from "./board.js?v=119";
-import { patterns } from "./insights.js?v=119";
-import { startTrainer } from "./trainer.js?v=119";
-import { initInstallPrompt } from "./install.js?v=119";
-import { disablePageZoom } from "./nozoom.js?v=119";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=119";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=119";
-import { tOpening, tReason } from "./i18n.js?v=119";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=120";
+import { renderBoard } from "./board.js?v=120";
+import { patterns } from "./insights.js?v=120";
+import { startTrainer } from "./trainer.js?v=120";
+import { initInstallPrompt } from "./install.js?v=120";
+import { disablePageZoom } from "./nozoom.js?v=120";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=120";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=120";
+import { tOpening, tReason } from "./i18n.js?v=120";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=119";
+} from "./stats.js?v=120";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -832,7 +832,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=119");
+    engineMod = await import("./engine.js?v=120");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1643,16 +1643,23 @@ function openingRows(rs) {
       text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${r1(e.bl / e.n)} błędów rażących, ${r1(e.mi / e.n)} błędów. Debiuty z co najmniej 2 partiami, od najsłabszej celności.` }));
 }
 
+// Minimalna liczba Twoich ruchów, żeby partia liczyła się do analiz zbiorczych, i minimalna liczba partii poprzedniego miesiąca do trendu.
+const MIN_OWN = 5, MIN_PREV = 5;
+const enoughMoves = (x) => x.res.plies.filter((p) => p.mine).length >= MIN_OWN;
+
 function renderBatch(out, results, eng, prevResults = []) {
   out.innerHTML = "";
   // Przeanalizowane partie od razu pokazują celność na przyciskach i otwierają się z zapamiętanym wynikiem.
   results.forEach(({ game, res }) => game.link && document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(game.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(res.accuracy)}%`)));
-  const rs = results.slice().sort((a, b) => a.game.endTs - b.game.endTs);
-  const n = rs.length;
+  // Partie, w których zrobiłeś mniej niż MIN_OWN ruchów (porzucone, szybkie poddania), nie mają sensownej celności: pomijamy je.
+  const rs = results.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
+  const skipped = results.length - rs.length, n = rs.length;
+  if (!n) { info(out, `Brak partii z co najmniej ${MIN_OWN} Twoimi ruchami.`); return; }
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`)}
-    ${metric("?? na partię", avg((x) => x.res.blunders))}${metric("? na partię", avg((x) => x.res.mistakes))}</div>`);
+    ${metric("Błędy rażące / partię", avg((x) => x.res.blunders))}${metric("Błędy / partię", avg((x) => x.res.mistakes))}</div>`);
+  if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 
   // Celność w kolejnych partiach + średnia krocząca z 5.
   const acc = rs.map((x) => x.res.accuracy);
@@ -1672,26 +1679,18 @@ function renderBatch(out, results, eng, prevResults = []) {
     if (KIND[p.kind].err) e[p.kind === "miss" ? "mistake" : p.kind]++;
   }
   const phases = PHASES.filter(([k]) => ph[k].moves);
-  const grid = document.createElement("div");
-  grid.className = "grid2";
-  out.appendChild(grid);
-  const b1 = document.createElement("div"), b2 = document.createElement("div");
-  grid.append(b1, b2);
   const phAcc = phases.map(([k]) => Math.round((ph[k].acc / ph[k].moves) * 10) / 10);
-  plot(chartBox(b1, "Celność wg fazy partii"), [{ type: "bar", x: phases.map(([, l]) => l), y: phAcc, text: phAcc.map((v) => `${v}%`), textposition: "outside", marker: { color: css("--accent") }, customdata: phases.map(([k]) => ph[k].moves), hovertemplate: "%{x}: %{y}% (%{customdata} ruchów)<extra></extra>" }],
-    { yaxis: { range: [0, 110], title: { text: "Celność %" } } });
   const per100 = (k, kind) => Math.round((ph[k][kind] / ph[k].moves) * 1000) / 10;
-  plot(chartBox(b2, "Błędy na 100 Twoich ruchów"), ["blunder", "mistake", "inaccuracy"].map((kind) => ({
-    type: "bar", name: KIND[kind].mark + " " + KIND[kind].name.toLowerCase(), x: phases.map(([, l]) => l), y: phases.map(([k]) => per100(k, kind)), marker: { color: KIND[kind].color },
-  })), { barmode: "stack" });
-  if (phases.length > 1) {
-    const worst = phases[phAcc.indexOf(Math.min(...phAcc))];
-    info(out, `Najwięcej tracisz w fazie: ${worst[1].toLowerCase()} (celność ${Math.min(...phAcc)}%). Debiut = ruchy 1–12, końcówka = najwyżej 6 figur na planszy.`);
-  }
+  out.insertAdjacentHTML("beforeend", "<h3>Wg fazy partii</h3>");
+  table(out, [
+    { key: "f", label: "Faza" }, { key: "m", label: "Ruchy", num: true }, { key: "a", label: "Celność", num: true, fmt: (v) => `${v}%` },
+    ...["blunder", "mistake", "inaccuracy"].map((kind) => ({ key: kind, label: KIND[kind].mark, num: true, fmt: (v) => String(v).replace(".", ",") })),
+  ], phases.map(([k, l], i) => ({ f: l, m: ph[k].moves, a: phAcc[i], blunder: per100(k, "blunder"), mistake: per100(k, "mistake"), inaccuracy: per100(k, "inaccuracy") })));
+  info(out, `${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark} = błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut = ruchy 1–12, końcówka = najwyżej 6 figur na planszy.${phases.length > 1 ? ` Najsłabsza faza: ${phases[phAcc.indexOf(Math.min(...phAcc))][1].toLowerCase()}.` : ""}`);
 
   const pats = [...patterns(rs), ...openingRows(rs)];
-  const prevSorted = prevResults.slice().sort((a, b) => a.game.endTs - b.game.endTs);
-  const prevPats = prevResults.length >= 3 ? [...patterns(prevSorted), ...openingRows(prevSorted)] : [];
+  const prevSorted = prevResults.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
+  const prevPats = prevSorted.length >= MIN_PREV ? [...patterns(prevSorted), ...openingRows(prevSorted)] : [];
   if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats, prevPats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis.${prevPats.length ? " ▲▼ = zmiana względem poprzedniego miesiąca (zielone: lepiej)." : ""}</div>`);
 
   out.insertAdjacentHTML("beforeend", "<h3>Najsłabsze partie</h3>");

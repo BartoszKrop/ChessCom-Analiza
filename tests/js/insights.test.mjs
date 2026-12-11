@@ -13,9 +13,9 @@ test("patterns: faza pierwszego błędu, figura, zmarnowane przewagi, maty", () 
   const rs = [lostEarly(), lostEarly(), lostEarly(), game("L", [ply("Rf1", "mistake", "end")], [0, 400]), game("W", [ply("e4", "best")], [0, 500]), game("D", [ply("Nf3", "good")], [0, 450]),
     game("L", [ply("Qxe5", "miss", "open", { code: "missedMate", n: 2 }), ply("Qh4", "blunder", "open", { code: "allowedMate", n: 1 })], [0, 600])];
   const texts = patterns(rs).map((x) => `${x.label} ${x.text}`).join("\n");
-  assert.match(texts, /pierwszego błędu w przegranych partiach: debiucie/);
+  assert.match(texts, /Najczęściej w debiucie/);
   assert.match(texts, /hetmanem/);
-  assert.match(texts, /Partie z oceną silnika ≥ \+3,5/);
+  assert.match(texts, /Partie z oceną ≥ \+3,0 dla Ciebie: 4/);
   assert.match(texts, /Przeoczone własne maty: 1, dopuszczone maty rywala: 1/);
   assert.match(texts, /oddające co najmniej figurę/);
   assert.match(texts, /Błąd rażący w pierwszych 15 ruchach/);
@@ -90,4 +90,18 @@ test("patterns: błędy w niedoczasie", async () => {
   const row = patterns(results).find((x) => x.label === "Błędy w niedoczasie");
   assert.ok(row);
   assert.equal(row.val, "50%");
+});
+
+test("patterns: decydujący błąd i kara za błąd rywala tylko najlepszym ruchem", async () => {
+  const { patterns } = await import("../../docs/js/insights.js");
+  const p = (mine, kind, phase = "middle") => ({ mine, kind, phase, san: "e4", no: 20 });
+  // Pierwszy błąd w debiucie (bez skutków), decydujący w końcówce.
+  const lost = { game: { result: "L", color: "w" }, res: { accuracy: 70, evals: [0, -150, 0, 0, 0, -500, -500], plies: [p(true, "mistake", "open"), p(false, "blunder", "open"), p(true, "good"), p(false, "good"), p(true, "blunder", "end"), p(false, "best", "end")] } };
+  const ps = patterns([lost, lost, lost]);
+  const dec = ps.find((x) => x.label === "Decydujący błąd w przegranych");
+  assert.equal(dec.val, "100% końcówka");
+  // Odpowiedź „dobra” po błędzie rywala nie liczy się jako wykorzystanie.
+  const g = { game: { result: "W", color: "w" }, res: { accuracy: 80, evals: [0, 0, 0, 0, 0, 0], plies: [p(false, "blunder"), p(true, "good"), p(false, "blunder"), p(true, "best"), p(false, "best")] } };
+  const k = patterns([g, g, g, g]).find((x) => x.label === "Kara za błąd rywala");
+  assert.equal(k.val, "50%");
 });

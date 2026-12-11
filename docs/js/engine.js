@@ -3,7 +3,7 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=108";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=109";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -102,7 +102,7 @@ export const effectiveDrop = (drop, cpLoss) => Math.max(drop, cpLoss >= CP_THRES
 // ruchu nad drugim (szansa wygranej, null gdy nieznana), winBefore/winAfter: szansa wygranej gracza przed/po ruchu,
 // sacrifice: ruch poświęca materiał, prevOppError: poprzedni ruch rywala był błędem,
 // inCheck: gracz był szachowany przed ruchem, legal: liczba możliwych ruchów, kingMove: ruszał się król.
-export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore = 50, winAfter = 50, sacrifice = false, prevOppError = false, recapture = false, inCheck = false, legal = 99, kingMove = false }) {
+export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore = 50, winAfter = 50, sacrifice = false, prevOppError = false, recapture = false, inCheck = false, legal = 99, kingMove = false, tactic = null }) {
   const err = classify(drop, cpLoss);
   if (err === "blunder") return "blunder";
   if (err === "mistake") return prevOppError ? "miss" : "mistake";
@@ -115,6 +115,9 @@ export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore =
   if (legal <= 1) return isBest ? "best" : drop < 2 ? "excellent" : "good"; // jedyny ruch: bez pochwał
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   if (isBest && !recapture && !(inCheck && kingMove) && gap !== null && winAfter >= 25 && ((gap >= 15 && winBefore < 75) || (prevOppError && gap >= 10 && winBefore < 90))) return "great";
+  // Widełki (jednoczesny atak na króla/damę/wieżę itp.) jako najlepszy ruch silnika, wyraźnie lepszy od reszty: też „!”,
+  // z niższym progiem przewagi. Nie w pozycji już rozstrzygniętej i nie gdy widełki prowadzą do gorszej sytuacji (winAfter).
+  if (isBest && tactic === "fork" && !recapture && !(inCheck && kingMove) && gap !== null && gap >= 8 && winBefore < 85 && winAfter >= 40) return "great";
   if (isBest) return "best";
   if (drop < 2) return "excellent";
   return "good";
@@ -321,7 +324,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v16|";
+const CACHE_PREFIX = "sf|v17|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -407,6 +410,7 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
       inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: mv.piece === "k",
       drop, cpLoss, isBest, gap, winBefore, winAfter,
       sacrifice: isSacrifice(fens[i], fens[i + 1], pv[i + 1], white),
+      tactic: isBest && gap !== null && gap >= 8 ? tacticOf(fens[i], mv.san) : null, // tanio: tylko dla najlepszych ruchów z wyraźną przewagą
       prevOppError: !!prev && ERROR_KINDS.includes(prev.kind) && prev.kind !== "inaccuracy",
       recapture: !!mv.captured && !!moves[i - 1]?.captured && moves[i - 1].to === mv.to,
     });

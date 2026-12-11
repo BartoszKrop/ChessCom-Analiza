@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v16|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v17|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -43,6 +43,14 @@ test("classifyMove: kategorie jak na Chess.com", () => {
   assert.equal(classifyMove(base), "best");
   assert.equal(classifyMove({ ...base, gap: 20 }), "great");
   assert.equal(classifyMove({ ...base, gap: 20, winBefore: 95 }), "best"); // już wygrane: nie „świetny”
+  // Widełki: niższy próg przewagi, ale nie w pozycji rozstrzygniętej ani gdy prowadzą do złej sytuacji.
+  const fork = { ...base, gap: 9, tactic: "fork", winBefore: 50, winAfter: 80 };
+  assert.equal(classifyMove(fork), "great");
+  assert.equal(classifyMove({ ...fork, tactic: null }), "best");
+  assert.equal(classifyMove({ ...fork, gap: 5 }), "best");
+  assert.equal(classifyMove({ ...fork, winBefore: 92 }), "best");
+  assert.equal(classifyMove({ ...fork, winAfter: 30 }), "best");
+  assert.equal(classifyMove({ ...fork, isBest: false, drop: 4 }), "good");
   const good = { ...base, sacrifice: true, winBefore: 55, winAfter: 72 };
   assert.equal(classifyMove(good), "brilliant");                                 // poświęcenie, po którym jest wyraźna przewaga
   assert.equal(classifyMove({ ...base, sacrifice: true }), "best");              // poświęcenie bez zysku (pozycja równa)

@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=119";
-import { renderBoard } from "./board.js?v=119";
-import { patterns } from "./insights.js?v=119";
-import { startTrainer } from "./trainer.js?v=119";
-import { initInstallPrompt } from "./install.js?v=119";
-import { disablePageZoom } from "./nozoom.js?v=119";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=119";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=119";
-import { tOpening, tReason } from "./i18n.js?v=119";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=120";
+import { renderBoard } from "./board.js?v=120";
+import { patterns } from "./insights.js?v=120";
+import { startTrainer } from "./trainer.js?v=120";
+import { initInstallPrompt } from "./install.js?v=120";
+import { disablePageZoom } from "./nozoom.js?v=120";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=120";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=120";
+import { tOpening, tReason } from "./i18n.js?v=120";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=119";
+} from "./stats.js?v=120";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -832,12 +832,12 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=119");
+    engineMod = await import("./engine.js?v=120");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
 }
-const sfKey = (g) => `sf|v19|${g.link}`; // ten sam klucz co w engine.js
+const sfKey = (g) => `sf|v20|${g.link}`; // ten sam klucz co w engine.js
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {
   brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },
@@ -881,8 +881,8 @@ function whyText(w) {
 }
 // Motyw taktyczny błędu (engine.tacticOf): co rywal zyskał albo co przeoczyłeś.
 const MOTIF_PL = {
-  allowed: { mate: "Rywal daje mat", fork: "Rywal zyskuje widły", pin: "Rywal zyskuje związanie", capture: "Rywal zbija niebronioną bierkę" },
-  missed: { mate: "Przeoczony mat", fork: "Przeoczone widły", pin: "Przeoczone związanie", capture: "Przeoczone zbicie niebronionej bierki" },
+  allowed: { mate: "Rywal daje mat", double: "Rywal daje podwójny szach", discovered: "Rywal zyskuje atak z odsłony", fork: "Rywal zyskuje widły", pin: "Rywal zyskuje związanie", capture: "Rywal zbija niebronioną bierkę" },
+  missed: { mate: "Przeoczony mat", double: "Przeoczony podwójny szach", discovered: "Przeoczony atak z odsłony", fork: "Przeoczone widły", pin: "Przeoczone związanie", capture: "Przeoczone zbicie niebronionej bierki" },
 };
 const motifText = (m) => (m ? MOTIF_PL[m.side]?.[m.code] || "" : "");
 const whyFull = (p) => [whyText(p.why), motifText(p.motif)].filter(Boolean).join(" · ");

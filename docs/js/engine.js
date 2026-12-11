@@ -3,9 +3,9 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=119";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=119";
-import { bookKey, hash } from "./bookkey.js?v=119";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=120";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=120";
+import { bookKey, hash } from "./bookkey.js?v=120";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -154,9 +154,9 @@ export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore =
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   // Zbicie niebronionej lub cenniejszej bierki (tactic "capture") jest oczywiste, więc bez „!”.
   if (isBest && !recapture && !reactive && tactic !== "capture" && !(inCheck && kingMove) && gap !== null && winAfter >= 25 && ((gap >= 15 && winBefore < 75) || (prevOppError && gap >= 10 && winBefore < 90))) return "great";
-  // Widełki (jednoczesny atak na króla/damę/wieżę itp.) jako najlepszy ruch silnika, wyraźnie lepszy od reszty: też „!”,
+  // Widełki, szach/atak z odsłony lub podwójny szach jako najlepszy ruch silnika, wyraźnie lepszy od reszty: też „!”,
   // z niższym progiem przewagi. Nie w pozycji już rozstrzygniętej i nie gdy widełki prowadzą do gorszej sytuacji (winAfter).
-  if (isBest && tactic === "fork" && !recapture && !(inCheck && kingMove) && gap !== null && gap >= 8 && winBefore < 85 && winAfter >= 40) return "great";
+  if (isBest && ["fork", "discovered", "double"].includes(tactic) && !recapture && !(inCheck && kingMove) && gap !== null && gap >= 8 && winBefore < 85 && winAfter >= 40) return "great";
   if (isBest) return "best";
   if (drop < 2) return "excellent";
   return "good";
@@ -231,7 +231,7 @@ export function explainMove({ fenBefore, san, bestLine = [], afterLine = [], eva
 }
 
 
-// Motyw taktyczny ruchu `san` zagranego z pozycji `fen`: "mat", "fork" (widły), "pin" (związanie), "capture" (zbicie bierki
+// Motyw taktyczny ruchu `san` zagranego z pozycji `fen`: "mat", "double" (podwójny szach), "discovered" (szach/atak z odsłony), "fork" (widły), "pin" (związanie), "capture" (zbicie bierki
 // niebronionej albo wartościowszej niż bijąca) albo null. Używane do opisu, co rywal zyskał po Twoim błędzie
 // albo jaką taktykę przeoczyłeś.
 const ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -290,6 +290,15 @@ export function tacticOf(fen, san) {
     if (!mv) return null;
     if (c.isCheckmate()) return "mate";
     const val = PIECE_VALUE[mv.piece] ?? 0;
+    // Szach z odsłony: szachuje bierka, która się nie ruszała (ruszona bierka odsłoniła linię); podwójny: szachują dwie naraz.
+    // Roszada się nie liczy (szachuje wtedy wieża, która też się ruszyła).
+    const castle = /[kq]/.test(mv.flags);
+    if (c.inCheck() && !castle) {
+      const kingSq = c.findPiece({ type: "k", color: victim })[0];
+      const checkers = c.attackers(kingSq, mover);
+      if (checkers.length >= 2) return "double";
+      if (checkers.length === 1 && checkers[0] !== mv.to) return "discovered";
+    }
     let targets = 0;
     for (const row of c.board()) for (const p of row) {
       if (!p || p.color !== victim) continue;
@@ -299,6 +308,15 @@ export function tacticOf(fen, san) {
       if (PIECE_VALUE[p.type] > val || !c.attackers(p.square, victim).length) targets++;
     }
     if (targets >= 2) return "fork";
+    // Atak z odsłony: inna bierka (goniec/wieża/hetman) po odsłonięciu linii atakuje cenniejszą albo niebronioną bierkę rywala.
+    if (!castle) for (const row of c.board()) for (const p of row) {
+      if (!p || p.color !== victim || p.type === "k" || p.type === "p") continue;
+      for (const a of c.attackers(p.square, mover)) {
+        if (a === mv.to || before.attackers(p.square, mover).includes(a)) continue;
+        if (!["b", "r", "q"].includes(c.get(a).type)) continue;
+        if (PIECE_VALUE[p.type] > PIECE_VALUE[c.get(a).type] || !c.attackers(p.square, victim).length) return "discovered";
+      }
+    }
     for (const k of pinsBy(c, mover)) if (!pinsBefore.has(k)) return "pin";
     if (mv.captured && (PIECE_VALUE[mv.captured] > val || !c.attackers(mv.to, victim).length)) return "capture";
     return null;
@@ -386,7 +404,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v19|";
+const CACHE_PREFIX = "sf|v20|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

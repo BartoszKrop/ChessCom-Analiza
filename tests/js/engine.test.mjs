@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v18|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v19|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -63,7 +63,7 @@ test("classifyMove: kategorie jak na Chess.com", () => {
   assert.equal(classifyMove({ ...base, isBest: false, drop: 12 }), "mistake");
   assert.equal(classifyMove({ ...base, isBest: false, drop: 12, prevOppError: true }), "miss");
   assert.equal(classifyMove({ ...base, isBest: false, drop: 25, prevOppError: true }), "blunder");
-  assert.equal(KIND_ORDER.length, 9);
+  assert.equal(KIND_ORDER.length, 10);
   // Strata wymuszona wcześniejszym ruchem: ucieczka królem / odpowiedź na szach / jedyny ruch to nie „!!”.
   const sac = { ...base, sacrifice: true, winBefore: 55, winAfter: 72 };
   assert.equal(classifyMove({ ...sac, kingMove: true }), "best");
@@ -222,4 +222,30 @@ test("ucieczka figury przed pionkiem nie jest „!”", () => {
   const base = { drop: 0, isBest: true, gap: 30, winBefore: 50, winAfter: 50 };
   assert.equal(cm2({ ...base, reactive: false }), "great");
   assert.equal(cm2({ ...base, reactive: true }), "best");
+});
+
+test("wyjątki: przeoczony mat, „!” za zbicie, „!!” tylko najlepszy, ruchy książkowe", async () => {
+  const { moveLoss, inBook, openingName } = await import("../../docs/js/engine.js");
+  const { Chess } = await import("../../docs/vendor/chess.js");
+  // Mat w 2 → +5 / +10: przeoczony mat to błąd / niedokładność, a najlepszy ruch nic nie traci.
+  const m1 = moveLoss(9980, 500, false), m2 = moveLoss(9980, 1100, false);
+  assert.equal(classifyMove({ drop: m1.drop, cpLoss: m1.cpLoss, isBest: false, winBefore: m1.winBefore, winAfter: m1.winAfter }), "mistake");
+  assert.equal(classifyMove({ drop: m2.drop, cpLoss: m2.cpLoss, isBest: false, winBefore: m2.winBefore, winAfter: m2.winAfter }), "inaccuracy");
+  assert.ok(moveLoss(9980, 9960, false).drop < 0.01); // dłuższy mat to nie błąd
+  const base = { drop: 0, isBest: true, gap: 20, winBefore: 50, winAfter: 70 };
+  assert.equal(classifyMove(base), "great");
+  assert.equal(classifyMove({ ...base, tactic: "capture" }), "best");
+  const sac = { ...base, gap: null, sacrifice: true, winBefore: 55, winAfter: 72 };
+  assert.equal(classifyMove({ ...sac, isBest: false, drop: 1.5 }), "excellent");
+  assert.equal(classifyMove({ ...sac, isBest: false, drop: 0.5 }), "brilliant");
+  // Książkowy: drobny zarzut znika, wyraźny błąd zostaje.
+  assert.equal(classifyMove({ ...base, book: true }), "book");
+  assert.equal(classifyMove({ isBest: false, drop: 7, book: true }), "book");
+  assert.equal(classifyMove({ isBest: false, drop: 12, book: true }), "mistake");
+  const c = new Chess(), fens = [c.fen()];
+  for (const m of ["e4", "c5", "Nf3", "d6"]) { c.move(m); fens.push(c.fen()); }
+  assert.ok(inBook(fens[4]));
+  assert.match(openingName(fens), /Sicilian Defense/);
+  c.move("h4"); c.move("h5"); c.move("Rh3"); // poza teorią
+  assert.ok(!inBook(c.fen()));
 });

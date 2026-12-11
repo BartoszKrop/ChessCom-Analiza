@@ -249,3 +249,17 @@ test("wyjątki: przeoczony mat, „!” za zbicie, „!!” tylko najlepszy, ruc
   c.move("h4"); c.move("h5"); c.move("Rh3"); // poza teorią
   assert.ok(!inBook(c.fen()));
 });
+
+test("judgeAlt: te same reguły co w partii (książkowy, odbicie)", async () => {
+  const { judgeAlt } = await import("../../docs/js/engine.js");
+  const { Chess } = await import("../../docs/vendor/chess.js");
+  const c = new Chess(); c.move("e4"); const f1 = c.fen(); const mv = c.move("c5");
+  const before = { fen: f1, white: 30, best: "c7c5", pv: ["c5"], second: 25 }, after = { fen: c.fen(), white: 30, pv: ["Nf3"] };
+  assert.equal(judgeAlt({ before, after, move: mv, moverWhite: false, bookLine: true }).kind, "book");
+  assert.equal(judgeAlt({ before, after, move: mv, moverWhite: false }).kind, "best");
+  // Odbicie na tym samym polu z dużą przewagą nad drugim ruchem to nie „!”.
+  const d = new Chess("4k3/8/8/3p4/4N3/8/8/4RK2 b - - 0 1"), pf = d.fen(); d.move("dxe4"); const f2 = d.fen();
+  const m2 = d.move("Rxe4");
+  const b2 = { fen: f2, white: 0, best: "e1e4", pv: ["Rxe4"], second: -300 }, a2 = { fen: d.fen(), white: 0, pv: [] };
+  assert.equal(judgeAlt({ before: b2, after: a2, move: m2, moverWhite: true, prevFen: pf, prevSan: "dxe4" }).kind, "best");
+});

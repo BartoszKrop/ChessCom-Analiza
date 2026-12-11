@@ -55,6 +55,23 @@ export function patterns(results) {
     if (worst) out.push({ icon: "♞", g: "Błędy", label: `Błędy ${PIECE[worst.k]}`,  m: worst.share, up: -1,val: `${worst.share}%`, bars: [{ l: "błędy", v: worst.share }, { l: "ruchy", v: worst.mshare }], text: `${worst.share}% Twoich błędów to ruchy tą figurą, a stanowi ona ${worst.mshare}% Twoich ruchów.` });
   }
 
+  // 3b. Błędy w niedoczasie (ciekawostka): ile Twoich błędów padło, gdy na zegarze zostało mniej niż 10% czasu (min. 10 s),
+  // w porównaniu z tym, jak często w ogóle grasz w niedoczasie. Tylko partie z zapisem zegara.
+  let tpMoves = 0, tpLow = 0, tpErrs = 0, tpLowErrs = 0;
+  for (const { res } of results) {
+    const low = Math.max(10, (res.tcBase || 0) * 0.1);
+    for (const p of res.plies) {
+      if (!p.mine || p.clk == null) continue;
+      const isLow = p.clk < low, bad = BIG.has(p.kind);
+      tpMoves++; if (isLow) tpLow++;
+      if (bad) { tpErrs++; if (isLow) tpLowErrs++; }
+    }
+  }
+  if (tpErrs >= 6 && tpLowErrs >= 2) {
+    const es = pct(tpLowErrs, tpErrs), ms = pct(tpLow, tpMoves);
+    out.push({ icon: "⏱", g: "Błędy", label: "Błędy w niedoczasie", m: es, up: -1, val: `${es}%`, bars: [{ l: "błędy", v: es }, { l: "ruchy", v: ms }], text: `${tpLowErrs} z ${tpErrs} Twoich błędów padło, gdy na zegarze zostało mniej niż 10% czasu (co najmniej 10 s). W takim niedoczasie grasz ${ms}% ruchów.` });
+  }
+
   // 4. Biały kontra czarny.
   const acc = (c) => avg(results.filter((x) => x.game.color === c).map((x) => x.res.accuracy));
   const w = results.filter((x) => x.game.color === "w").length, b = n - w;

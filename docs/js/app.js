@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=108";
-import { renderBoard } from "./board.js?v=108";
-import { patterns } from "./insights.js?v=108";
-import { startTrainer } from "./trainer.js?v=108";
-import { initInstallPrompt } from "./install.js?v=108";
-import { disablePageZoom } from "./nozoom.js?v=108";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=108";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=108";
-import { tOpening, tReason } from "./i18n.js?v=108";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=109";
+import { renderBoard } from "./board.js?v=109";
+import { patterns } from "./insights.js?v=109";
+import { startTrainer } from "./trainer.js?v=109";
+import { initInstallPrompt } from "./install.js?v=109";
+import { disablePageZoom } from "./nozoom.js?v=109";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=109";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=109";
+import { tOpening, tReason } from "./i18n.js?v=109";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=108";
+} from "./stats.js?v=109";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,12 +826,12 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=108");
+    engineMod = await import("./engine.js?v=109");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
 }
-const sfKey = (g) => `sf|v16|${g.link}`; // ten sam klucz co w engine.js
+const sfKey = (g) => `sf|v17|${g.link}`; // ten sam klucz co w engine.js
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {
   brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },
@@ -967,7 +967,7 @@ async function runSf(panel, g, depth = null, reopenFull = false) {
 // Co oznacza każda ocena ruchu (pokazywane po kliknięciu w wiersz podsumowania).
 const KIND_HELP = {
   brilliant: "Poświęcenie materiału z wyboru, które daje wyraźną przewagę. Silnik uznaje je za najlepszy lub prawie najlepszy ruch, a figura nie była i tak stracona.",
-  great: "Jedyny dobry ruch w pozycji albo wyraźne wykorzystanie błędu rywala. Inne ruchy byłyby wyraźnie słabsze.",
+  great: "Jedyny dobry ruch w pozycji, wyraźne wykorzystanie błędu rywala albo skuteczne widełki, wyraźnie lepsze od innych ruchów. Inne ruchy byłyby wyraźnie słabsze.",
   best: "Ruch, który wybrał silnik (nie tracisz nic).",
   excellent: "Prawie tak dobry jak najlepszy: strata poniżej 2% szans na wygraną.",
   good: "Solidny ruch, który traci mniej niż 5% szans na wygraną.",

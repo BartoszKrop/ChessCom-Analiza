@@ -186,3 +186,13 @@ test("beznadziejna pozycja (poniżej 10% szans): strata wieży nie jest błędem
   // Prawdziwy błąd zwycięzcy nadal jest błędem: z 95% do 40%.
   assert.equal(classifyMove({ drop: scaleDrop(55, 95), isBest: false }), "blunder");
 });
+
+test("pewna wygrana (ponad 90% szans): ruch do +8,6 nie jest błędem rażącym", () => {
+  for (const before of [900, 1200, 1570]) {
+    const winB = wc(before), winA = wc(860);
+    assert.ok(!isSaturated(winB));
+    const drop = effectiveDrop(scaleDrop(Math.max(0, winB - winA), winB), 0);
+    const k = classifyMove({ drop, cpLoss: 0, isBest: false });
+    assert.ok(!["blunder", "mistake", "miss"].includes(k), `${before}: ${k} (${drop.toFixed(1)})`);
+  }
+});

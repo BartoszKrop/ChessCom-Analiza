@@ -171,22 +171,5 @@ export function patterns(results) {
     if (parts.length) out.push({ icon: "🧩", g: "Błędy", label: "Motywy w błędach", val: parts.map((x) => x.split(": ")[1].split(" (")[0]).join(" / "), text: `Taktyka w Twoich błędach: ${parts.join("; ")}. Przed ruchem sprawdź, czy rywal nie ma takiego uderzenia.` });
   }
 
-  // 12. Tempo ruchu: czy częściej mylisz się, grając szybko czy wolno (tylko ruchy z zapasem czasu, >= 30 s).
-  const SPEED = [["< 3 s", 0, 3], ["3–10 s", 3, 10], ["> 10 s", 10, Infinity]];
-  const sb = SPEED.map(() => ({ n: 0, bad: 0 }));
-  for (const { res } of results) for (const p of res.plies) {
-    if (!p.mine || p.sp == null || p.tl == null || p.tl < 30) continue;
-    const i = SPEED.findIndex(([, lo, hi]) => p.sp >= lo && p.sp < hi);
-    sb[i].n++; if (BIG.has(p.kind)) sb[i].bad++;
-  }
-  if (sb[0].n >= 15 && sb[2].n >= 15) {
-    const rate = sb.map((x) => pct(x.bad, x.n));
-    const d = rate[0] - rate[2];
-    const verdict = d >= 4 ? "Częściej mylisz się, grając szybko: spokojniejsze tempo w trudnych pozycjach się opłaca." : d <= -4 ? "Częściej mylisz się, grając wolno: długie namysły Ci nie służą, intuicja działa." : "Tempo ruchu nie wpływa wyraźnie na liczbę błędów.";
-    out.push({ icon: "⏱️", g: "Zegar", label: "Błędy a tempo ruchu", val: d >= 4 ? "szybciej gorzej" : d <= -4 ? "wolniej gorzej" : "bez różnicy",
-      bars: SPEED.map(([l], i) => (sb[i].n >= 15 ? { l, v: rate[i] } : null)).filter(Boolean),
-      text: `Błędy na 100 ruchów wg czasu na ruch: ${SPEED.map(([l], i) => (sb[i].n >= 15 ? `${l}: ${rate[i]}% (${sb[i].n} ruchów)` : null)).filter(Boolean).join(", ")}. ${verdict}` });
-  }
-
   return out;
 }

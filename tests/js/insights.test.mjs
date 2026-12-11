@@ -67,19 +67,9 @@ test("patterns: motywy taktyczne i zegar", () => {
   assert.match(texts, /Taktyka w Twoich błędach: rywal zyskiwał po Twoim ruchu głównie: widły \(4\)/);
 });
 
-test("patterns: tempo ruchu, szybciej kontra wolniej", () => {
-  const mk = (kind, sp) => ({ san: "Nf3", kind, phase: "middle", why: null, mine: true, no: 20, tl: 90, sp });
-  const plies = [];
-  for (let i = 0; i < 20; i++) plies.push(mk(i < 10 ? "mistake" : "best", 2));
-  for (let i = 0; i < 20; i++) plies.push(mk(i < 1 ? "mistake" : "best", 15));
-  const p = patterns([game("L", plies), game("L", []), game("W", [])]).find((x) => x.g === "Zegar");
-  assert.equal(p.val, "szybciej gorzej");
-  assert.match(p.text, /Częściej mylisz się, grając szybko/);
-});
-
 test("patterns: każdy wzorzec ma grupę, etykietę i wartość do tabeli", () => {
   const lost = () => game("L", [ply("Qh5", "blunder", "open", { code: "material", pts: 9 }, 3)], [0, -300]);
   const ps = patterns([lost(), lost(), lost(), game("W", [ply("e4", "best")], [0, 500])]);
   assert.ok(ps.length);
-  for (const p of ps) assert.ok(["Błędy", "Przebieg", "Reakcje", "Zegar"].includes(p.g) && p.label && p.val, p.text);
+  for (const p of ps) assert.ok(["Błędy", "Przebieg", "Reakcje"].includes(p.g) && p.label && p.val, p.text);
 });

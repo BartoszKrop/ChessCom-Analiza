@@ -67,3 +67,10 @@ test("patterns: motywy taktyczne i zegar", () => {
   assert.match(texts, /Taktyka w Twoich błędach: rywal zyskiwał po Twoim ruchu głównie: widły \(4\)/);
   assert.match(texts, /Przy mniej niż 30 s na zegarze \d+%/);
 });
+
+test("patterns: każdy wzorzec ma grupę, etykietę i wartość do tabeli", () => {
+  const lost = () => game("L", [ply("Qh5", "blunder", "open", { code: "material", pts: 9 }, 3)], [0, -300]);
+  const ps = patterns([lost(), lost(), lost(), game("W", [ply("e4", "best")], [0, 500])]);
+  assert.ok(ps.length);
+  for (const p of ps) assert.ok(["Błędy", "Przebieg", "Reakcje", "Zegar"].includes(p.g) && p.label && p.val, p.text);
+});

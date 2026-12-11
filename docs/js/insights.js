@@ -122,7 +122,7 @@ export function patterns(results) {
       const k = before >= 100 ? "ahead" : before <= -100 ? "behind" : null;
       if (!k) return;
       const c = (v) => Math.max(-1000, Math.min(1000, v));
-      stat[k].n++; stat[k].loss += p.kind === "best" || p.kind === "great" || p.kind === "brilliant" ? 0 : Math.max(0, c(before) - c(after));
+      stat[k].n++; stat[k].loss += p.kind === "best" || p.kind === "book" || p.kind === "great" || p.kind === "brilliant" ? 0 : Math.max(0, c(before) - c(after));
       if (BIG.has(p.kind)) stat[k].err++;
     });
   }

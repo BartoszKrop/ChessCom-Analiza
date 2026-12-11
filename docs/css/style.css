@@ -569,9 +569,15 @@ body.noscroll #to-top { display: none; }
 .sf-clk .clk b { font-size: .92rem; text-align: left; }
 .sf-clk .clk em { font-style: normal; font-size: .68rem; color: var(--muted); }
 .sf-clk .clk i { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; margin: 0; grid-column: auto; }
-.ins-group h4{margin:.6rem 0 .2rem;font-size:.8rem;color:var(--muted,#888);text-transform:uppercase;letter-spacing:.04em}
-.ins-row{border-bottom:1px solid rgba(128,128,128,.2)}.ins-row summary{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .5rem;padding:.35rem 0;cursor:pointer;list-style:none;font-size:.9rem}
-.ins-row summary::-webkit-details-marker{display:none}.ins-row .il{flex:1 1 9rem}.ins-row .iv{font-weight:600;white-space:nowrap}
-.ins-row .ib{display:flex;align-items:center;gap:.3rem;flex:1 1 100%;font-size:.75rem}.ins-row .ib i{width:4.5rem;font-style:normal;color:var(--muted,#888)}
-.ins-row .ib>span,.istack{flex:1;height:.5rem;background:rgba(128,128,128,.2);border-radius:3px;overflow:hidden;display:flex}.ins-row .ib u{background:var(--accent);display:block}.istack{flex:1 1 100%}.istack u{display:block;height:100%}
-.ins-row>div{padding:0 0 .5rem 1.6rem}
+.ins-group h4{margin:.6rem 0 .2rem;font-size:.75rem;color:var(--muted,#888);text-transform:uppercase;letter-spacing:.05em}
+.ins-row{border-bottom:1px solid rgba(128,128,128,.2)}
+.ins-row summary{display:grid;grid-template-columns:1.6rem 1fr auto;align-items:center;column-gap:.5rem;row-gap:.15rem;padding:.4rem 0;cursor:pointer;list-style:none;font-size:.9rem}
+.ins-row summary::-webkit-details-marker{display:none}
+.ins-row .ii{width:1.6rem;height:1.6rem;display:flex;align-items:center;justify-content:center;font-size:1rem;line-height:1}
+.ins-row .il{min-width:0}.ins-row .iv{font-weight:600;white-space:nowrap;text-align:right}
+.ins-row .ib,.ins-row .istack{grid-column:2/4}
+.ins-row .ib{display:grid;grid-template-columns:4.2rem 1fr 2.6rem;align-items:center;gap:.4rem;font-size:.75rem}
+.ins-row .ib i{font-style:normal;color:var(--muted,#888);white-space:nowrap}.ins-row .ib b{text-align:right;font-weight:500}
+.ins-row .ib>span,.ins-row .istack{height:.5rem;background:rgba(128,128,128,.2);border-radius:3px;overflow:hidden;display:flex}
+.ins-row .ib u{background:var(--accent);display:block}.ins-row .istack u{display:block;height:100%}
+.ins-row>div{padding:0 0 .5rem 2.1rem}

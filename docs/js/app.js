@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=111";
-import { renderBoard } from "./board.js?v=111";
-import { patterns } from "./insights.js?v=111";
-import { startTrainer } from "./trainer.js?v=111";
-import { initInstallPrompt } from "./install.js?v=111";
-import { disablePageZoom } from "./nozoom.js?v=111";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=111";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=111";
-import { tOpening, tReason } from "./i18n.js?v=111";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=112";
+import { renderBoard } from "./board.js?v=112";
+import { patterns } from "./insights.js?v=112";
+import { startTrainer } from "./trainer.js?v=112";
+import { initInstallPrompt } from "./install.js?v=112";
+import { disablePageZoom } from "./nozoom.js?v=112";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=112";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=112";
+import { tOpening, tReason } from "./i18n.js?v=112";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=111";
+} from "./stats.js?v=112";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,7 +826,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=111");
+    engineMod = await import("./engine.js?v=112");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

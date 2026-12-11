@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=116";
-import { renderBoard } from "./board.js?v=116";
-import { patterns } from "./insights.js?v=116";
-import { startTrainer } from "./trainer.js?v=116";
-import { initInstallPrompt } from "./install.js?v=116";
-import { disablePageZoom } from "./nozoom.js?v=116";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=116";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=116";
-import { tOpening, tReason } from "./i18n.js?v=116";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=117";
+import { renderBoard } from "./board.js?v=117";
+import { patterns } from "./insights.js?v=117";
+import { startTrainer } from "./trainer.js?v=117";
+import { initInstallPrompt } from "./install.js?v=117";
+import { disablePageZoom } from "./nozoom.js?v=117";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=117";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=117";
+import { tOpening, tReason } from "./i18n.js?v=117";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=116";
+} from "./stats.js?v=117";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -832,7 +832,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=116");
+    engineMod = await import("./engine.js?v=117");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1584,6 +1584,7 @@ const INS_ICONS = {
   "🎣": C(12, 12, 8) + P("M12 2v4M12 18v4M2 12h4M18 12h4"),
   "🧩": P("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 14l4 4M19 14l-4 4"),
   "💸": P("M3 17l6-6 4 4 8-8M15 7h6v6"),
+  "📖": P("M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5c-3-.5-6 0-8 1.5zM12 6v14.5"),
 };
 const insIcon = (e) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${INS_ICONS[e] || C(12, 12, 4, 1)}</svg>`;
 
@@ -1599,11 +1600,28 @@ function insightRows(pats, prev = []) {
   };
   const bar = (b) => `<span class="ib"><i>${esc(b.l)}</i><span><u style="width:${Math.max(2, Math.min(100, b.v))}%"></u></span><b>${b.v}%</b></span>`;
   const stack = (st) => `<span class="istack" title="prowadzisz / równo / gorzej"><u style="width:${st[0]}%;background:var(--win)"></u><u style="width:${st[1]}%;background:var(--draw)"></u><u style="width:${st[2]}%;background:var(--loss)"></u></span>`;
-  return ["Błędy", "Przebieg", "Reakcje"].map((g) => {
+  return ["Błędy", "Przebieg", "Reakcje", "Debiuty"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
     return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;
   }).join("");
+}
+
+// Celność wg debiutu (z analizy silnika): debiuty z co najmniej 2 partiami, od najsłabszego, najwyżej 6.
+function openingRows(rs) {
+  const by = new Map();
+  for (const x of rs) {
+    const k = x.game.group || "?";
+    const e = by.get(k) || { n: 0, acc: 0, bl: 0, mi: 0, w: 0, d: 0, l: 0 };
+    e.n++; e.acc += x.res.accuracy; e.bl += x.res.blunders || 0; e.mi += x.res.mistakes || 0;
+    e[{ W: "w", D: "d", L: "l" }[x.game.result]]++;
+    by.set(k, e);
+  }
+  const r1 = (v) => Math.round(v * 10) / 10;
+  return [...by].filter(([, e]) => e.n >= 2).map(([k, e]) => ({ k, e, acc: r1(e.acc / e.n) }))
+    .sort((a, b) => a.acc - b.acc).slice(0, 6)
+    .map(({ k, e, acc }) => ({ icon: "📖", g: "Debiuty", label: tOpening(k, state.opLang), m: acc, up: 1, val: `${Math.round(acc)}%`, bars: [{ l: "celność", v: Math.round(acc) }],
+      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${r1(e.bl / e.n)} błędów rażących, ${r1(e.mi / e.n)} błędów. Debiuty z co najmniej 2 partiami, od najsłabszej celności.` }));
 }
 
 function renderBatch(out, results, eng, prevResults = []) {
@@ -1652,8 +1670,9 @@ function renderBatch(out, results, eng, prevResults = []) {
     info(out, `Najwięcej tracisz w fazie: ${worst[1].toLowerCase()} (celność ${Math.min(...phAcc)}%). Debiut = ruchy 1–12, końcówka = najwyżej 6 figur na planszy.`);
   }
 
-  const pats = patterns(rs);
-  const prevPats = prevResults.length >= 3 ? patterns(prevResults.slice().sort((a, b) => a.game.endTs - b.game.endTs)) : [];
+  const pats = [...patterns(rs), ...openingRows(rs)];
+  const prevSorted = prevResults.slice().sort((a, b) => a.game.endTs - b.game.endTs);
+  const prevPats = prevResults.length >= 3 ? [...patterns(prevSorted), ...openingRows(prevSorted)] : [];
   if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats, prevPats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis.${prevPats.length ? " ▲▼ = zmiana względem poprzedniego miesiąca (zielone: lepiej)." : ""}</div>`);
 
   out.insertAdjacentHTML("beforeend", "<h3>Najsłabsze partie</h3>");

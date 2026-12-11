@@ -37,7 +37,7 @@ export function patterns(results) {
   });
   if (led.length >= 3) {
     const won = led.filter((x) => x.game.result === "W").length;
-    if (won < led.length) out.push({ icon: "💸", g: "Przebieg", label: "Wygrane z przewagi", val: `${won}/${led.length}`, bars: [{ l: "wygrane", v: pct(won, led.length) }], text: `Partie z oceną silnika ≥ +3,5 (debiut/środek) lub ≥ +2,5 (końcówka): ${led.length} z ${n}; wygrane: ${won}.` });
+    if (won < led.length) out.push({ icon: "💸", g: "Przebieg", label: "Wygrane z przewagi",  m: pct(won, led.length), up: 1,val: `${won}/${led.length}`, bars: [{ l: "wygrane", v: pct(won, led.length) }], text: `Partie z oceną silnika ≥ +3,5 (debiut/środek) lub ≥ +2,5 (końcówka): ${led.length} z ${n}; wygrane: ${won}.` });
   }
 
   // 3. Którą figurą robisz najwięcej błędów (w stosunku do liczby jej ruchów).
@@ -52,7 +52,7 @@ export function patterns(results) {
   if (allErrs >= 6) {
     const worst = Object.keys(errs).map((k) => ({ k, share: pct(errs[k], allErrs), mshare: pct(moves[k], allMoves) }))
       .filter((x) => errs[x.k] >= 3 && x.share - x.mshare >= 8).sort((a, b) => b.share - b.mshare - (a.share - a.mshare))[0];
-    if (worst) out.push({ icon: "♞", g: "Błędy", label: `Błędy ${PIECE[worst.k]}`, val: `${worst.share}%`, bars: [{ l: "błędy", v: worst.share }, { l: "ruchy", v: worst.mshare }], text: `${worst.share}% Twoich błędów to ruchy tą figurą, a stanowi ona ${worst.mshare}% Twoich ruchów.` });
+    if (worst) out.push({ icon: "♞", g: "Błędy", label: `Błędy ${PIECE[worst.k]}`,  m: worst.share, up: -1,val: `${worst.share}%`, bars: [{ l: "błędy", v: worst.share }, { l: "ruchy", v: worst.mshare }], text: `${worst.share}% Twoich błędów to ruchy tą figurą, a stanowi ona ${worst.mshare}% Twoich ruchów.` });
   }
 
   // 4. Biały kontra czarny.
@@ -82,11 +82,11 @@ export function patterns(results) {
     const c = res.plies.filter((p) => p.mine && p.why?.code === "material" && p.why.pts >= 3).length;
     hung += c; if (c) hungGames++;
   }
-  if (hung >= 3) out.push({ icon: "🎁", g: "Błędy", label: "Oddana figura jednym ruchem", val: `${hung}×`, text: `Ruchy oddające co najmniej figurę (≥ 3 pkt): ${hung} w ${hungGames} partiach.` });
+  if (hung >= 3) out.push({ icon: "🎁", g: "Błędy", label: "Oddana figura jednym ruchem",  m: Math.round((hung / n) * 100) / 100, up: -1, unit: "/partię",val: `${hung}×`, text: `Ruchy oddające co najmniej figurę (≥ 3 pkt): ${hung} w ${hungGames} partiach.` });
 
   // 7. Wczesne błędy rażące.
   const early = results.filter((x) => x.res.plies.some((p) => p.mine && p.kind === "blunder" && p.no <= 15)).length;
-  if (early >= 3 && pct(early, n) >= 25) out.push({ icon: "⚡", g: "Błędy", label: "Błąd rażący w 15 ruchach", val: `${pct(early, n)}% partii`, bars: [{ l: "partie", v: pct(early, n) }], text: `Błąd rażący w pierwszych 15 ruchach: ${early} z ${n} partii.` });
+  if (early >= 3 && pct(early, n) >= 25) out.push({ icon: "⚡", g: "Błędy", label: "Błąd rażący w 15 ruchach",  m: pct(early, n), up: -1,val: `${pct(early, n)}% partii`, bars: [{ l: "partie", v: pct(early, n) }], text: `Błąd rażący w pierwszych 15 ruchach: ${early} z ${n} partii.` });
 
   // 8. Przebieg partii z Twojej perspektywy: kto prowadził, comebacki i roztrwonione przewagi.
   const myEvals = (x) => { const sg = x.game.color === "w" ? 1 : -1; return x.res.evals.map((v) => sg * v); };
@@ -100,16 +100,16 @@ export function patterns(results) {
   }
   if (plyAll >= 60) {
     const a = pct(plyAhead, plyAll), b = pct(plyBehind, plyAll);
-    out.push({ icon: "⚖️", g: "Przebieg", label: "Prowadzisz / równo / gorzej", val: `${a}% / ${100 - a - b}% / ${b}%`, stack: [a, 100 - a - b, b], text: `Udział pozycji ocenionych na ≥ +1,0 dla Ciebie: ${a}%; około równych: ${100 - a - b}%; ≤ −1,0: ${b}%.` });
+    out.push({ icon: "⚖️", g: "Przebieg", label: "Prowadzisz / równo / gorzej",  m: a, up: 1,val: `${a}% / ${100 - a - b}% / ${b}%`, stack: [a, 100 - a - b, b], text: `Udział pozycji ocenionych na ≥ +1,0 dla Ciebie: ${a}%; około równych: ${100 - a - b}%; ≤ −1,0: ${b}%.` });
   }
   if (behind2.length >= 3) {
     const saved = behind2.filter((x) => x.game.result !== "L");
     const w = behind2.filter((x) => x.game.result === "W").length;
-    out.push({ icon: "🔄", g: "Przebieg", label: "Comeback z −3,0", val: `${saved.length}/${behind2.length}`, bars: [{ l: "uratowane", v: pct(saved.length, behind2.length) }], text: `Partie z oceną ≤ −3,0 dla Ciebie: ${behind2.length}; uratowane: ${saved.length} (${w} wygranych, ${saved.length - w} remisów).` });
+    out.push({ icon: "🔄", g: "Przebieg", label: "Comeback z −3,0",  m: pct(saved.length, behind2.length), up: 1,val: `${saved.length}/${behind2.length}`, bars: [{ l: "uratowane", v: pct(saved.length, behind2.length) }], text: `Partie z oceną ≤ −3,0 dla Ciebie: ${behind2.length}; uratowane: ${saved.length} (${w} wygranych, ${saved.length - w} remisów).` });
   }
   if (ahead2.length >= 3) {
     const lostIt = ahead2.filter((x) => x.game.result === "L").length, drew = ahead2.filter((x) => x.game.result === "D").length;
-    out.push({ icon: "🏁", g: "Przebieg", label: "Konwersja przewagi +3,0", val: `${pct(ahead2.length - lostIt - drew, ahead2.length)}%`, bars: [{ l: "wygrane", v: pct(ahead2.length - lostIt - drew, ahead2.length) }], text: `Partie z oceną ≥ +3,0 dla Ciebie: ${ahead2.length}; wygrane: ${ahead2.length - lostIt - drew}, remisy: ${drew}, porażki: ${lostIt}.` });
+    out.push({ icon: "🏁", g: "Przebieg", label: "Konwersja przewagi +3,0",  m: pct(ahead2.length - lostIt - drew, ahead2.length), up: 1,val: `${pct(ahead2.length - lostIt - drew, ahead2.length)}%`, bars: [{ l: "wygrane", v: pct(ahead2.length - lostIt - drew, ahead2.length) }], text: `Partie z oceną ≥ +3,0 dla Ciebie: ${ahead2.length}; wygrane: ${ahead2.length - lostIt - drew}, remisy: ${drew}, porażki: ${lostIt}.` });
   }
 
   // 9. Jak grasz, gdy przegrywasz: ACPL i odsetek błędów w gorszej pozycji vs w lepszej.
@@ -129,7 +129,7 @@ export function patterns(results) {
   if (stat.behind.n >= 20 && stat.ahead.n >= 20) {
     const f = (k) => Math.round(stat[k].loss / stat[k].n), e = (k) => pct(stat[k].err, stat[k].n);
     const fb = f("behind"), fa = f("ahead");
-    out.push({ icon: "📉", g: "Reakcje", label: "Błędy: gorsza / lepsza pozycja", val: `${e("behind")}% / ${e("ahead")}%`, bars: [{ l: "gorzej", v: e("behind") }, { l: "lepiej", v: e("ahead") }], text: `Średnia strata na ruch: ${fb} cp w gorszej vs ${fa} cp w lepszej pozycji (od ±1,0); błędy: ${e("behind")}% vs ${e("ahead")}% ruchów. ${fb > fa * 1.3 ? "Gorsza pozycja wyraźnie obniża Twoją grę." : fb < fa * 0.8 ? "Z przewagą grasz mniej precyzyjnie niż pod presją." : "Brak wyraźnej różnicy."} W przegranej pozycji cp bywa zaniżone (silnik ocenia ją płasko).` });
+    out.push({ icon: "📉", g: "Reakcje", label: "Błędy: gorsza / lepsza pozycja",  m: e("behind"), up: -1,val: `${e("behind")}% / ${e("ahead")}%`, bars: [{ l: "gorzej", v: e("behind") }, { l: "lepiej", v: e("ahead") }], text: `Średnia strata na ruch: ${fb} cp w gorszej vs ${fa} cp w lepszej pozycji (od ±1,0); błędy: ${e("behind")}% vs ${e("ahead")}% ruchów. ${fb > fa * 1.3 ? "Gorsza pozycja wyraźnie obniża Twoją grę." : fb < fa * 0.8 ? "Z przewagą grasz mniej precyzyjnie niż pod presją." : "Brak wyraźnej różnicy."} W przegranej pozycji cp bywa zaniżone (silnik ocenia ją płasko).` });
   }
 
   // 10. Tilt: czy po własnym błędzie robisz kolejny, oraz czy wykorzystujesz błędy rywala.
@@ -144,12 +144,12 @@ export function patterns(results) {
   }
   if (afterErr >= 8 && base) {
     const r1 = pct(afterErrBad, afterErr), r0 = pct(baseBad, base);
-    if (r1 >= r0 + 8) out.push({ icon: "🌀", g: "Reakcje", label: "Kolejny błąd po błędzie", val: `${r1}% vs ${r0}%`, bars: [{ l: "po błędzie", v: r1 }, { l: "zwykle", v: r0 }], text: `Szansa na kolejny błąd po własnym błędzie: ${r1}% (norma ${r0}%, ${afterErr} przypadków).` });
-    else if (r1 <= r0 - 5) out.push({ icon: "🧊", g: "Reakcje", label: "Kolejny błąd po błędzie", val: `${r1}% vs ${r0}%`, bars: [{ l: "po błędzie", v: r1 }, { l: "zwykle", v: r0 }], text: `Szansa na kolejny błąd po własnym błędzie: ${r1}% (norma ${r0}%, ${afterErr} przypadków).` });
+    if (r1 >= r0 + 8) out.push({ icon: "🌀", g: "Reakcje", label: "Kolejny błąd po błędzie", m: r1, up: -1, val: `${r1}% vs ${r0}%`, bars: [{ l: "po błędzie", v: r1 }, { l: "zwykle", v: r0 }], text: `Szansa na kolejny błąd po własnym błędzie: ${r1}% (norma ${r0}%, ${afterErr} przypadków).` });
+    else if (r1 <= r0 - 5) out.push({ icon: "🧊", g: "Reakcje", label: "Kolejny błąd po błędzie", m: r1, up: -1, val: `${r1}% vs ${r0}%`, bars: [{ l: "po błędzie", v: r1 }, { l: "zwykle", v: r0 }], text: `Szansa na kolejny błąd po własnym błędzie: ${r1}% (norma ${r0}%, ${afterErr} przypadków).` });
   }
   if (oppErr >= 8) {
     const r = pct(oppErrPunished, oppErr);
-    out.push({ icon: "🎣", g: "Reakcje", label: "Kara za błąd rywala", val: `${r}%`, bars: [{ l: "dobrze", v: r }], text: `Po błędzie rywala odpowiadasz bez własnego błędu w ${oppErrPunished} z ${oppErr} przypadków.` });
+    out.push({ icon: "🎣", g: "Reakcje", label: "Kara za błąd rywala",  m: r, up: 1,val: `${r}%`, bars: [{ l: "dobrze", v: r }], text: `Po błędzie rywala odpowiadasz bez własnego błędu w ${oppErrPunished} z ${oppErr} przypadków.` });
   }
 
   // 11. Motywy taktyczne w Twoich błędach: czego rywal nie musiał się starać, a co przeoczyłeś.

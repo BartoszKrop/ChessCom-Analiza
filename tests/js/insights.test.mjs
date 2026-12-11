@@ -13,7 +13,7 @@ test("patterns: faza pierwszego błędu, figura, zmarnowane przewagi, maty", () 
   const rs = [lostEarly(), lostEarly(), lostEarly(), game("L", [ply("Rf1", "mistake", "end")], [0, 400]), game("W", [ply("e4", "best")], [0, 500]), game("D", [ply("Nf3", "good")], [0, 450]),
     game("L", [ply("Qxe5", "miss", "open", { code: "missedMate", n: 2 }), ply("Qh4", "blunder", "open", { code: "allowedMate", n: 1 })], [0, 600])];
   const texts = patterns(rs).map((x) => x.text).join("\n");
-  assert.match(texts, /pierwszy poważny błąd robisz w debiucie/);
+  assert.match(texts, /pierwszy błąd robisz w debiucie/);
   assert.match(texts, /hetmanem/);
   assert.match(texts, /miałeś wyraźną przewagę/);
   assert.match(texts, /Przeoczone maty: 1, dopuszczone maty rywala: 1/);

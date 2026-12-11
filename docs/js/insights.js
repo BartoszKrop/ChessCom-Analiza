@@ -32,7 +32,7 @@ export function patterns(results) {
   if (withErr >= 3) {
     const [ph, c] = Object.entries(decPhase).sort((a, b) => b[1] - a[1])[0];
     out.push({ icon: "🎯", g: "Błędy", label: "Decydujący błąd w przegranych", val: `${pct(c, withErr)}% ${PHASE_SHORT[ph]}`, bars: [{ l: PHASE_SHORT[ph], v: pct(c, withErr) }],
-      text: `Faza błędu, po którym partia była już przegrana (ocena nie wróciła powyżej −1,0): ${Object.keys(decPhase).map((k) => `${PHASE_SHORT[k]} ${decPhase[k]}`).join(", ")} (z ${withErr} przegranych z błędem). Najczęściej w ${PHASE_NAME[ph]}.` });
+      text: `Decydujący błąd to Twój ruch, po którym partia była już przegrana na stałe: przed nim ocena była co najmniej −2,0, a potem już nigdy nie wróciła powyżej −1,0. Nie musi to być pierwszy błąd, bo wcześniejsze mogły nie przesądzić o wyniku (gdy takiego ruchu nie ma, liczy się pierwszy błąd). Rozkład: ${Object.keys(decPhase).map((k) => `${PHASE_SHORT[k]} ${decPhase[k]}`).join(", ")} (z ${withErr} przegranych z błędem). Najczęściej w ${PHASE_NAME[ph]}.` });
   }
 
   // 3. Którą figurą robisz najwięcej błędów (w stosunku do liczby jej ruchów).

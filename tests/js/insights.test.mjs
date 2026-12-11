@@ -12,13 +12,13 @@ test("patterns: faza pierwszego błędu, figura, zmarnowane przewagi, maty", () 
   const lostEarly = () => game("L", [ply("Qh5", "blunder", "open", { code: "material", pts: 9 }, 3), ply("e4", "best")], [0, -300]);
   const rs = [lostEarly(), lostEarly(), lostEarly(), game("L", [ply("Rf1", "mistake", "end")], [0, 400]), game("W", [ply("e4", "best")], [0, 500]), game("D", [ply("Nf3", "good")], [0, 450]),
     game("L", [ply("Qxe5", "miss", "open", { code: "missedMate", n: 2 }), ply("Qh4", "blunder", "open", { code: "allowedMate", n: 1 })], [0, 600])];
-  const texts = patterns(rs).map((x) => x.text).join("\n");
-  assert.match(texts, /pierwszy błąd robisz w debiucie/);
+  const texts = patterns(rs).map((x) => `${x.label} ${x.text}`).join("\n");
+  assert.match(texts, /pierwszego błędu w przegranych partiach: debiucie/);
   assert.match(texts, /hetmanem/);
-  assert.match(texts, /miałeś wyraźną przewagę/);
-  assert.match(texts, /Przeoczone maty: 1, dopuszczone maty rywala: 1/);
-  assert.match(texts, /oddałeś figurę lub więcej/);
-  assert.match(texts, /błąd rażący już w pierwszych 15 ruchach/);
+  assert.match(texts, /Partie z oceną silnika ≥ \+3,5/);
+  assert.match(texts, /Przeoczone własne maty: 1, dopuszczone maty rywala: 1/);
+  assert.match(texts, /oddające co najmniej figurę/);
+  assert.match(texts, /Błąd rażący w pierwszych 15 ruchach/);
 });
 
 test("gameAccuracy: partie z błędem dostają mniej niż średnia ruchów, czyste ~100", () => {
@@ -51,9 +51,9 @@ test("patterns: comeback, konwersja, prowadzenie, tilt", () => {
   const up = Array.from({ length: 25 }, (_, i) => (i < 10 ? 0 : 300));
   const rs = [mk("W", down), mk("L", down), mk("D", down), mk("W", up), mk("L", up), mk("W", up)];
   const t = patterns(rs).map((x) => x.text).join("\n");
-  assert.match(t, /Comeback: w 3 partiach.*uratowałeś 2/);
-  assert.match(t, /Konwersja przewagi: z 3 partii/);
-  assert.match(t, /Przez \d+% pozycji prowadzisz/);
+  assert.match(t, /oceną ≤ −3,0 dla Ciebie: 3; uratowane: 2/);
+  assert.match(t, /oceną ≥ \+3,0 dla Ciebie: 3/);
+  assert.match(t, /Udział pozycji ocenionych na ≥ \+1,0/);
 });
 
 test("patterns: motywy taktyczne i zegar", () => {
@@ -64,7 +64,7 @@ test("patterns: motywy taktyczne i zegar", () => {
   for (let i = 0; i < 40; i++) plies.push(mk(90, i < 2 ? "mistake" : "best", 6));
   const rs = [game("L", plies), game("L", []), game("W", [])];
   const texts = patterns(rs).map((x) => x.text).join("\n");
-  assert.match(texts, /Taktyka w Twoich błędach: rywal zyskiwał po Twoim ruchu głównie: widły \(4\)/);
+  assert.match(texts, /rywal zyskiwał po Twoim ruchu głównie: widły \(4\)/);
 });
 
 test("patterns: każdy wzorzec ma grupę, etykietę i wartość do tabeli", () => {

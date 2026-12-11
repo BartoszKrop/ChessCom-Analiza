@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=113";
-import { renderBoard } from "./board.js?v=113";
-import { patterns } from "./insights.js?v=113";
-import { startTrainer } from "./trainer.js?v=113";
-import { initInstallPrompt } from "./install.js?v=113";
-import { disablePageZoom } from "./nozoom.js?v=113";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=113";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=113";
-import { tOpening, tReason } from "./i18n.js?v=113";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=114";
+import { renderBoard } from "./board.js?v=114";
+import { patterns } from "./insights.js?v=114";
+import { startTrainer } from "./trainer.js?v=114";
+import { initInstallPrompt } from "./install.js?v=114";
+import { disablePageZoom } from "./nozoom.js?v=114";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=114";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=114";
+import { tOpening, tReason } from "./i18n.js?v=114";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=113";
+} from "./stats.js?v=114";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -826,7 +826,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=113");
+    engineMod = await import("./engine.js?v=114");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1559,6 +1559,28 @@ function batchRunner(btn, prog, out, idleLabel) {
   };
 }
 
+// Jednolity zestaw ikon liniowych (24 px, currentColor) zamiast emoji o różnych rozmiarach.
+const C = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}"${fill ? ' fill="currentColor"' : ""}/>`;
+const P = (d) => `<path d="${d}"/>`;
+const INS_ICONS = {
+  "🎯": C(12, 12, 9) + C(12, 12, 5) + C(12, 12, 1, 1),
+  "♞": P("M7 21h11M9 21c0-5 1-7 3-9-3 0-5-2-5-4l4-5 1 2 4 2v5c0 4 2 5 2 9"),
+  "⚪": C(12, 12, 8), "⚫": C(12, 12, 8, 1),
+  "♚": P("M12 3v5M9.5 5.5h5M5 21h14l-1.5-9c-.3-2.5-2.5-4-5.5-4s-5.2 1.5-5.5 4z"),
+  "🎁": '<rect x="3" y="8" width="18" height="4"/><rect x="5" y="12" width="14" height="9"/>' + P("M12 8v13M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"),
+  "⚡": P("M13 2 4 14h7l-1 8 9-12h-7z"),
+  "⚖️": P("M12 3v18M5 21h14M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"),
+  "🔄": P("M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5"),
+  "🏁": P("M5 21V4M5 4h13l-2 4 2 4H5"),
+  "📉": P("M22 17l-8.5-8.5-5 5L2 7M16 17h6v-6"),
+  "🌀": P("M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"),
+  "🧊": P("M12 2v20M4 7l16 10M20 7 4 17"),
+  "🎣": C(12, 12, 8) + P("M12 2v4M12 18v4M2 12h4M18 12h4"),
+  "🧩": P("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 14l4 4M19 14l-4 4"),
+  "💸": P("M3 17l6-6 4 4 8-8M15 7h6v6"),
+};
+const insIcon = (e) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${INS_ICONS[e] || C(12, 12, 4, 1)}</svg>`;
+
 // Wzorce jako zwarta lista wierszy w grupach: ikona, nazwa, liczba i mini-paski; opis po rozwinięciu.
 function insightRows(pats) {
   const bar = (b) => `<span class="ib"><i>${esc(b.l)}</i><span><u style="width:${Math.max(2, Math.min(100, b.v))}%"></u></span><b>${b.v}%</b></span>`;
@@ -1566,7 +1588,7 @@ function insightRows(pats) {
   return ["Błędy", "Przebieg", "Reakcje"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
-    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${x.icon}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;
+    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;
   }).join("");
 }
 

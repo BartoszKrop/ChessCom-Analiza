@@ -60,7 +60,7 @@ export function patterns(results) {
   const w = results.filter((x) => x.game.color === "w").length, b = n - w;
   if (w >= 3 && b >= 3) {
     const d = Math.round((acc("w") - acc("b")) * 10) / 10;
-    if (Math.abs(d) >= 4) out.push({ icon: d > 0 ? "⚪" : "⚫", g: "Błędy", label: "Celność: białe / czarne", val: `${Math.round(acc("w"))}% / ${Math.round(acc("b"))}%`, bars: [{ l: "⚪", v: Math.round(acc("w")) }, { l: "⚫", v: Math.round(acc("b")) }], text: `${d > 0 ? "Czarnymi" : "Białymi"} grasz o ${Math.abs(d)} pp mniej celnie (${Math.round(acc(d > 0 ? "b" : "w"))}% wobec ${Math.round(acc(d > 0 ? "w" : "b"))}%).` });
+    if (Math.abs(d) >= 4) out.push({ icon: d > 0 ? "⚪" : "⚫", g: "Błędy", label: "Celność: białe / czarne", val: `${Math.round(acc("w"))}% / ${Math.round(acc("b"))}%`, bars: [{ l: "białe", v: Math.round(acc("w")) }, { l: "czarne", v: Math.round(acc("b")) }], text: `${d > 0 ? "Czarnymi" : "Białymi"} grasz o ${Math.abs(d)} pp mniej celnie (${Math.round(acc(d > 0 ? "b" : "w"))}% wobec ${Math.round(acc(d > 0 ? "w" : "b"))}%).` });
   }
 
   // 5. Maty: przeoczone i dopuszczone.

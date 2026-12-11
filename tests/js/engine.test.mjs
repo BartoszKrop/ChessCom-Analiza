@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v19|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v20|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -262,4 +262,16 @@ test("judgeAlt: te same reguły co w partii (książkowy, odbicie)", async () =>
   const m2 = d.move("Rxe4");
   const b2 = { fen: f2, white: 0, best: "e1e4", pv: ["Rxe4"], second: -300 }, a2 = { fen: d.fen(), white: 0, pv: [] };
   assert.equal(judgeAlt({ before: b2, after: a2, move: m2, moverWhite: true, prevFen: pf, prevSan: "dxe4" }).kind, "best");
+});
+
+test("tacticOf: szach z odsłony, podwójny szach, atak z odsłony", async () => {
+  const { tacticOf } = await import("../../docs/js/engine.js");
+  // Goniec b2 szachuje króla h8 po odejściu skoczka z d4 (skoczek nie szachuje) → z odsłony.
+  assert.equal(tacticOf("7k/8/8/8/3N4/8/1B6/6K1 w - - 0 1", "Nb5"), "discovered");
+  // Skoczek z e5 odchodzi z szachem (g6), goniec też szachuje → podwójny.
+  assert.equal(tacticOf("7k/8/8/4N3/8/8/1B6/6K1 w - - 0 1", "Ng6+"), "double");
+  // Wieża e1 atakuje hetmana e8 po odejściu gońca z e4 (bez szachu).
+  assert.equal(tacticOf("4q1k1/8/8/8/4B3/8/8/4R1K1 w - - 0 1", "Bb1"), "discovered");
+  // Roszada z szachem wieżą to nie odsłona.
+  assert.notEqual(tacticOf("5k2/8/8/8/8/8/8/4K2R w K - 0 1", "O-O"), "discovered");
 });

@@ -170,7 +170,7 @@ export function patterns(results) {
   }
 
   // 11. Motywy taktyczne w Twoich błędach: czego rywal nie musiał się starać, a co przeoczyłeś.
-  const MOTIF_NAME = { mate: "maty", fork: "widły", pin: "związania", capture: "niebronione bierki" };
+  const MOTIF_NAME = { mate: "maty", double: "podwójne szachy", discovered: "ataki z odsłony", fork: "widły", pin: "związania", capture: "niebronione bierki" };
   const allowedM = {}, missedM = {};
   let withMotif = 0;
   for (const { res } of results) for (const p of res.plies) {

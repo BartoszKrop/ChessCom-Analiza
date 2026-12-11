@@ -2,6 +2,8 @@
 
 
 const BIG = new Set(["blunder", "mistake", "miss"]);
+// Odpowiedź, która faktycznie wykorzystuje błąd rywala (a nie tylko „dobry” ruch, który może oddać część przewagi).
+const PUNISH = new Set(["brilliant", "great", "best", "excellent"]);
 const PHASE_NAME = { open: "debiucie (ruchy 1–12)", middle: "grze środkowej", end: "końcówce" };
 const PHASE_SHORT = { open: "debiut", middle: "środek", end: "końcówka" };
 const PIECE = { K: "królem", Q: "hetmanem", R: "wieżą", B: "gońcem", N: "skoczkiem", P: "pionkiem" };
@@ -15,29 +17,22 @@ export function patterns(results) {
   const n = results.length;
   if (n < 3) return out;
 
-  // 1. Gdzie pojawia się pierwszy błąd w przegranych partiach.
+  // 1. Decydujący błąd w przegranych: Twój błąd, po którym ocena już nie wróciła powyżej −1,0 (wcześniej było co najmniej −2,0).
+  // Gdy takiego nie ma (np. powolne pogarszanie), bierzemy pierwszy błąd w partii.
   const lost = results.filter((x) => x.game.result === "L");
-  const firstPhase = { open: 0, middle: 0, end: 0 };
+  const decPhase = { open: 0, middle: 0, end: 0 };
   let withErr = 0;
-  for (const { res } of lost) {
-    const e = res.plies.find((p) => p.mine && BIG.has(p.kind));
-    if (e) { firstPhase[e.phase]++; withErr++; }
+  for (const { game, res } of lost) {
+    const sg = game.color === "w" ? 1 : -1, ev = res.evals.map((v) => sg * v);
+    const errs = res.plies.map((p, i) => [p, i]).filter(([p]) => p.mine && BIG.has(p.kind));
+    if (!errs.length) continue;
+    const dec = errs.find(([, i]) => ev[i] > -200 && ev.slice(i + 1).every((v) => v < -100)) || errs[0];
+    if (decPhase[dec[0].phase] != null) { decPhase[dec[0].phase]++; withErr++; }
   }
   if (withErr >= 3) {
-    const [ph, c] = Object.entries(firstPhase).sort((a, b) => b[1] - a[1])[0];
-    if (pct(c, withErr) >= 40) out.push({ icon: "🎯", g: "Błędy", label: "Pierwszy błąd w przegranych", val: `${pct(c, withErr)}% ${PHASE_SHORT[ph]}`, bars: [{ l: PHASE_SHORT[ph], v: pct(c, withErr) }], text: `Faza pierwszego błędu w przegranych partiach: ${PHASE_NAME[ph]} (${c} z ${withErr}).` });
-  }
-
-  // 2. Zmarnowane wygrane pozycje.
-  // Duża przewaga zależy od fazy: w debiucie i środku gry trzeba ok. +3,5, w końcówce wystarczy ok. +2,5.
-  const BIGLEAD = { open: 350, middle: 350, end: 250 };
-  const led = results.filter(({ game, res }) => {
-    const sign = game.color === "w" ? 1 : -1;
-    return res.evals.some((v, i) => sign * v >= BIGLEAD[res.plies[Math.min(i, res.plies.length - 1)]?.phase || "middle"]);
-  });
-  if (led.length >= 3) {
-    const won = led.filter((x) => x.game.result === "W").length;
-    if (won < led.length) out.push({ icon: "💸", g: "Przebieg", label: "Wygrane z przewagi",  m: pct(won, led.length), up: 1,val: `${won}/${led.length}`, bars: [{ l: "wygrane", v: pct(won, led.length) }], text: `Partie z oceną silnika ≥ +3,5 (debiut/środek) lub ≥ +2,5 (końcówka): ${led.length} z ${n}; wygrane: ${won}.` });
+    const [ph, c] = Object.entries(decPhase).sort((a, b) => b[1] - a[1])[0];
+    out.push({ icon: "🎯", g: "Błędy", label: "Decydujący błąd w przegranych", val: `${pct(c, withErr)}% ${PHASE_SHORT[ph]}`, bars: [{ l: PHASE_SHORT[ph], v: pct(c, withErr) }],
+      text: `Decydujący błąd to Twój ruch, po którym partia była już przegrana na stałe: przed nim ocena była co najmniej −2,0, a potem już nigdy nie wróciła powyżej −1,0. Nie musi to być pierwszy błąd, bo wcześniejsze mogły nie przesądzić o wyniku (gdy takiego ruchu nie ma, liczy się pierwszy błąd). Rozkład: ${Object.keys(decPhase).map((k) => `${PHASE_SHORT[k]} ${decPhase[k]}`).join(", ")} (z ${withErr} przegranych z błędem). Najczęściej w ${PHASE_NAME[ph]}.` });
   }
 
   // 3. Którą figurą robisz najwięcej błędów (w stosunku do liczby jej ruchów).
@@ -99,7 +94,7 @@ export function patterns(results) {
     const c = res.plies.filter((p) => p.mine && p.why?.code === "material" && p.why.pts >= 3).length;
     hung += c; if (c) hungGames++;
   }
-  if (hung >= 3) out.push({ icon: "🎁", g: "Błędy", label: "Oddana figura jednym ruchem",  m: Math.round((hung / n) * 100) / 100, up: -1, unit: "/partię",val: `${hung}×`, text: `Ruchy oddające co najmniej figurę (≥ 3 pkt): ${hung} w ${hungGames} partiach.` });
+  if (hung >= 3) { const per = Math.round((hung / n) * 100) / 100; out.push({ icon: "🎁", g: "Błędy", label: "Oddana figura jednym ruchem", m: per, up: -1, unit: "/partię", val: `${String(Math.round(per * 10) / 10).replace(".", ",")} / partię`, text: `Ruchy oddające co najmniej figurę (≥ 3 pkt): ${hung} w ${hungGames} z ${n} partii.` }); }
 
   // 7. Wczesne błędy rażące.
   const early = results.filter((x) => x.res.plies.some((p) => p.mine && p.kind === "blunder" && p.no <= 15)).length;
@@ -126,7 +121,7 @@ export function patterns(results) {
   }
   if (ahead2.length >= 3) {
     const lostIt = ahead2.filter((x) => x.game.result === "L").length, drew = ahead2.filter((x) => x.game.result === "D").length;
-    out.push({ icon: "🏁", g: "Przebieg", label: "Konwersja przewagi +3,0",  m: pct(ahead2.length - lostIt - drew, ahead2.length), up: 1,val: `${pct(ahead2.length - lostIt - drew, ahead2.length)}%`, bars: [{ l: "wygrane", v: pct(ahead2.length - lostIt - drew, ahead2.length) }], text: `Partie z oceną ≥ +3,0 dla Ciebie: ${ahead2.length}; wygrane: ${ahead2.length - lostIt - drew}, remisy: ${drew}, porażki: ${lostIt}.` });
+    out.push({ icon: "🏁", g: "Przebieg", label: "Wygrane z przewagi +3,0",  m: pct(ahead2.length - lostIt - drew, ahead2.length), up: 1,val: `${pct(ahead2.length - lostIt - drew, ahead2.length)}%`, bars: [{ l: "wygrane", v: pct(ahead2.length - lostIt - drew, ahead2.length) }], text: `Partie z oceną ≥ +3,0 dla Ciebie: ${ahead2.length}; wygrane: ${ahead2.length - lostIt - drew}, remisy: ${drew}, porażki: ${lostIt}.` });
   }
 
   // 9. Jak grasz, gdy przegrywasz: ACPL i odsetek błędów w gorszej pozycji vs w lepszej.
@@ -154,7 +149,7 @@ export function patterns(results) {
   for (const { res } of results) {
     const pl = res.plies;
     for (let i = 0; i < pl.length; i++) {
-      if (!pl[i].mine) { if (BIG.has(pl[i].kind) && pl[i + 1]?.mine) { oppErr++; if (!BIG.has(pl[i + 1].kind) && pl[i + 1].kind !== "inaccuracy") oppErrPunished++; } continue; }
+      if (!pl[i].mine) { if (BIG.has(pl[i].kind) && pl[i + 1]?.mine) { oppErr++; if (PUNISH.has(pl[i + 1].kind)) oppErrPunished++; } continue; }
       base++; if (BIG.has(pl[i].kind)) baseBad++;
       if (i >= 2 && pl[i - 2].mine && BIG.has(pl[i - 2].kind)) { afterErr++; if (BIG.has(pl[i].kind)) afterErrBad++; }
     }
@@ -166,7 +161,7 @@ export function patterns(results) {
   }
   if (oppErr >= 8) {
     const r = pct(oppErrPunished, oppErr);
-    out.push({ icon: "🎣", g: "Reakcje", label: "Kara za błąd rywala",  m: r, up: 1,val: `${r}%`, bars: [{ l: "dobrze", v: r }], text: `Po błędzie rywala odpowiadasz bez własnego błędu w ${oppErrPunished} z ${oppErr} przypadków.` });
+    out.push({ icon: "🎣", g: "Reakcje", label: "Kara za błąd rywala",  m: r, up: 1,val: `${r}%`, bars: [{ l: "wykorzystane", v: r }], text: `Po błędzie rywala odpowiadasz najlepszym lub znakomitym ruchem w ${oppErrPunished} z ${oppErr} przypadków.` });
   }
 
   // 11. Motywy taktyczne w Twoich błędach: czego rywal nie musiał się starać, a co przeoczyłeś.

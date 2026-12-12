@@ -582,3 +582,5 @@ body.noscroll #to-top { display: none; }
 .ins-row .ib u{background:var(--accent);display:block}.ins-row .istack u{display:block;height:100%}
 .ins-row>div{padding:0 0 .5rem 2.1rem}
 .ins-row .trend{margin-left:.35rem;font-size:.7rem;font-weight:500;color:var(--muted,#888)}.ins-row .trend.good{color:var(--win)}.ins-row .trend.bad{color:var(--loss)}
+.bf-bar { margin: 8px 0; }
+.bf-bar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }

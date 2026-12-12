@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=120";
-import { renderBoard } from "./board.js?v=120";
-import { patterns } from "./insights.js?v=120";
-import { startTrainer } from "./trainer.js?v=120";
-import { initInstallPrompt } from "./install.js?v=120";
-import { disablePageZoom } from "./nozoom.js?v=120";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=120";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=120";
-import { tOpening, tReason } from "./i18n.js?v=120";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=121";
+import { renderBoard } from "./board.js?v=121";
+import { patterns } from "./insights.js?v=121";
+import { startTrainer } from "./trainer.js?v=121";
+import { initInstallPrompt } from "./install.js?v=121";
+import { disablePageZoom } from "./nozoom.js?v=121";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=121";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=121";
+import { tOpening, tReason } from "./i18n.js?v=121";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=120";
+} from "./stats.js?v=121";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -832,7 +832,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=120");
+    engineMod = await import("./engine.js?v=121");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1647,14 +1647,51 @@ function openingRows(rs) {
 const MIN_OWN = 5, MIN_PREV = 5;
 const enoughMoves = (x) => x.res.plies.filter((p) => p.mine).length >= MIN_OWN;
 
+// Filtry analiz zbiorczych (zwarte chipy): partie z ruchem !! / ??, wynik, kolor, tempo. Puste grupy = bez ograniczeń.
+const bFilter = { brilliant: false, blunder: false, res: new Set(), color: new Set(), mode: new Set() };
+const bMine = (x, kind) => x.res.plies.some((p) => p.mine && p.kind === kind);
+function bPass(x) {
+  const f = bFilter, g = x.game;
+  return (!f.brilliant || bMine(x, "brilliant")) && (!f.blunder || bMine(x, "blunder")) &&
+    (!f.res.size || f.res.has(g.result)) && (!f.color.size || f.color.has(g.color)) && (!f.mode.size || f.mode.has(g.mode));
+}
 function renderBatch(out, results, eng, prevResults = []) {
+  out.innerHTML = "";
+  const modes = [...new Set(results.map((x) => x.game.mode).filter(Boolean))];
+  const chips = [["b:brilliant", "!!", "Tylko partie z Twoim genialnym ruchem (!!)"], ["b:blunder", "??", "Tylko partie z Twoim błędem rażącym (??)"],
+    ["r:W", "W", "Wygrane"], ["r:D", "R", "Remisy"], ["r:L", "P", "Porażki"], ["c:w", "⚪", "Grane białymi"], ["c:b", "⚫", "Grane czarnymi"],
+    ...(modes.length > 1 ? modes.map((m) => [`m:${m}`, m, `Tempo: ${m}`]) : [])];
+  const isOn = (k) => { const [t, v] = k.split(":"); return t === "b" ? bFilter[v] : bFilter[{ r: "res", c: "color", m: "mode" }[t]].has(v); };
+  const bar = document.createElement("div"), body = document.createElement("div");
+  bar.className = "recent bf-bar";
+  const draw = () => {
+    bar.innerHTML = `<span class="recent-title">Filtr:</span>` + chips.map(([k, l, t]) => `<button type="button" data-k="${esc(k)}" title="${esc(t)}" class="${isOn(k) ? "on" : ""}" aria-pressed="${isOn(k)}">${esc(l)}</button>`).join("");
+  };
+  const paint = () => {
+    const keep = results.filter(bPass), n = results.length;
+    const prevF = prevResults.filter(bPass);
+    renderBatchBody(body, keep, eng, prevF);
+    if (keep.length < n) body.insertAdjacentHTML("afterbegin", `<div class="info small">Filtr: ${keep.length} z ${n} partii.</div>`);
+  };
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]");
+    if (!b) return;
+    const [t, v] = b.dataset.k.split(":");
+    if (t === "b") bFilter[v] = !bFilter[v];
+    else { const set = bFilter[{ r: "res", c: "color", m: "mode" }[t]]; set.has(v) ? set.delete(v) : set.add(v); }
+    draw(); paint();
+  });
+  out.append(bar, body);
+  draw(); paint();
+}
+function renderBatchBody(out, results, eng, prevResults = []) {
   out.innerHTML = "";
   // Przeanalizowane partie od razu pokazują celność na przyciskach i otwierają się z zapamiętanym wynikiem.
   results.forEach(({ game, res }) => game.link && document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(game.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(res.accuracy)}%`)));
   // Partie, w których zrobiłeś mniej niż MIN_OWN ruchów (porzucone, szybkie poddania), nie mają sensownej celności: pomijamy je.
   const rs = results.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
   const skipped = results.length - rs.length, n = rs.length;
-  if (!n) { info(out, `Brak partii z co najmniej ${MIN_OWN} Twoimi ruchami.`); return; }
+  if (!n) { info(out, results.length ? `Brak partii z co najmniej ${MIN_OWN} Twoimi ruchami.` : "Żadna partia nie spełnia filtrów."); return; }
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`)}
@@ -1718,6 +1755,7 @@ function tabAnalysis(el, games) {
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
+    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="any">Przeanalizowane</option><option value="brilliant">Z ruchem !!</option><option value="great">Z ruchem !</option><option value="blunder">Z błędem rażącym ??</option></select></label>
   </div>
   <div id="a-count" class="info small"></div>
   <div id="a-list" class="game-list"></div>
@@ -1756,15 +1794,25 @@ function tabAnalysis(el, games) {
     shown = Math.min(shown + PAGE, list.length);
     $("#a-more").classList.toggle("hidden", shown >= list.length);
   };
-  const refill = () => {
-    const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value;
-    list = games.filter((g) => (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
+  let refillTok = 0;
+  const refill = async () => {
+    const tok = ++refillTok;
+    const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value, an = $("#a-an").value;
+    let next = games.filter((g) => (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
       && (!day || g.day === day) && (!preset.color || !grp || g.color === preset.color)).slice().reverse();
-    $("#a-count").textContent = list.length ? `${list.length} partii, od najnowszej.` : "Brak partii dla podanych kryteriów.";
+    if (an) {
+      // Tylko partie z zapisaną analizą; „!!”, „!” i „??” liczą się tylko dla Twoich ruchów.
+      const saved = await Promise.all(next.map((g) => (g.link ? cacheGet(sfKey(g)).catch(() => null) : null)));
+      if (tok !== refillTok) return;
+      next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
+    }
+    list = next;
+    const noun = an ? " przeanalizowanych partii" : " partii";
+    $("#a-count").textContent = list.length ? `${list.length}${noun}, od najnowszej.` : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
     $("#a-list").innerHTML = ""; shown = 0;
     draw();
   };
-  ["#a-opp", "#a-group", "#a-res", "#a-day"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
+  ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
   $("#a-more").addEventListener("click", draw);
   $("#a-list").addEventListener("click", async (e) => {
     const sf = e.target.closest(".gc-sf");

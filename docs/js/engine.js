@@ -3,9 +3,9 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=121";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=121";
-import { bookKey, hash } from "./bookkey.js?v=121";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=122";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=122";
+import { bookKey, hash } from "./bookkey.js?v=122";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -145,11 +145,11 @@ export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore =
   if (err === "blunder") return "blunder";
   if (err === "mistake") return prevOppError ? "miss" : "mistake";
   if (err === "inaccuracy") return "inaccuracy";
-  // Genialny: dobrowolne poświęcenie, które daje wyraźną przewagę (po ruchu co najmniej 65% szans) i coś zyskuje:
+  // Genialny: dobrowolne poświęcenie, które daje wyraźną przewagę (po ruchu co najmniej 55% szans) i coś zyskuje:
   // poprawia pozycję albo jest wyraźnie lepsze od innych ruchów. Nie: ucieczka królem, odpowiedź na szach
   // (strata jest wtedy wymuszona wcześniejszym ruchem, a nie poświęceniem), jedyny możliwy ruch ani pozycja już wygrana.
   const gains = winAfter - winBefore >= 5 || (gap !== null && gap >= 10);
-  if (sacrifice && !kingMove && !inCheck && legal > 1 && (isBest || drop < 1) && winBefore >= 35 && winBefore < 80 && winAfter >= 65 && gains) return "brilliant";
+  if (sacrifice && !kingMove && !inCheck && legal > 1 && (isBest || drop < 1) && winBefore >= 30 && winBefore < 85 && winAfter >= 55 && gains) return "brilliant";
   if (legal <= 1) return isBest ? "best" : drop < 2 ? "excellent" : "good"; // jedyny ruch: bez pochwał
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   // Zbicie niebronionej lub cenniejszej bierki (tactic "capture") jest oczywiste, więc bez „!”.
@@ -404,7 +404,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v21|";
+const CACHE_PREFIX = "sf|v22|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

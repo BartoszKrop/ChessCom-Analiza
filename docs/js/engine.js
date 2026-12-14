@@ -149,7 +149,7 @@ export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore =
   // poprawia pozycję albo jest wyraźnie lepsze od innych ruchów. Nie: ucieczka królem, odpowiedź na szach
   // (strata jest wtedy wymuszona wcześniejszym ruchem, a nie poświęceniem), jedyny możliwy ruch ani pozycja już wygrana.
   const gains = winAfter - winBefore >= 5 || (gap !== null && gap >= 10);
-  if (sacrifice && !kingMove && !inCheck && legal > 1 && (isBest || drop < 1) && winBefore >= 30 && winBefore < 85 && winAfter >= 55 && gains) return "brilliant";
+  if (sacrifice && !kingMove && !inCheck && legal > 1 && (isBest || drop < 1) && winBefore >= 30 && winBefore < 75 && winAfter >= 55 && gains) return "brilliant";
   if (legal <= 1) return isBest ? "best" : drop < 2 ? "excellent" : "good"; // jedyny ruch: bez pochwał
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   // Zbicie niebronionej lub cenniejszej bierki (tactic "capture") jest oczywiste, więc bez „!”.
@@ -191,7 +191,7 @@ export function wasHanging(fenBefore, sq, moverWhite) {
 
 export function isSacrifice(fenBefore, fenAfter, line, moverWhite) {
   if (!line || line.length < 2) return false;
-  const k = Math.min(line.length, 4) - (Math.min(line.length, 4) % 2);
+  const k = Math.min(line.length, 6) - (Math.min(line.length, 6) % 2);
   try {
     const c = new Chess(fenAfter);
     for (let i = 0; i < k; i++) {

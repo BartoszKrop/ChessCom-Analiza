@@ -75,9 +75,9 @@ export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "b
 const MATE_CP = 10000;
 export const CP_CAP = 1500;
 export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
-// Okno „nasycenia”: pozycja wyraźnie wygrana/przegrana (10–20% lub 80–90%, ok. ±3…±6 pionów). Poza nim (poniżej 10% lub powyżej 90%)
+// Okno „nasycenia”: 10–30% i 70–90% szansy (ok. ±2,4…±6 pionów); obejmuje też pozycje lekko gorsze (np. -2,7), gdzie utrata wieży to ledwo ~18 pkt szansy. Poza nim (poniżej 10% lub powyżej 90%)
 // partia jest już rozstrzygnięta i dalsza strata w centypionach nic nie zmienia, więc jej nie liczymy.
-export const isSaturated = (winBefore) => (winBefore >= 80 && winBefore <= 90) || (winBefore >= 10 && winBefore <= 20);
+export const isSaturated = (winBefore) => (winBefore >= 70 && winBefore <= 90) || (winBefore >= 10 && winBefore <= 30);
 // Strona z beznadziejną pozycją (szansa poniżej 10%) nie może stracić więcej niż te kilka punktów, a każdy jej ruch i tak
 // niewiele zmienia, więc utratę szansy skalujemy proporcjonalnie do tego, ile szansy w ogóle jej zostało.
 // Zwycięzca, który po ruchu nadal ma wyraźną przewagę (z ponad 90% zostaje co najmniej 75%), też nie popełnia tu poważnego błędu.
@@ -404,7 +404,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v20|";
+const CACHE_PREFIX = "sf|v21|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {

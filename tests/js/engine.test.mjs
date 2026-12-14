@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v20|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v21|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -274,4 +274,11 @@ test("tacticOf: szach z odsłony, podwójny szach, atak z odsłony", async () =>
   assert.equal(tacticOf("4q1k1/8/8/8/4B3/8/8/4R1K1 w - - 0 1", "Bb1"), "discovered");
   // Roszada z szachem wieżą to nie odsłona.
   assert.notEqual(tacticOf("5k2/8/8/8/8/8/8/4K2R w K - 0 1", "O-O"), "discovered");
+});
+
+test("wieża za darmo przy −2,7 to błąd rażący", async () => {
+  const { moveLoss } = await import("../../docs/js/engine.js");
+  const r = moveLoss(-270, -650, false);
+  assert.ok(r.cpLoss >= 300);
+  assert.equal(classify(r.drop, r.cpLoss), "blunder");
 });

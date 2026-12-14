@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v21|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v22|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -281,4 +281,12 @@ test("wieża za darmo przy −2,7 to błąd rażący", async () => {
   const r = moveLoss(-270, -650, false);
   assert.ok(r.cpLoss >= 300);
   assert.equal(classify(r.drop, r.cpLoss), "blunder");
+});
+
+test("Greek gift Bxh7+ to poświęcenie figury, które daje „!!”", () => {
+  const before = "rnbq1rk1/ppp1bppp/4pn2/3p4/3P4/3BPN2/PPP2PPP/RNBQ1RK1 w - - 4 6";
+  const after = "rnbq1rk1/ppp1bppB/4pn2/3p4/3P4/4PN2/PPP2PPP/RNBQ1RK1 b - - 0 6";
+  assert.equal(isSacrifice(before, after, ["Nxh7", "Ng5", "Nf6", "Qf3"], true), true);
+  assert.equal(isSacrifice(before, after, ["Kh8", "Qh5"], true), false); // rywal nie bierze
+  assert.equal(classifyMove({ drop: 0, isBest: true, gap: 12, winBefore: 55, winAfter: 80, sacrifice: true, legal: 30 }), "brilliant");
 });

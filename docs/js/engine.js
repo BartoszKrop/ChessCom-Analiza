@@ -3,9 +3,9 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=122";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=122";
-import { bookKey, hash } from "./bookkey.js?v=122";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=123";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=123";
+import { bookKey, hash } from "./bookkey.js?v=123";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -66,8 +66,8 @@ export function situationStats(res, mine, myView = false) {
   return out;
 }
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
-export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "mate", "blunder"];
-export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "mate", "blunder"];
+export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder", "mate"];
+export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
 // Podstawą oceny jest szansa wygranej. Tylko gdy krzywa jest nasycona (pozycja wyraźnie wygrana lub przegrana,
 // szansa <= 20% albo >= 80%: +5 ≈ 86%, +8 ≈ 95%), kilka % ukrywa dużą stratę, więc dodatkowo patrzymy na utratę
 // w centypionach względem najlepszego ruchu silnika. To porównanie z oceną silnika, a nie z materiałem, więc

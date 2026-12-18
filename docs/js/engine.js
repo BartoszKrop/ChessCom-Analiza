@@ -3,9 +3,9 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=121";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=121";
-import { bookKey, hash } from "./bookkey.js?v=121";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=122";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=122";
+import { bookKey, hash } from "./bookkey.js?v=122";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -66,8 +66,8 @@ export function situationStats(res, mine, myView = false) {
   return out;
 }
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
-export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
-export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+export const ERROR_KINDS = ["inaccuracy", "mistake", "miss", "mate", "blunder"];
+export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "mate", "blunder"];
 // Podstawą oceny jest szansa wygranej. Tylko gdy krzywa jest nasycona (pozycja wyraźnie wygrana lub przegrana,
 // szansa <= 20% albo >= 80%: +5 ≈ 86%, +8 ≈ 95%), kilka % ukrywa dużą stratę, więc dodatkowo patrzymy na utratę
 // w centypionach względem najlepszego ruchu silnika. To porównanie z oceną silnika, a nie z materiałem, więc
@@ -404,7 +404,7 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v21|";
+const CACHE_PREFIX = "sf|v22|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -488,7 +488,9 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     const gap = isBest && second[i] !== null ? winBefore - winChance(second[i]) : null;
     const prev = plies[i - 1];
     const pos = new Chess(fens[i]);
-    const kind = classifyMove({
+    // Przeoczony własny mat to osobna kategoria, niezależnie od tego, jak duża była przewaga.
+    const missedMate = !isBest && !book && sign * evals[i] >= MATE_CP - 500 && sign * evals[i + 1] < MATE_CP - 500;
+    const kind0 = classifyMove({
       inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: mv.piece === "k",
       drop: rawDrop, cpLoss, isBest, gap, winBefore, winAfter,
       sacrifice: isSacrifice(fens[i], fens[i + 1], pv[i + 1], white),
@@ -498,13 +500,14 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
       recapture: !!mv.captured && !!moves[i - 1]?.captured && moves[i - 1].to === mv.to,
       book,
     });
+    const kind = missedMate ? "mate" : kind0;
     const drop = kind === "book" ? 0 : rawDrop;
     const why = ERROR_KINDS.includes(kind)
       ? explainMove({ fenBefore: fens[i], san: mv.san, bestLine: pv[i], afterLine: pv[i + 1] || [], evalBefore: sign * evals[i], evalAfter: sign * evals[i + 1], moverWhite: white })
       : null;
     // Motyw błędu: co rywal zyskuje po Twoim ruchu (jego najlepsza odpowiedź) albo jaką taktykę przeoczyłeś (Twój najlepszy ruch).
     let motif = null;
-    if (kind === "mistake" || kind === "miss" || kind === "blunder") {
+    if (kind === "mistake" || kind === "miss" || kind === "blunder" || kind === "mate") {
       const reply = pv[i + 1]?.[0], t1 = reply ? tacticOf(fens[i + 1], reply) : null;
       if (t1) motif = { side: "allowed", code: t1 };
       else if (!isBest && pv[i]?.[0]) { const t2 = tacticOf(fens[i], pv[i][0]); if (t2) motif = { side: "missed", code: t2 }; }

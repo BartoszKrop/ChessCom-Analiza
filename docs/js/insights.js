@@ -1,7 +1,7 @@
 // Wzorce w grze na podstawie przeanalizowanych partii (wyniki z engine.analyzeGame). Czyste funkcje, bez DOM.
 
 
-const BIG = new Set(["blunder", "mistake", "miss"]);
+const BIG = new Set(["blunder", "mistake", "miss", "mate"]);
 // Odpowiedź, która faktycznie wykorzystuje błąd rywala (a nie tylko „dobry” ruch, który może oddać część przewagi).
 const PUNISH = new Set(["brilliant", "great", "best", "excellent"]);
 const PHASE_NAME = { open: "debiucie (ruchy 1–12)", middle: "grze środkowej", end: "końcówce" };

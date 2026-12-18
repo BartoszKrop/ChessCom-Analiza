@@ -1,18 +1,18 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=121";
-import { renderBoard } from "./board.js?v=121";
-import { patterns } from "./insights.js?v=121";
-import { startTrainer } from "./trainer.js?v=121";
-import { initInstallPrompt } from "./install.js?v=121";
-import { disablePageZoom } from "./nozoom.js?v=121";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=121";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=121";
-import { tOpening, tReason } from "./i18n.js?v=121";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=122";
+import { renderBoard } from "./board.js?v=122";
+import { patterns } from "./insights.js?v=122";
+import { startTrainer } from "./trainer.js?v=122";
+import { initInstallPrompt } from "./install.js?v=122";
+import { disablePageZoom } from "./nozoom.js?v=122";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=122";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=122";
+import { tOpening, tReason } from "./i18n.js?v=122";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=121";
+} from "./stats.js?v=122";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -832,12 +832,12 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=121");
+    engineMod = await import("./engine.js?v=122");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
 }
-const sfKey = (g) => `sf|v21|${g.link}`; // ten sam klucz co w engine.js
+const sfKey = (g) => `sf|v22|${g.link}`; // ten sam klucz co w engine.js
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {
   brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },
@@ -849,6 +849,7 @@ const KIND = {
   inaccuracy: { mark: "?!", name: "Niedokładność", short: "Niedokładności", color: "#e6b800", list: true, err: true },
   mistake: { mark: "?", name: "Błąd", short: "Błędy", color: "#e58f2a", list: true, err: true },
   miss: { mark: "✕", name: "Przeoczenie", short: "Przeoczenia", color: "#ff7769", list: true, err: true },
+  mate: { mark: "♚", name: "Przeoczony mat", short: "Przeoczone maty", color: "#b0003a", list: true, err: true },
   blunder: { mark: "??", name: "Błąd rażący", short: "Błędy rażące", color: "#ca3431", list: true, err: true },
 };
 // Własne ikony SVG zamiast emoji (te same na każdym systemie).
@@ -900,7 +901,7 @@ const endText = (g) => {
   const how = g.reason ? tReason(g.reason).toLowerCase() : "";
   return how && how !== res.toLowerCase() ? `${res} · ${how}` : res;
 };
-const isBadMove = (p) => p.mine && ["blunder", "mistake", "miss"].includes(p.kind);
+const isBadMove = (p) => p.mine && ["blunder", "mistake", "miss", "mate"].includes(p.kind);
 const PHASES = [["open", "Debiut"], ["middle", "Gra środkowa"], ["end", "Końcówka"]];
 const fmtEval = (v) => {
   if (Math.abs(v) > 9000) return `${v < 0 ? "−" : ""}M${Math.max(1, Math.round((10000 - Math.abs(v)) / 10))}`;
@@ -983,6 +984,7 @@ const KIND_HELP = {
   inaccuracy: "Ruch słabszy od najlepszego: strata 5–10% szans na wygraną.",
   mistake: "Wyraźnie pogarsza pozycję: strata 10–20% szans na wygraną.",
   miss: "Błąd zagrany tuż po błędzie rywala, czyli przegapiona okazja na wykorzystanie jego pomyłki.",
+  mate: "Przeoczony mat: miałeś mata (w kilku ruchach), a zagrany ruch go odpuścił. Liczony osobno, nawet gdy przewaga i tak zostaje.",
   blunder: "Ciężki błąd: strata co najmniej 20% szans na wygraną, często materiał albo mat.",
 };
 
@@ -999,7 +1001,7 @@ function summaryTable(r) {
     <table class="sf-sum sf-sit" title="Celność · strata na ruch (ACPL) wg oceny silnika przed ruchem, z Twojej perspektywy: prowadzisz od +1,0, przegrywasz od −1,0"><thead><tr><th>Celność · ACPL</th><th class="num">Ty</th><th class="num">Rywal</th></tr></thead><tbody>${sit}</tbody></table>
     <div class="info small">Sytuacja z Twojej perspektywy (ocena silnika przed ruchem): „Prowadzisz” = Ty od +1,0, a rywal gra wtedy w gorszej pozycji; „Przegrywasz” odwrotnie. Obie kolumny opisują te same pozycje. ACPL w setnych piona, mniej = lepiej.</div><div class="sf-kindhelp hidden"></div>`;
 }
-const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "mate", "blunder"];
 
 function sfViewer(panel, g, r, eng, onDeeper) {
   const N = r.plies.length;
@@ -1054,7 +1056,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   chart.previousElementSibling.classList.add("sf-evaltitle");
   const mySign = g.color === "b" ? -1 : 1; // oś pokazuje przewagę Twojej strony
   const y = r.evals.map((v) => Math.max(-6, Math.min(6, (mySign * v) / 100)));
-  const marks = r.plies.map((p, i) => ({ p, i })).filter(({ p }) => p.mine && ["brilliant", "great", "best", "mistake", "miss", "blunder"].includes(p.kind));
+  const marks = r.plies.map((p, i) => ({ p, i })).filter(({ p }) => p.mine && ["brilliant", "great", "best", "mistake", "miss", "mate", "blunder"].includes(p.kind));
   const cursor = () => [{ type: "line", x0: cur / 2, x1: cur / 2, yref: "paper", y0: 0, y1: 1, line: { color: css("--muted"), width: 1, dash: "dot" } }];
   plot(chart, [
     { type: "scatter", mode: "lines", x: y.map((_, i) => i / 2), y, fill: "tozeroy", line: { color: css("--accent"), width: 1.5 }, fillcolor: "rgba(129,182,76,.22)", hovertemplate: "ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
@@ -1189,7 +1191,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       step.judge = eng.judgeAlt({
         before, after, move: mv, moverWhite: whiteToMove(n), bookLine,
         prevFen: n ? posFen(n - 1) : vr.base ? r.fens[vr.base - 1] : null, prevSan: prevStep ? prevStep.san : prevPly?.san || null,
-        prevOppError: ["mistake", "miss", "blunder"].includes(prevKind),
+        prevOppError: ["mistake", "miss", "mate", "blunder"].includes(prevKind),
       });
     } catch { step.failed = true; }
     step.pending = false;
@@ -1327,6 +1329,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       const k = KIND[last.kind];
       html = `<div class="sf-move">${badge(last.kind)} <b>${esc(moveLabel(last, cur - 1))}</b> <span class="muted">${last.mine ? "Twój ruch" : "ruch rywala"}</span></div>
         <div class="sf-verdict" style="--k:${k.color}"><b>${k.name}</b>${last.drop >= 1 ? ` · −${Math.round(last.drop)}% szans na wygraną` : ""}</div>
+        ${last.kind === "mate" ? `<div class="sf-mate">♚ ${esc(whyText(last.why) || "Przeoczony mat")}${last.mine ? "" : " (rywal)"}</div>` : ""}
         ${whyFull(last) ? `<div class="sf-why">${esc(whyFull(last))}</div>` : ""}`;
       if (instead) html += `<div class="legend"><span><i style="background:#3aa655"></i>zagrany ruch</span><span><i style="background:#4a90d9"></i>${k.err ? "ruch, który należało zagrać" : "najlepszy ruch silnika"}</span></div>`;
       if (last.bestSan) {
@@ -1713,7 +1716,7 @@ function renderBatchBody(out, results, eng, prevResults = []) {
     if (!p.mine || !ph[p.phase]) continue;
     const e = ph[p.phase];
     e.moves++; e.acc += eng.moveAccuracy(p.drop);
-    if (KIND[p.kind].err) e[p.kind === "miss" ? "mistake" : p.kind]++;
+    if (KIND[p.kind].err) e[p.kind === "miss" ? "mistake" : p.kind === "mate" ? "blunder" : p.kind]++;
   }
   const phases = PHASES.filter(([k]) => ph[k].moves);
   const phAcc = phases.map(([k]) => Math.round((ph[k].acc / ph[k].moves) * 10) / 10);

@@ -584,3 +584,5 @@ body.noscroll #to-top { display: none; }
 .ins-row .trend{margin-left:.35rem;font-size:.7rem;font-weight:500;color:var(--muted,#888)}.ins-row .trend.good{color:var(--win)}.ins-row .trend.bad{color:var(--loss)}
 .bf-bar { margin: 8px 0; }
 .bf-bar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.sf-mate { display: block; margin: 6px 0; padding: 7px 10px; border-radius: 8px; background: #c62828; color: #fff; font-weight: 800; font-size: 1.02rem; letter-spacing: .01em; box-shadow: 0 0 0 2px rgba(198,40,40,.3); }

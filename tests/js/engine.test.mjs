@@ -26,7 +26,7 @@ test("phaseOf: debiut, gra środkowa, końcówka", () => {
 import { cachedAnalysis, useCache, ANALYSIS_DEPTH, DEEP_DEPTH, BATCH_DEPTH } from "../../docs/js/engine.js";
 
 test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", async () => {
-  const store = new Map([["sf|v21|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
+  const store = new Map([["sf|v22|g1", { depth: 16 }], ["sf|v3|old", { accuracy: 90 }]]);
   useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
   assert.ok(BATCH_DEPTH < ANALYSIS_DEPTH && ANALYSIS_DEPTH < DEEP_DEPTH);
   assert.deepEqual(await cachedAnalysis({ link: "g1" }, 12), { depth: 16 });
@@ -63,7 +63,7 @@ test("classifyMove: kategorie jak na Chess.com", () => {
   assert.equal(classifyMove({ ...base, isBest: false, drop: 12 }), "mistake");
   assert.equal(classifyMove({ ...base, isBest: false, drop: 12, prevOppError: true }), "miss");
   assert.equal(classifyMove({ ...base, isBest: false, drop: 25, prevOppError: true }), "blunder");
-  assert.equal(KIND_ORDER.length, 10);
+  assert.equal(KIND_ORDER.length, 11);
   // Strata wymuszona wcześniejszym ruchem: ucieczka królem / odpowiedź na szach / jedyny ruch to nie „!!”.
   const sac = { ...base, sacrifice: true, winBefore: 55, winAfter: 72 };
   assert.equal(classifyMove({ ...sac, kingMove: true }), "best");

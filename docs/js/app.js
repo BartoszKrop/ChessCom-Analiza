@@ -1327,6 +1327,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       const k = KIND[last.kind];
       html = `<div class="sf-move">${badge(last.kind)} <b>${esc(moveLabel(last, cur - 1))}</b> <span class="muted">${last.mine ? "Twój ruch" : "ruch rywala"}</span></div>
         <div class="sf-verdict" style="--k:${k.color}"><b>${k.name}</b>${last.drop >= 1 ? ` · −${Math.round(last.drop)}% szans na wygraną` : ""}</div>
+        ${last.why?.code === "missedMate" || last.motif?.code === "mate" && last.motif.side === "missed" ? `<div class="sf-mate">♚ ${esc(whyText(last.why?.code === "missedMate" ? last.why : null) || "Przeoczony mat")}${last.mine ? "" : " rywala"}</div>` : ""}
         ${whyFull(last) ? `<div class="sf-why">${esc(whyFull(last))}</div>` : ""}`;
       if (instead) html += `<div class="legend"><span><i style="background:#3aa655"></i>zagrany ruch</span><span><i style="background:#4a90d9"></i>${k.err ? "ruch, który należało zagrać" : "najlepszy ruch silnika"}</span></div>`;
       if (last.bestSan) {

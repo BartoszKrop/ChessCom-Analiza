@@ -408,8 +408,8 @@ body.noscroll #to-top { display: none; }
 .sf-panel:not(.full) .sf-sum, .sf-panel:not(.full) .sf-kindhelp, .sf-panel:not(.full) .sf-movelist, .sf-panel:not(.full) .sf-tools [data-nav=full] { display: none; }
 .sf-panel.full .sf-fullbtn, .sf-panel.full .sf-acc { display: none; }
 .sf-panel.full { padding-top: max(10px, env(safe-area-inset-top)); }
-.sf-panel.full .sf-fullhead { order: -3; display: flex; align-items: center; justify-content: space-between; position: sticky; top: calc(-1 * max(10px, env(safe-area-inset-top))); z-index: 5; margin: 0 0 6px; padding: 4px 0; background: var(--bg); font-size: 1.05rem; }
-.sf-close { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 1.1rem; }
+.sf-panel.full .sf-fullhead { order: -3; display: flex; align-items: center; justify-content: flex-start; position: sticky; top: calc(-1 * max(10px, env(safe-area-inset-top))); z-index: 5; margin: 0 0 6px; padding: 4px 0; background: var(--bg); font-size: 1.05rem; }
+.sf-close { margin-left: 0; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 1.1rem; }
 .sf-panel.full > .sf-evaltitle { display: block; order: -2; margin: 0 0 4px; font-size: .78rem; font-weight: 500; color: var(--muted); }
 .sf-panel.full > .sf-evalchart { order: -1; height: 150px; }
 @media (max-width: 760px) { .sf-panel.full > .sf-evalchart { height: 140px; } }
@@ -586,3 +586,8 @@ body.noscroll #to-top { display: none; }
 .bf-bar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 .sf-mate { display: block; margin: 6px 0; padding: 7px 10px; border-radius: 8px; background: #c62828; color: #fff; font-weight: 800; font-size: 1.02rem; letter-spacing: .01em; box-shadow: 0 0 0 2px rgba(198,40,40,.3); }
+
+.fav-btn { background: none; border: 0; padding: 0 6px 0 0; min-height: 0; font-size: 1.25rem; line-height: 1; color: var(--muted, #888); cursor: pointer; vertical-align: middle; }
+.fav-btn.on { color: #f5b301; }
+.fav-btn.fav-head { margin-left: auto; margin-right: 8px; padding: 0 6px; }
+.game-card.unfav { opacity: .5; }

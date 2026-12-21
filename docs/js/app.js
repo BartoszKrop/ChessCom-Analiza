@@ -49,6 +49,22 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* brak dostępu */ } },
 };
 
+// Ulubione partie (gwiazdka): lista linków w localStorage.
+const FAV_KEY = "favGames";
+const favSet = () => { try { return new Set(JSON.parse(store.get(FAV_KEY, "[]"))); } catch { return new Set(); } };
+const isFav = (g) => !!g?.link && favSet().has(g.link);
+function toggleFav(g) {
+  const f = favSet();
+  const on = !f.has(g.link);
+  if (on) f.add(g.link); else f.delete(g.link);
+  store.set(FAV_KEY, JSON.stringify([...f]));
+  document.querySelectorAll(`.fav-btn[data-link="${CSS.escape(g.link)}"]`).forEach((b) => {
+    b.textContent = on ? "★" : "☆"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+  return on;
+}
+const favBtn = (g, cls = "") => g.link ? `<button class="fav-btn ${cls} ${isFav(g) ? "on" : ""}" data-link="${esc(g.link)}" aria-pressed="${isFav(g)}" aria-label="Ulubiona partia" title="Ulubiona partia">${isFav(g) ? "★" : "☆"}</button>` : "";
+
 const state = {
   scope: "single",
   data: null,     // { name, profile, games, platforms, sources: [[user, plat], ...] }
@@ -1012,7 +1028,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   let drag = null; // trwające przeciąganie figury (patrz niżej)
 
   panel.innerHTML = `
-    <div class="sf-fullhead"><b>📊 Pełna analiza</b><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
+    <div class="sf-fullhead"><b>📊 Pełna analiza</b>${favBtn(g, "fav-head")}<button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
     <div class="sf-main">
       <div class="sf-boardcol">
         <div class="sf-boardwrap"><div class="evalbar"><div class="fill"></div><span></span></div><div class="board"></div></div>
@@ -1759,7 +1775,7 @@ function tabAnalysis(el, games) {
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
-    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="any">Przeanalizowane</option><option value="brilliant">Z ruchem !!</option><option value="great">Z ruchem !</option><option value="blunder">Z błędem rażącym ??</option></select></label>
+    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">Z ruchem !!</option><option value="great">Z ruchem !</option><option value="blunder">Z błędem rażącym ??</option></select></label>
   </div>
   <div id="a-count" class="info small"></div>
   <div id="a-list" class="game-list"></div>
@@ -1775,7 +1791,7 @@ function tabAnalysis(el, games) {
     const time = `${g.day} ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
     return `<div class="game-card ${res[1]}">
       <div class="gc-main">
-        <div class="gc-top"><b class="gc-res">${res[0]}</b> <span class="gc-meta">${MODE_ICON[g.mode] || ""} ${g.mode} · ${g.color === "w" ? "⚪" : "⚫"} · ${g.moves} ruchów · ${time}</span></div>
+        <div class="gc-top">${favBtn(g)}<b class="gc-res">${res[0]}</b> <span class="gc-meta">${MODE_ICON[g.mode] || ""} ${g.mode} · ${g.color === "w" ? "⚪" : "⚫"} · ${g.moves} ruchów · ${time}</span></div>
         <div class="gc-opp">vs <b>${esc(g.opp)}</b> (${g.oppElo}) · Ty: ${g.elo}</div>
         <div class="gc-open">${esc(tOpening(g.group, state.opLang))}${g.opening && g.opening !== g.group ? ` · <span class="muted">${esc(g.opening)}</span>` : ""}</div>
       </div>
@@ -1804,21 +1820,24 @@ function tabAnalysis(el, games) {
     const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value, an = $("#a-an").value;
     let next = games.filter((g) => (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
       && (!day || g.day === day) && (!preset.color || !grp || g.color === preset.color)).slice().reverse();
-    if (an) {
+    if (an === "fav") { const f = favSet(); next = next.filter((g) => g.link && f.has(g.link)); }
+    else if (an) {
       // Tylko partie z zapisaną analizą; „!!”, „!” i „??” liczą się tylko dla Twoich ruchów.
       const saved = await Promise.all(next.map((g) => (g.link ? cacheGet(sfKey(g)).catch(() => null) : null)));
       if (tok !== refillTok) return;
       next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
     }
     list = next;
-    const noun = an ? " przeanalizowanych partii" : " partii";
-    $("#a-count").textContent = list.length ? `${list.length}${noun}, od najnowszej.` : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
+    const noun = an === "fav" ? " ulubionych partii" : an ? " przeanalizowanych partii" : " partii";
+    $("#a-count").textContent = list.length ? `${list.length}${noun}, od najnowszej.` : an === "fav" ? "Brak ulubionych partii. Kliknij ☆ przy partii, żeby ją zapisać." : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
     $("#a-list").innerHTML = ""; shown = 0;
     draw();
   };
   ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
   $("#a-more").addEventListener("click", draw);
   $("#a-list").addEventListener("click", async (e) => {
+    const fav = e.target.closest(".fav-btn");
+    if (fav) { const g = list.find((x) => x.link === fav.dataset.link); if (g) { toggleFav(g); if ($("#a-an").value === "fav" && !isFav(g)) fav.closest(".game-card")?.classList.add("unfav"); } return; }
     const sf = e.target.closest(".gc-sf");
     if (sf) return openSfPanel(sf.closest(".game-card"), list[Number(sf.dataset.i)]);
     const btn = e.target.closest(".gc-ana");

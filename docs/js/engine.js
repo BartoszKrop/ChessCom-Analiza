@@ -3,10 +3,10 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=133";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=133";
-import { bookKey, hash } from "./bookkey.js?v=133";
-import { RULES, analysisKey } from "./rules.js?v=133";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=134";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=134";
+import { bookKey, hash } from "./bookkey.js?v=134";
+import { RULES, analysisKey } from "./rules.js?v=134";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 

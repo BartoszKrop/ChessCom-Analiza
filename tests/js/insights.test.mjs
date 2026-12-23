@@ -105,3 +105,11 @@ test("patterns: decydujący błąd i kara za błąd rywala tylko najlepszym ruch
   const k = patterns([g, g, g, g]).find((x) => x.label === "Kara za błąd rywala");
   assert.equal(k.val, "50%");
 });
+
+test("przykłady przy wzorcu: najnowsze partie, ruch pasujący do wzorca", () => {
+  const ply = (mine, o = {}) => ({ mine, kind: "best", san: "Nf3", no: 1, phase: "middle", ...o });
+  const results = [1, 2, 3, 4].map((ts) => ({ game: { result: "L", color: "w", endTs: ts, link: `g${ts}` },
+    res: { evals: [0, 0, 0], accuracy: 50, plies: [ply(true, { kind: "blunder", no: 3, why: { code: "material", pts: 3 } }), ply(false)] } }));
+  const hung = patterns(results).find((p) => p.label === "Oddana figura jednym ruchem");
+  assert.deepEqual(hung.ex.map((e) => [e.game.link, e.i, e.no]), [["g4", 0, 3], ["g3", 0, 3], ["g2", 0, 3]]);
+});

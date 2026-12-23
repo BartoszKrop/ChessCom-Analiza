@@ -42,7 +42,7 @@ export function initSwipeTabs() {
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
     x0 = null;
     if (Math.abs(dx) < 80 || Math.abs(dy) > 45 || Date.now() - t0 > 600) return;
-    const btns = [...document.querySelectorAll("#tabs button[data-tab]")].filter((b) => b.dataset.tab !== "__rival");
+    const btns = [...document.querySelectorAll("#tabs button[data-tab]")];
     const i = btns.findIndex((b) => b.classList.contains("on"));
     const next = btns[i + (dx < 0 ? 1 : -1)];
     if (next) next.click();

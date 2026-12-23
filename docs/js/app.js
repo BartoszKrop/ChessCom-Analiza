@@ -1,21 +1,21 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=134";
-import { renderBoard } from "./board.js?v=134";
-import { patterns } from "./insights.js?v=134";
-import { focusItems, MIN_GAMES } from "./focus.js?v=134";
-import { RULES, analysisKey } from "./rules.js?v=134";
-import { makeBackup, mergeBackup } from "./backup.js?v=134";
-import { startTrainer, trainingItems } from "./trainer.js?v=134";
-import { initInstallPrompt } from "./install.js?v=134";
-import { disablePageZoom } from "./nozoom.js?v=134";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=134";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=134";
-import { tOpening, tReason } from "./i18n.js?v=134";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=135";
+import { renderBoard } from "./board.js?v=135";
+import { patterns } from "./insights.js?v=135";
+import { focusItems, MIN_GAMES } from "./focus.js?v=135";
+import { RULES, analysisKey } from "./rules.js?v=135";
+import { makeBackup, mergeBackup } from "./backup.js?v=135";
+import { startTrainer, trainingItems } from "./trainer.js?v=135";
+import { initInstallPrompt } from "./install.js?v=135";
+import { disablePageZoom } from "./nozoom.js?v=135";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=135";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=135";
+import { tOpening, tReason } from "./i18n.js?v=135";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=134";
+} from "./stats.js?v=135";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -584,7 +584,7 @@ function renderHeader() {
       return metric(`${MODE_ICON[m]} ${m}`, s.current, "", `peak ${s.peak}${trend}`);
     }
     const r = eloSummary(state.rival.games, m);
-    return metric(`${m}: obecne`, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `Peak: ${s?.peak ?? "–"} / ${r?.peak ?? "–"}`);
+    return metric(`${m}: obecne`, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `peak ${s?.peak ?? "–"}/${r?.peak ?? "–"}`);
   }).join("");
 }
 
@@ -997,7 +997,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=134");
+    engineMod = await import("./engine.js?v=135");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

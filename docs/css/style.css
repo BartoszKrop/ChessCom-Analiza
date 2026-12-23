@@ -730,3 +730,4 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   #rival-change span { display: none; }
 }
 @media (max-width: 360px) { .profile-actions .icon-btn { width: 34px; } #view button { gap: 6px; font-size: .92rem; } }
+@media (max-width: 640px) { #elo-cards .metric .sub { white-space: normal; } }

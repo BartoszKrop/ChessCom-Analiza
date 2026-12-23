@@ -1,5 +1,5 @@
 // „Co teraz poprawić”: najwyżej 3 rzeczy z wybranego miesiąca, które najmocniej odstają. Czyste funkcje, bez DOM.
-import { pct, groupWin, sessionIndexWin, SESSION_ORDER, timeResults, quickResigns } from "./stats.js?v=134";
+import { pct, groupWin, sessionIndexWin, SESSION_ORDER, timeResults, quickResigns } from "./stats.js?v=135";
 
 export const MIN_GAMES = 10;
 const MIN_N = 5; // najmniejsza próbka dla debiutu, koloru i numeru partii w sesji

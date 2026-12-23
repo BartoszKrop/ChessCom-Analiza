@@ -5,7 +5,7 @@ import { patterns } from "./insights.js?v=132";
 import { focusItems, MIN_GAMES } from "./focus.js?v=132";
 import { RULES, analysisKey } from "./rules.js?v=132";
 import { makeBackup, mergeBackup } from "./backup.js?v=132";
-import { startTrainer } from "./trainer.js?v=132";
+import { startTrainer, trainingItems } from "./trainer.js?v=132";
 import { initInstallPrompt } from "./install.js?v=132";
 import { disablePageZoom } from "./nozoom.js?v=132";
 import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=132";
@@ -344,6 +344,7 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
 let wantLatest = false;
 let skipLatest = false;
 let nextSfDepth = null;
+let nextSfPly = 0; // przykład przy wzorcu: otwórz analizę od razu na tym ruchu
 let nextSfFull = false; // „od razu ostatni mecz”: po analizie otwórz też pełną analizę
 let latestSession = null; // link ostatniej partii otwartej trybem „od razu ostatni mecz”
 function openLatest() {
@@ -1088,6 +1089,8 @@ async function openSfPanel(anchor, g) {
   panel.dataset.link = g.link;
   anchor.after(panel);
   const depth = nextSfDepth, full = nextSfFull; nextSfDepth = null; nextSfFull = false;
+  if (nextSfPly) panel.dataset.ply = nextSfPly;
+  nextSfPly = 0;
   runSf(panel, g, depth, full);
 }
 
@@ -1172,7 +1175,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   const N = r.plies.length;
   let flip = g.color === "b";
   const bad = r.plies.map((p, i) => ({ p, i })).filter(({ p }) => isBadMove(p));
-  let cur = 0;
+  let cur = Math.min(Number(panel.dataset.ply) || 0, N);
   let drag = null; // trwające przeciąganie figury (patrz niżej)
 
   panel.innerHTML = `
@@ -1823,7 +1826,7 @@ function insightRows(pats, prev = []) {
   return ["Błędy", "Przebieg", "Reakcje", "Debiuty"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
-    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}</div></details>`).join("")}</div>`;
+    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}${x.ex?.length ? `<div class="ins-ex">${x.ex.map((e) => `<button type="button" data-ex="${esc(e.game.link)}" data-ply="${e.i + 1}">vs ${esc(shortName(e.game.opp, 14))} · ${e.no}. ${esc(e.san)}</button>`).join("")}</div>` : ""}</div></details>`).join("")}</div>`;
   }).join("");
 }
 
@@ -1931,6 +1934,17 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   const prevPats = prevSorted.length >= MIN_PREV ? [...patterns(prevSorted), ...openingRows(prevSorted)] : [];
   if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats, prevPats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis.${prevPats.length ? " ▲▼ = zmiana względem poprzedniego miesiąca (zielone: lepiej)." : ""}</div>`);
 
+  out.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => {
+    const g = rs.find((x) => x.game.link === b.dataset.ex)?.game, group = b.closest(".ins-group");
+    if (!g) return;
+    if (group.nextElementSibling?.classList.contains("sf-panel")) group.nextElementSibling.remove();
+    nextSfPly = Number(b.dataset.ply);
+    nextSfFull = true; // opis ruchu i lepsza propozycja są widoczne w pełnej analizie
+    openSfPanel(group, g);
+    group.nextElementSibling.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  trainAllBox(out, rs);
+
   out.insertAdjacentHTML("beforeend", "<h3>Najsłabsze partie</h3>");
   const resName = RESULT_ICON;
   const worstGames = rs.slice().sort((a, b) => a.res.accuracy - b.res.accuracy).slice(0, 5);
@@ -1942,6 +1956,26 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: x.res.blunders, g: x.game })),
   { onRow: (row) => openSfPanel(wrap, row.g) });
   info(out, "Kliknij partię, żeby otworzyć ją na szachownicy.");
+}
+
+// Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), od najpoważniejszych.
+function trainAllBox(out, rs) {
+  const items = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, r: res, g: game }))).sort((a, b) => b.p.drop - a.p.drop);
+  if (!items.length) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "primary train-all";
+  btn.textContent = `🎯 Ćwicz błędy z tych partii (${items.length})`;
+  out.appendChild(btn);
+  btn.addEventListener("click", () => {
+    const panel = document.createElement("div");
+    panel.className = "sf-panel card";
+    panel.innerHTML = `<div class="sf-main"><div class="sf-boardcol"><div class="sf-boardwrap"><div class="board"></div></div></div><div class="sf-side"><div class="sf-info"></div></div></div>`;
+    btn.after(panel);
+    btn.hidden = true;
+    startTrainer(panel, null, null, false, () => { panel.remove(); btn.hidden = false; }, items);
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 const RESULT_ICON = { W: "🟢", L: "🔴", D: "⚪️" };

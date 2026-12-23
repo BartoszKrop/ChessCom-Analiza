@@ -701,3 +701,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 
 .backup { margin-top: 8px; }
 @media (max-width: 760px) { footer { padding-bottom: calc(76px + var(--nav)); } }
+.ins-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ins-ex button { min-height: 32px; padding: 2px 10px; font-size: .8rem; }
+.train-all { margin-top: 12px; width: 100%; }

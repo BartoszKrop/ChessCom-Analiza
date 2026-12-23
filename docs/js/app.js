@@ -2,6 +2,7 @@ import { Chess } from "../vendor/chess.js";
 import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=123";
 import { renderBoard } from "./board.js?v=123";
 import { patterns } from "./insights.js?v=123";
+import { RULES, analysisKey } from "./rules.js?v=123";
 import { startTrainer } from "./trainer.js?v=123";
 import { initInstallPrompt } from "./install.js?v=123";
 import { disablePageZoom } from "./nozoom.js?v=123";
@@ -625,7 +626,7 @@ function tabInsights(el, allGames) {
   // Poprzedni miesiąc: tylko partie już przeanalizowane (z zapisu w przeglądarce), do porównania trendu.
   const getPrev = async () => {
     const pm = prevMonth(month), out = [];
-    for (const g of allGames) if (g.month === pm && g.link) { const res = await cacheGet(sfKey(g)); if (res?.plies) out.push({ game: g, res }); }
+    for (const g of allGames) if (g.month === pm && g.link) { const res = await savedAnalysis(g); if (res?.plies) out.push({ game: g, res }); }
     return out;
   };
   const runMonth = batchRunner($("#m-go"), $("#m-prog"), $("#m-out"), `Przeanalizuj wszystkie partie miesiąca (${analyzable.length})`, getPrev);
@@ -853,7 +854,12 @@ async function engine() {
   }
   return engineMod;
 }
-const sfKey = (g) => `sf|v22|${g.link}`; // ten sam klucz co w engine.js
+const sfKey = (g) => analysisKey(g.link);
+// Zapisana analiza partii; zapis ze starszymi zasadami oceny przelicza engine.js (ładowany tylko wtedy).
+async function savedAnalysis(g) {
+  const r = await cacheGet(sfKey(g));
+  return r?.raw && r.rules !== RULES ? (await engine()).cachedAnalysis(g) : r;
+}
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {
   brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },
@@ -1808,7 +1814,7 @@ function tabAnalysis(el, games) {
     // Partie przeanalizowane wcześniej: pokazujemy celność na przycisku.
     page.forEach(async (g) => {
       if (!g.link) return;
-      const r = await cacheGet(sfKey(g));
+      const r = await savedAnalysis(g);
       if (r) document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(g.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(r.accuracy)}%`));
     });
     shown = Math.min(shown + PAGE, list.length);
@@ -1823,7 +1829,7 @@ function tabAnalysis(el, games) {
     if (an === "fav") { const f = favSet(); next = next.filter((g) => g.link && f.has(g.link)); }
     else if (an) {
       // Tylko partie z zapisaną analizą; „!!”, „!” i „??” liczą się tylko dla Twoich ruchów.
-      const saved = await Promise.all(next.map((g) => (g.link ? cacheGet(sfKey(g)).catch(() => null) : null)));
+      const saved = await Promise.all(next.map((g) => (g.link ? savedAnalysis(g).catch(() => null) : null)));
       if (tok !== refillTok) return;
       next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
     }

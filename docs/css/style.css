@@ -188,13 +188,11 @@ tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 }
 
 /* Drzewko debiutów */
-.tree-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
 .seg.small { margin: 0; }
 .seg.small button { min-height: 32px; padding: 4px 12px; font-size: .9rem; }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .9rem; }
 .crumbs button { min-height: 28px; padding: 2px 8px; background: transparent; border: none; color: var(--accent); font-weight: 600; }
 .crumbs button:last-child { color: var(--text); }
-.crumbs span { color: var(--muted); }
 
 /* Analiza Stockfishem */
 :root { --mistake: #f08c00; --inacc: #d9b400; --sq-light: #ebecd0; --sq-dark: #739552; }
@@ -652,3 +650,24 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .gc-when { margin-right: auto; }
 }
 @media (max-width: 360px) { .gc-when { font-size: .75rem; margin-right: auto; } .gc-actions .gc-ico { width: 34px; } .gc-actions .gc-sf { min-width: 84px; padding: 7px 6px; } }
+
+/* Drzewko debiutów z szachownicą */
+.tree { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.tree .bd .sq { cursor: pointer; }
+.tree-nav { display: flex; gap: 8px; margin-top: 8px; }
+.tree-nav button { flex: 1; font-size: .9rem; }
+.tree-nav button:disabled { opacity: .4; cursor: default; }
+.tree-pos { display: grid; gap: 6px; margin: 0 0 10px; }
+.tree-pos > b { font-size: 1.05rem; }
+.tree-pos .crumbs { gap: 0 2px; }
+.tree-pos .crumbs button { padding: 2px 6px; font-weight: 500; }
+.tree-sum { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+.tree-sum .wdl { flex: 1; max-width: 240px; background: var(--card); }
+.tree-color { grid-column: 1 / -1; margin-bottom: -6px; }
+.gp-count .link-btn { white-space: nowrap; }
+.tree-games { width: 100%; margin-top: 10px; font-size: .9rem; }
+.tree-turn { margin-bottom: 6px; }
+.off-book { margin-left: 6px; color: var(--muted); font-size: .78rem; }
+@media (max-width: 760px) {
+  .tree { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

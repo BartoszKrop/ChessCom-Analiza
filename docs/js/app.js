@@ -1,19 +1,19 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=129";
-import { renderBoard } from "./board.js?v=129";
-import { patterns } from "./insights.js?v=129";
-import { RULES, analysisKey } from "./rules.js?v=129";
-import { startTrainer } from "./trainer.js?v=129";
-import { initInstallPrompt } from "./install.js?v=129";
-import { disablePageZoom } from "./nozoom.js?v=129";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=129";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=129";
-import { tOpening, tReason } from "./i18n.js?v=129";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=130";
+import { renderBoard } from "./board.js?v=130";
+import { patterns } from "./insights.js?v=130";
+import { RULES, analysisKey } from "./rules.js?v=130";
+import { startTrainer } from "./trainer.js?v=130";
+import { initInstallPrompt } from "./install.js?v=130";
+import { disablePageZoom } from "./nozoom.js?v=130";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=130";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=130";
+import { tOpening, tReason } from "./i18n.js?v=130";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=129";
+} from "./stats.js?v=130";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -731,37 +731,99 @@ function opponentsBox(el, games) {
   el.insertAdjacentHTML("beforeend", `<div class="info small">Kliknij rywala, żeby zobaczyć wasze partie.</div>`);
 }
 
-// Drzewko debiutów: kolejne ruchy z Win%, klik schodzi głębiej.
+// Drzewko debiutów: szachownica i kolejne ruchy z Win%. Klik w ruch (albo ruch na planszy) schodzi głębiej.
+const TREE_PLIES = 24;
 const movesCache = new WeakMap();
 const movesOf = (g) => {
   let m = movesCache.get(g);
-  if (!m) { m = sanMoves(g.pgn, 12); movesCache.set(g, m); }
+  if (!m) { m = sanMoves(g.pgn, TREE_PLIES); movesCache.set(g, m); }
   return m;
 };
+const fmtPath = (p) => p.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)).join(" ");
 function openingTreeBox(el, games) {
-  el.insertAdjacentHTML("beforeend", `<h3>🌳 Drzewko debiutów</h3>`);
-  const box = document.createElement("div");
-  el.appendChild(box);
-  let color = "w", path = [];
-  const fmtPath = (p) => p.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)).join(" ");
-  const draw = () => {
-    const sub = games.filter((g) => g.color === color);
-    const rows = openingTree(sub, path, movesOf);
-    const total = rows.reduce((s, r) => s + r.n, 0);
-    box.innerHTML = `<div class="tree-head">
-        <div class="seg small"><button data-c="w" class="${color === "w" ? "on" : ""}">⚪ Białe</button><button data-c="b" class="${color === "b" ? "on" : ""}">⚫ Czarne</button></div>
-        <div class="crumbs"><button data-d="0">Start</button>${path.map((m, i) => `<span>›</span><button data-d="${i + 1}">${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div>
-      </div>
-      <div class="info small">${path.length ? `Po ${esc(fmtPath(path))}: ${total} partii.` : `${total} partii.`} ${path.length % 2 === (color === "w" ? 0 : 1) ? "Twój ruch." : "Ruch rywala."} Kliknij ruch, żeby zejść głębiej.</div>`;
-    box.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => { color = b.dataset.c; path = []; draw(); }));
-    box.querySelectorAll("[data-d]").forEach((b) => b.addEventListener("click", () => { path = path.slice(0, Number(b.dataset.d)); draw(); }));
-    if (!rows.length) return info(box, "Brak dalszych ruchów w zapisanych partiach.");
-    table(box, [
-      { key: "move", label: "Ruch", nowrap: true }, { key: "n", label: "Gry", num: true },
-      { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar },
-    ], rows.slice(0, 12), { onRow: (r) => { if (path.length < 11) { path = [...path, r.move]; draw(); } } });
+  el.insertAdjacentHTML("beforeend", `<h3>Drzewko debiutów</h3>
+    <div class="tree">
+      <div class="seg small tree-color"><button data-c="w">⚪ Białe</button><button data-c="b">⚫ Czarne</button></div>
+      <div class="tree-side"><div class="board"></div>
+        <div class="tree-nav"><button data-nav="start" aria-label="Pozycja początkowa">Od początku</button><button data-nav="back">Cofnij ruch</button></div></div>
+      <div class="tree-main"></div>
+    </div>`);
+  const box = el.lastElementChild, main = box.querySelector(".tree-main"), board = box.querySelector(".board");
+  const t = (state.tree ||= { color: "w", path: [] }); // pozycja zostaje po przejściu do innej zakładki
+  let sel = null, eng = null, chess = new Chess(), moves = [], last = null;
+
+  const go = (path) => { t.path = path; sel = null; draw(); };
+  const step = (san) => { if (t.path.length < TREE_PLIES - 1) go([...t.path, san]); };
+
+  const drawBoard = (rows, still = false) => {
+    // Strzałki: najczęściej grane ruchy, im częstszy, tym mocniejsza.
+    const top = rows.slice(0, 4).map((r) => ({ r, m: moves.find((m) => m.san === r.move) })).filter((x) => x.m);
+    renderBoard(board, {
+      fen: chess.fen(), flip: t.color === "b", last: last ? [last.from, last.to] : null, anim: sel === null && !still ? last : null,
+      arrows: sel ? [] : top.map(({ r, m }) => ({ from: m.from, to: m.to, color: "#4a90d9", opacity: 0.25 + 0.6 * (r.n / rows[0].n) })).reverse(),
+    });
+    if (!sel) return;
+    board.querySelector(`[data-sq="${sel}"]`)?.classList.add("sel");
+    rows.forEach((r) => { const m = moves.find((x) => x.san === r.move && x.from === sel); if (m) board.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt"); });
   };
+
+  let rows = [];
+  const draw = (still = false) => {
+    const { color, path } = t;
+    const sub = games.filter((g) => g.color === color);
+    // Przy zmianie filtrów ścieżka może nie mieć już partii: wracamy do ostatniej pozycji, która je ma.
+    const here = sub.filter((g) => { const m = movesOf(g); return path.every((x, i) => m[i] === x); });
+    if (!here.length && path.length) return go(path.slice(0, -1));
+    rows = openingTree(sub, path, movesOf);
+
+    chess = new Chess(); last = null;
+    const fens = [chess.fen()];
+    // Partia od nietypowej pozycji startowej może mieć ruch, którego tu nie da się wykonać.
+    try { for (const san of path) { last = chess.move(san); fens.push(chess.fen()); } } catch { return go(path.slice(0, fens.length - 1)); }
+    moves = chess.moves({ verbose: true });
+    const theory = !eng ? 0 : fens.slice(1).findIndex((f) => !eng.inBook(f)); // -1: cała ścieżka w teorii
+    const leaves = (san) => { if (!eng || (path.length && theory !== -1) || !moves.some((m) => m.san === san)) return false; const c = new Chess(chess.fen()); c.move(san); return !eng.inBook(c.fen()); };
+    const name = eng && path.length ? eng.openingName(fens) : null;
+    const c = counts(here), mine = (path.length % 2 === 0) === (color === "w");
+
+    box.querySelectorAll("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === color));
+    main.innerHTML = `<div class="tree-pos"><b>${path.length ? esc(name || fmtPath(path)) : "Pozycja początkowa"}</b>
+        ${path.length ? `<div class="crumbs">${path.map((m, i) => `<button data-d="${i + 1}">${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div>` : ""}
+        <div class="tree-sum">${wdlBar({ w: c.W, d: c.D, l: c.L, n: c.n })}<span>${pct(c.W, c.n)}% wygranych</span></div>
+        ${eng && path.length && theory !== -1 ? `<div class="muted">Poza teorią od ruchu ${esc(`${Math.floor(theory / 2) + 1}.${theory % 2 ? ".." : ""} ${path[theory]}`)}</div>` : ""}
+      </div>`;
+    const gamesBtn = `<button type="button" class="tree-games">Pokaż ${c.n === 1 ? "tę partię" : `partie z tej pozycji (${c.n})`}</button>`;
+    board.closest(".tree-side").querySelectorAll("button").forEach((b) => (b.disabled = !path.length));
+    drawBoard(rows, still);
+    if (!rows.length) { info(main, "W Twoich partiach nie ma tu dalszych ruchów."); main.insertAdjacentHTML("beforeend", gamesBtn); return; }
+    main.insertAdjacentHTML("beforeend", `<div class="tree-turn muted">${mine ? "Twój ruch" : "Ruch rywala"}</div>`);
+    table(main, [
+      { key: "move", label: "Ruch", nowrap: true, html: (r) => `<b>${esc(r.move)}</b>${leaves(r.move) ? ` <span class="off-book" title="Tego ruchu nie ma w bazie debiutów">poza teorią</span>` : ""}` },
+      { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar },
+    ], rows.slice(0, 12), { onRow: (r) => step(r.move) });
+    main.insertAdjacentHTML("beforeend", gamesBtn);
+  };
+
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b?.dataset.c) { t.color = b.dataset.c; return go([]); }
+    if (b?.dataset.d) return go(t.path.slice(0, Number(b.dataset.d)));
+    if (b?.dataset.nav) return go(b.dataset.nav === "back" ? t.path.slice(0, -1) : []);
+    if (b?.classList.contains("tree-games")) {
+      const links = new Set(games.filter((g) => g.color === t.color && t.path.every((x, i) => movesOf(g)[i] === x)));
+      state.anaPreset = { games: links, label: t.path.length ? `po ${fmtPath(t.path)}` : t.color === "w" ? "białymi" : "czarnymi" };
+      return switchTab("ana");
+    }
+    const sq = e.target.closest(".sq")?.dataset.sq;
+    if (!sq) return;
+    const hit = rows.find((r) => moves.some((m) => m.san === r.move && m.from === sel && m.to === sq));
+    if (sel && hit) return step(hit.move);
+    sel = sel !== sq && rows.some((r) => moves.some((m) => m.san === r.move && m.from === sq)) ? sq : null;
+    drawBoard(rows, true);
+  });
   draw();
+  // Nazwy debiutów i granica teorii są w bazie, którą doczytujemy osobno (duży plik).
+  engine().then((m) => { eng = m; if (box.isConnected) draw(true); }).catch(() => { /* bez nazw też działa */ });
 }
 
 function tabStats(el, games) {
@@ -890,7 +952,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=129");
+    engineMod = await import("./engine.js?v=130");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1839,6 +1901,7 @@ function tabAnalysis(el, games) {
 
   const PAGE = 25;
   let list = [], shown = 0;
+  let only = preset.games || null; // partie z wybranej pozycji w drzewku debiutów
   const card = (g, i) => {
     const res = { W: ["Wygrana", "win"], D: ["Remis", "draw"], L: ["Porażka", "loss"] }[g.result];
     const time = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}.${g.day.slice(0, 4)}, ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
@@ -1872,7 +1935,7 @@ function tabAnalysis(el, games) {
   const refill = async () => {
     const tok = ++refillTok;
     const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value, an = $("#a-an").value;
-    let next = games.filter((g) => (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
+    let next = games.filter((g) => (!only || only.has(g)) && (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
       && (!day || g.day === day) && (!preset.color || !grp || g.color === preset.color)).slice().reverse();
     if (an === "fav") { const f = favSet(); next = next.filter((g) => g.link && f.has(g.link)); }
     else if (an) {
@@ -1885,9 +1948,9 @@ function tabAnalysis(el, games) {
     const active = [grp, r, day, an].filter(Boolean).length;
     $("#a-filt").classList.toggle("on", active > 0);
     $("#a-filt b").textContent = active; $("#a-filt b").classList.toggle("hidden", !active);
-    $("#a-clear").classList.toggle("hidden", !active && !opp);
+    $("#a-clear").classList.toggle("hidden", !active && !opp && !only);
     const noun = an === "fav" ? " ulubionych partii" : an ? " przeanalizowanych partii" : " partii";
-    $("#a-count").textContent = list.length ? `${list.length}${noun}, od najnowszej.` : an === "fav" ? "Brak ulubionych partii. Kliknij ☆ przy partii, żeby ją zapisać." : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
+    $("#a-count").textContent = list.length ? `${list.length}${noun}${only ? ` ${preset.label}` : ", od najnowszej"}.` : an === "fav" ? "Brak ulubionych partii. Kliknij ☆ przy partii, żeby ją zapisać." : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
     $("#a-list").innerHTML = ""; shown = 0;
     draw();
   };
@@ -1898,7 +1961,7 @@ function tabAnalysis(el, games) {
   });
   $("#a-clear").addEventListener("click", () => {
     ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => ($(sel).value = ""));
-    preset.color = null;
+    preset.color = null; only = null;
     refill();
   });
   $("#a-more").addEventListener("click", draw);

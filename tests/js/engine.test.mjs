@@ -282,3 +282,22 @@ test("wieża za darmo przy −2,7 to błąd rażący", async () => {
   assert.ok(r.cpLoss >= 300);
   assert.equal(classify(r.drop, r.cpLoss), "blunder");
 });
+
+import { buildResult } from "../../docs/js/engine.js";
+import { RULES, analysisKey } from "../../docs/js/rules.js";
+
+test("zapis ze starszymi zasadami przelicza się bez silnika, zapis bez raw zostaje", async () => {
+  const game = { link: "g2", color: "w", pgn: "1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0", clocks: [], tcBase: null };
+  const n = 8;
+  const raw = { evals: [20, 30, 20, 10, 0, 0, 9990, 10000], best: Array(n).fill(null), pv: Array.from({ length: n }, () => []), second: Array(n).fill(null) };
+  const fresh = buildResult(game, raw, 16);
+  assert.equal(fresh.plies.length, 7);
+  assert.equal(fresh.rules, RULES);
+  const stale = { ...fresh, rules: 0, plies: [], accuracy: -1 };
+  const store = new Map([[analysisKey("g2"), stale], [analysisKey("old"), { depth: 16, accuracy: 77 }]]);
+  useCache(async (k) => store.get(k), async (k, v) => store.set(k, v));
+  const r = await cachedAnalysis(game, 12);
+  assert.deepEqual(r, fresh);
+  assert.equal(store.get(analysisKey("g2")).rules, RULES);
+  assert.equal((await cachedAnalysis({ link: "old" }, 12)).accuracy, 77);
+});

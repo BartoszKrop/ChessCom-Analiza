@@ -3,9 +3,10 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=123";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=123";
-import { bookKey, hash } from "./bookkey.js?v=123";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=129";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=129";
+import { bookKey, hash } from "./bookkey.js?v=129";
+import { RULES, analysisKey } from "./rules.js?v=129";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -404,7 +405,6 @@ export const LEVELS = [
   { id: "std", name: "Standard", depth: ANALYSIS_DEPTH },
   { id: "deep", name: "Głęboka", depth: DEEP_DEPTH },
 ];
-const CACHE_PREFIX = "sf|v22|";
 
 // Faza partii w pozycji: debiut do 12. ruchu, końcówka gdy zostało ≤ 6 figur (bez pionów i królów).
 export function phaseOf(fen, moveNo) {
@@ -425,24 +425,25 @@ function uciToSan(fen, uciMoves) {
 export async function cachedAnalysis(game, depth = 0) {
   if (!game.link || !cacheGet) return null;
   try {
-    const r = await cacheGet(CACHE_PREFIX + game.link);
-    return r && (r.depth || 0) >= depth ? r : null;
+    let r = await cacheGet(analysisKey(game.link));
+    if (!r || (r.depth || 0) < depth) return null;
+    // Zapis ze starszymi zasadami oceny: przeliczamy same etykiety z ocen silnika. Zapisy bez `raw` zostają, jak są.
+    if (r.raw && r.rules !== RULES) {
+      r = buildResult(game, { evals: r.evals, best: r.best, ...r.raw }, r.depth);
+      cacheSet?.(analysisKey(game.link), r);
+    }
+    return r;
   } catch { return null; }
 }
 
 let cacheGet = null, cacheSet = null;
 export function useCache(get, set) { cacheGet = get; cacheSet = set; }
 
-// Analiza całej partii. onProgress(done, total). Zwraca null, gdy przerwano.
-export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2 } = {}) {
-  const cached = await cachedAnalysis(game, depth);
-  if (cached) return cached;
-  const my = token || newToken();
-  await start();
+// Pozycje i ruchy partii z PGN; rep[i]: pozycja i powtórzyła się trzeci raz.
+function replay(game) {
   const chess = new Chess();
-  const sans = sanMoves(game.pgn, 1000);
   const fens = [chess.fen()], moves = [], rep = [false];
-  for (const san of sans) {
+  for (const san of sanMoves(game.pgn, 1000)) {
     let mv;
     try { mv = chess.move(san); } catch { break; }
     moves.push(mv);
@@ -450,6 +451,16 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     // Silnik dostaje samą pozycję bez historii, więc nie widzi trzykrotnego powtórzenia: taką pozycję oceniamy jako remis.
     rep.push(chess.isThreefoldRepetition());
   }
+  return { fens, moves, rep };
+}
+
+// Analiza całej partii. onProgress(done, total). Zwraca null, gdy przerwano.
+export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2 } = {}) {
+  const cached = await cachedAnalysis(game, depth);
+  if (cached) return cached;
+  const my = token || newToken();
+  await start();
+  const { fens, moves, rep } = replay(game);
   if (!moves.length) throw new Error("Nie udało się odczytać ruchów tej partii.");
 
   // Ocena każdej pozycji z perspektywy białych (w centypionach) + najlepszy wariant.
@@ -471,6 +482,14 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     onProgress?.(i + 1, fens.length);
   }
 
+  const res = buildResult(game, { evals, best, pv, second }, depth);
+  if (game.link && cacheSet) cacheSet(analysisKey(game.link), res);
+  return res;
+}
+
+// Oceny ruchów, celność i motywy z surowych wyników silnika (bez silnika): tu trafiają wszystkie zmiany zasad.
+export function buildResult(game, { evals, best, pv, second }, depth) {
+  const { fens, moves } = replay(game);
   const clocks = game.clocks?.length ? game.clocks : clocksFromPgn(game.pgn);
   const tcBase = game.tcBase ?? timeBaseFromPgn(game.pgn);
   // Ruchy: utrata szansy wygranej względem oceny przed ruchem (perspektywa strony, która ruszała).
@@ -532,8 +551,8 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     fens, evals, best, plies, depth, tcBase, opening: openingName(fens),
     accuracy: me.accuracy, accuracyOpp: opp.accuracy, counts: me.counts, countsOpp: opp.counts,
     blunders: me.counts.blunder, mistakes: me.counts.mistake + me.counts.miss, inaccuracies: me.counts.inaccuracy,
+    rules: RULES, raw: { pv, second },
   };
-  if (game.link && cacheSet) cacheSet(CACHE_PREFIX + game.link, res);
   return res;
 }
 

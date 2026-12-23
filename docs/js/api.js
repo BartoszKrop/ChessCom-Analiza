@@ -56,6 +56,18 @@ export async function cacheSet(key, value) {
   } catch { /* brak miejsca itp. – trudno */ }
 }
 
+// Wszystkie zapisy o kluczach zaczynających się od `prefix`, jako pary [klucz, wartość].
+export async function cacheEntries(prefix) {
+  const d = await db();
+  if (!d) return [];
+  return new Promise((resolve) => {
+    const out = [];
+    const req = d.transaction("months").objectStore("months").openCursor(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
+    req.onsuccess = () => { const c = req.result; if (!c) return resolve(out); out.push([c.key, c.value]); c.continue(); };
+    req.onerror = () => resolve(out);
+  });
+}
+
 // ---------------------------------------------------------------- HTTP
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

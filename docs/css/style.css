@@ -591,3 +591,4 @@ body.noscroll #to-top { display: none; }
 .fav-btn.on { color: #f5b301; }
 .fav-btn.fav-head { margin-left: auto; margin-right: 8px; padding: 0 6px; }
 .game-card.unfav { opacity: .5; }
+.backup { margin-top: 8px; }

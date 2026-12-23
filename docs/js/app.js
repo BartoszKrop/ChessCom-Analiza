@@ -1,8 +1,9 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=128";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=128";
 import { renderBoard } from "./board.js?v=128";
 import { patterns } from "./insights.js?v=128";
 import { RULES, analysisKey } from "./rules.js?v=128";
+import { makeBackup, mergeBackup } from "./backup.js?v=128";
 import { startTrainer } from "./trainer.js?v=128";
 import { initInstallPrompt } from "./install.js?v=128";
 import { disablePageZoom } from "./nozoom.js?v=128";
@@ -1568,6 +1569,39 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   panel.focus({ preventScroll: true });
 }
 
+// ----- Kopia zapasowa (stopka strony)
+function initBackup() {
+  $("#bk-save").addEventListener("click", async () => {
+    const data = makeBackup([...favSet()], await cacheEntries(analysisKey("")));
+    const n = Object.keys(data.analyses).length;
+    const file = new File([JSON.stringify(data)], `chessstats-kopia-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
+    // Na telefonie (zwłaszcza w aplikacji z ekranu głównego) okno udostępniania działa pewniej niż pobieranie.
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast(`Zapisano kopię: analizy ${n}, ulubione ${data.favorites.length}.`);
+  });
+  $("#bk-load").addEventListener("click", () => $("#bk-file").click());
+  $("#bk-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const r = await mergeBackup(JSON.parse(await f.text()), { favorites: [...favSet()], get: cacheGet, set: cacheSet });
+      store.set(FAV_KEY, JSON.stringify(r.favorites));
+      toast(`Wczytano kopię: nowe analizy ${r.added}, nowe ulubione ${r.newFavorites}.`);
+      if (state.data) renderTab();
+    } catch (err) {
+      toast(err instanceof SyntaxError ? "Nie udało się odczytać pliku." : err.message);
+    }
+  });
+}
+
 // ----- Analiza wielu partii
 function batchBox(el, getList) {
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch">
@@ -2042,6 +2076,7 @@ window.addEventListener("resize", () => {
 });
 
 async function init() {
+  initBackup();
   $("#theme").value = store.get("theme", "chesscom");
   applyTheme($("#theme").value);
   $("#op-lang").value = state.opLang;

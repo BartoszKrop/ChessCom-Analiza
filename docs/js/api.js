@@ -2,7 +2,7 @@
 // Zakończone miesiące Chess.com trzymamy w IndexedDB, bo się nie zmieniają:
 // drugie wejście na profil pobiera tylko bieżący miesiąc.
 
-import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=131";
+import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=132";
 
 export class PlayerNotFound extends Error {}
 export class ApiError extends Error {}
@@ -54,6 +54,18 @@ export async function cacheSet(key, value) {
   try {
     d.transaction("months", "readwrite").objectStore("months").put(value, key);
   } catch { /* brak miejsca itp. – trudno */ }
+}
+
+// Wszystkie zapisy o kluczach zaczynających się od `prefix`, jako pary [klucz, wartość].
+export async function cacheEntries(prefix) {
+  const d = await db();
+  if (!d) return [];
+  return new Promise((resolve) => {
+    const out = [];
+    const req = d.transaction("months").objectStore("months").openCursor(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
+    req.onsuccess = () => { const c = req.result; if (!c) return resolve(out); out.push([c.key, c.value]); c.continue(); };
+    req.onerror = () => resolve(out);
+  });
 }
 
 // ---------------------------------------------------------------- HTTP

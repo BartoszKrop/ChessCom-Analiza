@@ -698,3 +698,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 
 /* Cyfry w tabelach i licznikach mają równą szerokość, żeby kolumny się nie rozjeżdżały. */
 table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: tabular-nums; }
+
+.backup { margin-top: 8px; }
+@media (max-width: 760px) { footer { padding-bottom: calc(76px + var(--nav)); } }

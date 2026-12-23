@@ -1,20 +1,21 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet } from "./api.js?v=131";
-import { renderBoard } from "./board.js?v=131";
-import { patterns } from "./insights.js?v=131";
-import { focusItems, MIN_GAMES } from "./focus.js?v=131";
-import { RULES, analysisKey } from "./rules.js?v=131";
-import { startTrainer } from "./trainer.js?v=131";
-import { initInstallPrompt } from "./install.js?v=131";
-import { disablePageZoom } from "./nozoom.js?v=131";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=131";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=131";
-import { tOpening, tReason } from "./i18n.js?v=131";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=132";
+import { renderBoard } from "./board.js?v=132";
+import { patterns } from "./insights.js?v=132";
+import { focusItems, MIN_GAMES } from "./focus.js?v=132";
+import { RULES, analysisKey } from "./rules.js?v=132";
+import { makeBackup, mergeBackup } from "./backup.js?v=132";
+import { startTrainer } from "./trainer.js?v=132";
+import { initInstallPrompt } from "./install.js?v=132";
+import { disablePageZoom } from "./nozoom.js?v=132";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=132";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=132";
+import { tOpening, tReason } from "./i18n.js?v=132";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=131";
+} from "./stats.js?v=132";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -990,7 +991,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=131");
+    engineMod = await import("./engine.js?v=132");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1709,6 +1710,39 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   panel.focus({ preventScroll: true });
 }
 
+// ----- Kopia zapasowa (stopka strony)
+function initBackup() {
+  $("#bk-save").addEventListener("click", async () => {
+    const data = makeBackup([...favSet()], await cacheEntries(analysisKey("")));
+    const n = Object.keys(data.analyses).length;
+    const file = new File([JSON.stringify(data)], `chessstats-kopia-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
+    // Na telefonie (zwłaszcza w aplikacji z ekranu głównego) okno udostępniania działa pewniej niż pobieranie.
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast(`Zapisano kopię: analizy ${n}, ulubione ${data.favorites.length}.`);
+  });
+  $("#bk-load").addEventListener("click", () => $("#bk-file").click());
+  $("#bk-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const r = await mergeBackup(JSON.parse(await f.text()), { favorites: [...favSet()], get: cacheGet, set: cacheSet });
+      store.set(FAV_KEY, JSON.stringify(r.favorites));
+      toast(`Wczytano kopię: nowe analizy ${r.added}, nowe ulubione ${r.newFavorites}.`);
+      if (state.data) renderTab();
+    } catch (err) {
+      toast(err instanceof SyntaxError ? "Nie udało się odczytać pliku." : err.message);
+    }
+  });
+}
+
 // ----- Analiza wielu partii
 function batchBox(el, getList) {
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch">
@@ -2205,6 +2239,7 @@ window.addEventListener("resize", () => {
 });
 
 async function init() {
+  initBackup();
   $("#theme").value = store.get("theme", "chesscom");
   applyTheme($("#theme").value);
   $("#op-lang").value = state.opLang;

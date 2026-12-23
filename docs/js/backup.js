@@ -1,0 +1,21 @@
+// Kopia zapasowa: ulubione partie i analizy Stockfisha do pliku i z powrotem (np. przeniesienie z telefonu na komputer).
+import { analysisKey } from "./rules.js?v=132";
+
+const PREFIX = analysisKey("");
+
+export const makeBackup = (favorites, entries) => ({ app: "chessstats", version: 1, favorites, analyses: Object.fromEntries(entries.filter(([, v]) => v?.plies)) });
+
+// Łączy kopię z tym, co już jest: ulubione sumujemy, z dwóch analiz tej samej partii zostaje głębsza.
+export async function mergeBackup(data, { favorites, get, set }) {
+  if (data?.app !== "chessstats" || !Array.isArray(data.favorites) || typeof data.analyses !== "object") throw new Error("To nie jest plik kopii ChessStats.");
+  let added = 0;
+  for (const [k, v] of Object.entries(data.analyses || {})) {
+    if (!k.startsWith(PREFIX) || !Array.isArray(v?.plies)) continue;
+    const old = await get(k);
+    if (old && (old.depth || 0) >= (v.depth || 0)) continue;
+    await set(k, v);
+    added++;
+  }
+  const favs = [...new Set([...favorites, ...data.favorites.filter((x) => typeof x === "string")])];
+  return { favorites: favs, added, newFavorites: favs.length - favorites.length };
+}

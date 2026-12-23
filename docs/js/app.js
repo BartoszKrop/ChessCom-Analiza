@@ -1,21 +1,21 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=132";
-import { renderBoard } from "./board.js?v=132";
-import { patterns } from "./insights.js?v=132";
-import { focusItems, MIN_GAMES } from "./focus.js?v=132";
-import { RULES, analysisKey } from "./rules.js?v=132";
-import { makeBackup, mergeBackup } from "./backup.js?v=132";
-import { startTrainer, trainingItems } from "./trainer.js?v=132";
-import { initInstallPrompt } from "./install.js?v=132";
-import { disablePageZoom } from "./nozoom.js?v=132";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=132";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=132";
-import { tOpening, tReason } from "./i18n.js?v=132";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=133";
+import { renderBoard } from "./board.js?v=133";
+import { patterns } from "./insights.js?v=133";
+import { focusItems, MIN_GAMES } from "./focus.js?v=133";
+import { RULES, analysisKey } from "./rules.js?v=133";
+import { makeBackup, mergeBackup } from "./backup.js?v=133";
+import { startTrainer, trainingItems } from "./trainer.js?v=133";
+import { initInstallPrompt } from "./install.js?v=133";
+import { disablePageZoom } from "./nozoom.js?v=133";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=133";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=133";
+import { tOpening, tReason } from "./i18n.js?v=133";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=132";
+} from "./stats.js?v=133";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -992,7 +992,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=132");
+    engineMod = await import("./engine.js?v=133");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

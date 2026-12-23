@@ -1,23 +1,36 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=128";
-import { renderBoard } from "./board.js?v=128";
-import { patterns } from "./insights.js?v=128";
-import { RULES, analysisKey } from "./rules.js?v=128";
-import { makeBackup, mergeBackup } from "./backup.js?v=128";
-import { startTrainer } from "./trainer.js?v=128";
-import { initInstallPrompt } from "./install.js?v=128";
-import { disablePageZoom } from "./nozoom.js?v=128";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=128";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=128";
-import { tOpening, tReason } from "./i18n.js?v=128";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=129";
+import { renderBoard } from "./board.js?v=129";
+import { patterns } from "./insights.js?v=129";
+import { RULES, analysisKey } from "./rules.js?v=129";
+import { makeBackup, mergeBackup } from "./backup.js?v=129";
+import { startTrainer } from "./trainer.js?v=129";
+import { initInstallPrompt } from "./install.js?v=129";
+import { disablePageZoom } from "./nozoom.js?v=129";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=129";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=129";
+import { tOpening, tReason } from "./i18n.js?v=129";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=128";
+} from "./stats.js?v=129";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Ikony interfejsu: jeden liniowy styl, kolor z otoczenia (currentColor).
+const UI_ICONS = {
+  ana: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/><path d="M12 4h8v8h-8zM4 12h8v8H4z" fill="currentColor" fill-opacity=".35" stroke="none"/>',
+  stats: '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
+  ins: '<path d="M9 18h6M10 21h4M8.5 14.5A6 6 0 1 1 15.5 14.5c-.6.6-1 1.2-1 2v1.5h-5V16.5c0-.8-.4-1.4-1-2z"/>',
+  open: '<path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5c-3-.5-6 0-8 1.5zM12 6v14.5"/>',
+  h2h: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c0-3 2.5-5 5.5-5 1.6 0 3 .5 4 1.5M21.5 19c0-3-2.5-5-5.5-5-1.6 0-3 .5-4 1.5"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  pawn: '<circle cx="12" cy="7" r="3.5"/><path d="M9 10.5h6M10.5 10.5c0 3-1 5-3 7h9c-2-2-3-4-3-7M6 20.5h12"/>',
+  knight: '<path d="M7 21h11M9 21c0-5 1-7 3-9-3 0-5-2-5-4l4-5 1 2 4 2v5c0 4 2 5 2 9"/>',
+};
+const uiIcon = (k, size = 20) => `<svg class="ui" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_ICONS[k]}</svg>`;
 
 // Plotly (duży plik) ładujemy dopiero przy pierwszym wykresie, żeby strona startowa była lekka.
 // Najpierw własna kopia (docs/vendor/plotly), bo CDN bywa blokowany na komputerach (adblock, firmowa sieć);
@@ -511,8 +524,25 @@ function showResults() {
   renderResults();
 }
 
-const MY_TABS = [["ana", "🧠 Analiza"], ["stats", "📊 Statystyki"], ["ins", "💡 Wnioski"], ["hist", "📅 Historia"], ["time", "⏳ Czas"], ["open", "🔬 Debiuty"]];
-const CMP_TABS = [["cana", "🧠 Analiza"], ["cstats", "📊 Ogólne"], ["cins", "💡 Wnioski"], ["chist", "📅 Historia"], ["ctime", "⏳ Czas"], ["copen", "🔬 Debiuty"], ["h2h", "🥊 H2H"]];
+// [klucz, nazwa, ikona]. Historia i Czas są częściami Statystyk (przełącznik na górze zakładki).
+const MY_TABS = [["ana", "Analiza", "ana"], ["stats", "Statystyki", "stats"], ["ins", "Wnioski", "ins"], ["open", "Debiuty", "open"]];
+const CMP_TABS = [["cana", "Analiza", "ana"], ["cstats", "Statystyki", "stats"], ["cins", "Wnioski", "ins"], ["copen", "Debiuty", "open"], ["h2h", "H2H", "h2h"]];
+const STAT_SUBS = [["gen", "Ogólne"], ["hist", "Historia"], ["time", "Czas"]];
+const statSub = () => { const s = store.get("statSub", "gen"); return STAT_SUBS.some(([k]) => k === s) ? s : "gen"; };
+function tabStatsAll(el, parts, args) {
+  const cur = statSub();
+  const bar = document.createElement("div");
+  bar.className = "seg small sub-seg";
+  bar.innerHTML = STAT_SUBS.map(([k, l]) => `<button data-sub="${k}" class="${k === cur ? "on" : ""}" aria-pressed="${k === cur}">${l}</button>`).join("");
+  bar.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-sub]")?.dataset.sub;
+    if (!k || k === cur) return;
+    store.set("statSub", k);
+    renderTab();
+  });
+  el.appendChild(bar);
+  parts[cur](el, ...args);
+}
 
 // Nagłówek wyników: nick, awatar, kafelki rankingu.
 function renderHeader() {
@@ -521,7 +551,7 @@ function renderHeader() {
   const av = $("#avatar");
   av.onerror = () => av.classList.add("hidden");
   if (d.profile.avatar) { av.src = d.profile.avatar; av.classList.remove("hidden"); } else av.classList.add("hidden");
-  document.querySelectorAll("#view button").forEach((b) => b.classList.toggle("on", b.dataset.view === state.view));
+  document.querySelectorAll("#view [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === state.view));
 
   const cmp = state.view === "compare";
   $("#rival-box").classList.toggle("hidden", !cmp || !!state.rival);
@@ -548,14 +578,17 @@ function renderResults() {
   $("#filters").classList.toggle("hidden", !showContent);
   $("#tabs").classList.toggle("hidden", !showContent);
   $("#tab-content").classList.toggle("hidden", !showContent);
-  if (!showContent) return;
+  if (!showContent) { $("#rival-change").classList.add("hidden"); return; }
 
   let tabs = cmp ? CMP_TABS : MY_TABS;
   if (cmp && !d.platforms.includes(state.rival.plat)) tabs = tabs.filter(([k]) => k !== "h2h");
+  $("#rival-change").classList.toggle("hidden", !cmp);
   if (!state.tab) state.tab = store.get("tab:" + (cmp ? "cmp" : "my"), null);
+  // Zapamiętana dawna zakładka Historia albo Czas: dziś to część Statystyk.
+  const old = /^c?(hist|time)$/.exec(state.tab || "");
+  if (old) { store.set("statSub", old[1]); state.tab = cmp ? "cstats" : "stats"; store.set("tab:" + (cmp ? "cmp" : "my"), state.tab); }
   if (!tabs.some(([k]) => k === state.tab)) state.tab = tabs[0][0];
-  $("#tabs").innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}">${l}</button>`).join("")
-    + (cmp ? `<button data-tab="__rival" title="Zmień rywala">🔄 Inny rywal</button>` : "");
+  $("#tabs").innerHTML = tabs.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}"${k === state.tab ? ' aria-current="page"' : ""}>${uiIcon(ic, 22)}<span>${l}</span></button>`).join("");
   renderTab();
 }
 
@@ -569,23 +602,31 @@ function renderTab() {
   if (state.view === "compare") {
     if (!state.rival) return;
     const g2 = filterGames(state.rival.games, f);
-    ({ cstats: tabCompareStats, cins: tabCompareIns, cana: tabCompareAna, chist: tabCompareHist, ctime: tabCompareTime, copen: tabCompareOpen, h2h: tabH2H })[state.tab](el, g1, g2);
+    ({ cstats: (e, ...a) => tabStatsAll(e, { gen: tabCompareStats, hist: tabCompareHist, time: tabCompareTime }, a), cins: tabCompareIns, cana: tabCompareAna, copen: tabCompareOpen, h2h: tabH2H })[state.tab](el, g1, g2);
     fitCharts();
     return;
   }
   if (!g1.length) return info(el, "Brak partii dla wybranych filtrów.");
-  ({ stats: tabStats, ins: tabInsights, hist: tabHist, time: tabTime, open: tabOpen, ana: tabAnalysis })[state.tab](el, g1);
+  ({ stats: (e, ...a) => tabStatsAll(e, { gen: tabStats, hist: tabHist, time: tabTime }, a), ins: tabInsights, open: tabOpen, ana: tabAnalysis })[state.tab](el, g1);
   fitCharts();
 }
 
 function switchTab(tab) {
   if (tab !== "ana") endLatestSession();
   state.tab = tab;
-  if (tab !== "__rival") store.set("tab:" + (state.view === "compare" ? "cmp" : "my"), tab);
-  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
+  store.set("tab:" + (state.view === "compare" ? "cmp" : "my"), tab);
+  document.querySelectorAll("#tabs button").forEach((x) => {
+    const on = x.dataset.tab === tab;
+    x.classList.toggle("on", on);
+    if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
   renderTab();
-  $("#tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+  // Po zmianie zakładki zaczynamy od jej góry; gdy nagłówek jest widoczny, nic nie przewijamy.
+  const top = $("#tab-content").getBoundingClientRect().top;
+  if (top < 0) scrollTo({ top: scrollY + top - (bottomNav() ? 8 : $("#tabs").offsetHeight + 8) });
 }
+// Na wąskich ekranach zakładki są paskiem na dole (ten sam próg co w style.css).
+const bottomNav = () => matchMedia("(max-width: 760px)").matches;
 
 // Wykresy w siatce rysowane są zanim siatka ułoży kolumny, więc po renderze dopasowujemy szerokość.
 function fitCharts() {
@@ -850,7 +891,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=128");
+    engineMod = await import("./engine.js?v=129");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -990,7 +1031,7 @@ async function runSf(panel, g, depth = null, reopenFull = false) {
     if (!res) return panel.remove();
     sfViewer(panel, g, res, eng, (d, full) => runSf(panel, g, d, full));
     if (reopenFull) panel._openFull?.();
-    document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(g.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(res.accuracy)}%`));
+    markSf(g.link, res);
   } catch (err) {
     panel.innerHTML = `<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
   }
@@ -1634,7 +1675,7 @@ function batchRunner(btn, prog, out, idleLabel, getPrev) {
         bar.style.width = `${((gi + (t ? d / t : 0)) / gt) * 100}%`;
         lbl.textContent = t ? `Partia ${gi + 1} z ${gt} · pozycja ${d}/${t}` : `Gotowe ${gi} z ${gt}`;
       },
-      onResult: (g, r) => document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(g.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(r.accuracy)}%`)),
+      onResult: (g, r) => markSf(g.link, r),
     });
     running = false;
     btn.textContent = idleLabel;
@@ -1747,7 +1788,7 @@ function renderBatch(out, results, eng, prevResults = []) {
 function renderBatchBody(out, results, eng, prevResults = []) {
   out.innerHTML = "";
   // Przeanalizowane partie od razu pokazują celność na przyciskach i otwierają się z zapamiętanym wynikiem.
-  results.forEach(({ game, res }) => game.link && document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(game.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(res.accuracy)}%`)));
+  results.forEach(({ game, res }) => game.link && markSf(game.link, res));
   // Partie, w których zrobiłeś mniej niż MIN_OWN ruchów (porzucone, szybkie poddania), nie mają sensownej celności: pomijamy je.
   const rs = results.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
   const skipped = results.length - rs.length, n = rs.length;
@@ -1804,6 +1845,10 @@ function renderBatchBody(out, results, eng, prevResults = []) {
 }
 
 const RESULT_ICON = { W: "🟢", L: "🔴", D: "⚪️" };
+// Przycisk analizy na karcie partii: po analizie pokazuje celność.
+function markSf(link, res) {
+  document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => { b.classList.add("done"); b.innerHTML = `Celność <b>${Math.round(res.accuracy)}%</b>`; });
+}
 const MODE_ICON = { Blitz: "⚡️", Rapid: "😴", Bullet: "💨" };
 
 function tabAnalysis(el, games) {
@@ -1811,13 +1856,15 @@ function tabAnalysis(el, games) {
   state.anaPreset = null;
   const groups = [...new Set(games.map((g) => g.group))].sort((a, b) => tOpening(a, state.opLang).localeCompare(tOpening(b, state.opLang)));
   el.insertAdjacentHTML("beforeend", `<div class="game-pick">
-    <label>Rywal <input id="a-opp" autocomplete="off" placeholder="Szukaj po nicku"></label>
+    <label class="gp-opp"><span>Rywal</span> <input id="a-opp" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Szukaj rywala"></label>
+    <button type="button" id="a-filt" class="gp-toggle" aria-expanded="false" aria-controls="a-more-filters" aria-label="Filtry partii" title="Filtry partii">${uiIcon("filter")}<b class="hidden"></b></button>
+    <div class="gp-more" id="a-more-filters">
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
     <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">Z ruchem !!</option><option value="great">Z ruchem !</option><option value="blunder">Z błędem rażącym ??</option></select></label>
-  </div>
-  <div id="a-count" class="info small"></div>
+  </div></div>
+  <div class="gp-count"><span id="a-count" class="muted"></span><button type="button" id="a-clear" class="link-btn hidden">Wyczyść filtry</button></div>
   <div id="a-list" class="game-list"></div>
   <button id="a-more" class="more hidden">Pokaż więcej</button>`);
   batchBox(el, () => list);
@@ -1828,17 +1875,18 @@ function tabAnalysis(el, games) {
   let list = [], shown = 0;
   const card = (g, i) => {
     const res = { W: ["Wygrana", "win"], D: ["Remis", "draw"], L: ["Porażka", "loss"] }[g.result];
-    const time = `${g.day} ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
+    const time = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}.${g.day.slice(0, 4)}, ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
     return `<div class="game-card ${res[1]}">
       <div class="gc-main">
-        <div class="gc-top">${favBtn(g)}<b class="gc-res">${res[0]}</b> <span class="gc-meta">${MODE_ICON[g.mode] || ""} ${g.mode} · ${g.color === "w" ? "⚪" : "⚫"} · ${g.moves} ruchów · ${time}</span></div>
+        <div class="gc-top">${favBtn(g)}<b class="gc-res">${res[0]}</b> <span class="gc-meta">${MODE_ICON[g.mode] || ""} ${g.mode} · ${g.color === "w" ? "⚪" : "⚫"} · ${g.moves} ruchów</span></div>
         <div class="gc-opp">vs <b>${esc(g.opp)}</b> (${g.oppElo}) · Ty: ${g.elo}</div>
         <div class="gc-open">${esc(tOpening(g.group, state.opLang))}${g.opening && g.opening !== g.group ? ` · <span class="muted">${esc(g.opening)}</span>` : ""}</div>
       </div>
       <div class="gc-actions">
-        ${g.link ? `<a href="${esc(g.link)}" target="_blank" rel="noopener">${g.platform === "Lichess" ? "Lichess" : "Chess.com"}</a>` : ""}
-        ${g.platform === "Lichess" ? "" : `<button data-i="${i}" class="gc-ana">Analiza Lichess</button>`}
-        ${g.link ? `<button data-i="${i}" data-link="${esc(g.link)}" class="gc-sf">🔍 Stockfish</button>` : ""}
+        <span class="gc-when">${time}</span>
+        ${g.link ? `<a class="gc-ico" href="${esc(g.link)}" target="_blank" rel="noopener" title="Otwórz na ${g.platform}" aria-label="Otwórz na ${g.platform}">${uiIcon(g.platform === "Lichess" ? "knight" : "pawn", 22)}</a>` : ""}
+        ${g.platform === "Lichess" ? "" : `<button data-i="${i}" class="gc-ico gc-ana" title="Analiza na Lichess" aria-label="Analiza na Lichess">${uiIcon("knight", 22)}</button>`}
+        ${g.link ? `<button data-i="${i}" data-link="${esc(g.link)}" class="gc-sf">Stockfish</button>` : ""}
       </div>
     </div>`;
   };
@@ -1849,7 +1897,7 @@ function tabAnalysis(el, games) {
     page.forEach(async (g) => {
       if (!g.link) return;
       const r = await savedAnalysis(g);
-      if (r) document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(g.link)}"]`).forEach((b) => (b.textContent = `🔍 ${Math.round(r.accuracy)}%`));
+      if (r) markSf(g.link, r);
     });
     shown = Math.min(shown + PAGE, list.length);
     $("#a-more").classList.toggle("hidden", shown >= list.length);
@@ -1868,12 +1916,25 @@ function tabAnalysis(el, games) {
       next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
     }
     list = next;
+    const active = [grp, r, day, an].filter(Boolean).length;
+    $("#a-filt").classList.toggle("on", active > 0);
+    $("#a-filt b").textContent = active; $("#a-filt b").classList.toggle("hidden", !active);
+    $("#a-clear").classList.toggle("hidden", !active && !opp);
     const noun = an === "fav" ? " ulubionych partii" : an ? " przeanalizowanych partii" : " partii";
     $("#a-count").textContent = list.length ? `${list.length}${noun}, od najnowszej.` : an === "fav" ? "Brak ulubionych partii. Kliknij ☆ przy partii, żeby ją zapisać." : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
     $("#a-list").innerHTML = ""; shown = 0;
     draw();
   };
   ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
+  $("#a-filt").addEventListener("click", () => {
+    const open = $("#a-more-filters").classList.toggle("open");
+    $("#a-filt").setAttribute("aria-expanded", String(open));
+  });
+  $("#a-clear").addEventListener("click", () => {
+    ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => ($(sel).value = ""));
+    preset.color = null;
+    refill();
+  });
   $("#a-more").addEventListener("click", draw);
   $("#a-list").addEventListener("click", async (e) => {
     const fav = e.target.closest(".fav-btn");
@@ -1883,14 +1944,15 @@ function tabAnalysis(el, games) {
     const btn = e.target.closest(".gc-ana");
     if (!btn) return;
     const g = list[Number(btn.dataset.i)];
-    btn.disabled = true; btn.textContent = "Wysyłanie...";
+    btn.disabled = true; toast("Wysyłam partię na Lichess…");
     const url = await importToLichess(g.pgn);
     if (url) {
-      btn.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" class="primary-link">Otwórz analizę ➡️</a>`;
+      btn.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" class="gc-ico ready" title="Otwórz analizę na Lichess" aria-label="Otwórz analizę na Lichess">${uiIcon("knight")}</a>`;
       window.open(url, "_blank", "noopener");
     } else {
       try { await navigator.clipboard.writeText(g.pgn); } catch { /* brak uprawnień */ }
-      btn.outerHTML = `<a href="https://lichess.org/paste" target="_blank" rel="noopener">PGN w schowku → wklej na Lichess</a>`;
+      btn.outerHTML = `<a href="https://lichess.org/paste" target="_blank" rel="noopener" class="gc-ico ready" title="Wklej partię na Lichess" aria-label="Wklej partię na Lichess">${uiIcon("knight")}</a>`;
+      toast("Zapis partii jest w schowku. Stuknij ikonę Lichess jeszcze raz i wklej go.");
     }
   });
   refill();
@@ -2088,18 +2150,13 @@ async function init() {
   $("#refresh-btn").addEventListener("click", () => sync());
   $("#change-btn").addEventListener("click", changePlayer);
   $("#rival-form").addEventListener("submit", loadRival);
-  document.querySelectorAll("#view button").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; state.tab = null; renderResults(); }));
+  document.querySelectorAll("#view [data-view]").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; state.tab = null; renderResults(); }));
   $("#tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.tab === "__rival") { state.rival = null; renderResults(); return; }
-    if (b.dataset.tab !== "ana") endLatestSession();
-    state.tab = b.dataset.tab;
-    store.set("tab:" + (state.view === "compare" ? "cmp" : "my"), state.tab);
-    document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-    b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-    renderTab();
+    switchTab(b.dataset.tab);
   });
+  $("#rival-change").addEventListener("click", () => { state.rival = null; renderResults(); });
   ["#f-from", "#f-to"].forEach((s) => $(s).addEventListener("change", () => {
     document.querySelectorAll("#presets button").forEach((b) => b.classList.remove("on"));
     readFilters();

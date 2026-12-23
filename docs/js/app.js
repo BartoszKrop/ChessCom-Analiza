@@ -1,21 +1,21 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=133";
-import { renderBoard } from "./board.js?v=133";
-import { patterns } from "./insights.js?v=133";
-import { focusItems, MIN_GAMES } from "./focus.js?v=133";
-import { RULES, analysisKey } from "./rules.js?v=133";
-import { makeBackup, mergeBackup } from "./backup.js?v=133";
-import { startTrainer, trainingItems } from "./trainer.js?v=133";
-import { initInstallPrompt } from "./install.js?v=133";
-import { disablePageZoom } from "./nozoom.js?v=133";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=133";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=133";
-import { tOpening, tReason } from "./i18n.js?v=133";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=134";
+import { renderBoard } from "./board.js?v=134";
+import { patterns } from "./insights.js?v=134";
+import { focusItems, MIN_GAMES } from "./focus.js?v=134";
+import { RULES, analysisKey } from "./rules.js?v=134";
+import { makeBackup, mergeBackup } from "./backup.js?v=134";
+import { startTrainer, trainingItems } from "./trainer.js?v=134";
+import { initInstallPrompt } from "./install.js?v=134";
+import { disablePageZoom } from "./nozoom.js?v=134";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=134";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=134";
+import { tOpening, tReason } from "./i18n.js?v=134";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=133";
+} from "./stats.js?v=134";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -562,9 +562,14 @@ function tabStatsAll(el, parts, args) {
 function renderHeader() {
   const d = state.data;
   $("#player-name").textContent = d.name;
-  const av = $("#avatar");
-  av.onerror = () => av.classList.add("hidden");
-  if (d.profile.avatar) { av.src = d.profile.avatar; av.classList.remove("hidden"); } else av.classList.add("hidden");
+  const av = $("#avatar"), ph = $("#avatar-ph");
+  // Bez zdjęcia pokazujemy pierwszą literę nicku, żeby układ się nie zmieniał.
+  ph.textContent = d.name[0].toUpperCase();
+  const pic = (on) => { av.classList.toggle("hidden", !on); ph.classList.toggle("hidden", on); };
+  av.onerror = () => pic(false);
+  if (d.profile.avatar) av.src = d.profile.avatar;
+  pic(!!d.profile.avatar);
+  $("#player-sub").textContent = state.view === "compare" && state.rival ? `kontra ${state.rival.name}` : `${d.platforms.join(" + ")} · ${plGames(d.games.length)}`;
   document.querySelectorAll("#view [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === state.view));
 
   const cmp = state.view === "compare";
@@ -992,7 +997,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=133");
+    engineMod = await import("./engine.js?v=134");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

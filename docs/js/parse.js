@@ -137,6 +137,12 @@ export function timeBaseFromPgn(pgn) {
   return m ? Number(m[1]) : null;
 }
 
+// Dodatek za ruch w sekundach ("180+2" → 2). Zegar w zapisie jest już po doliczeniu dodatku.
+export function incFromPgn(pgn) {
+  const m = String(pgn || "").match(/\[TimeControl "\d+\+(\d+)"\]/);
+  return m ? Number(m[1]) : 0;
+}
+
 export function moveTimesFromLichess(clocks, isWhite) {
   if (!clocks || clocks.length < 4) return [];
   return clockDeltas(every2(clocks, isWhite ? 0 : 1).map((c) => c / 100));
@@ -179,7 +185,7 @@ export function parseLichessGame(g, user, account) {
     opp: g.players[op]?.user?.name || "Anonim", color: my === "white" ? "w" : "b",
     reason: g.status, pgn: g.moves || "", link: `https://lichess.org/${g.id}`,
     moveTimes: moveTimesFromLichess(g.clocks, my === "white"),
-    clocks: (g.clocks || []).map((c) => c / 100), tcBase: g.clock?.initial ?? null,
+    clocks: (g.clocks || []).map((c) => c / 100), tcBase: g.clock?.initial ?? null, tcInc: g.clock?.increment ?? 0,
   };
 }
 

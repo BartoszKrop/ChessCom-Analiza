@@ -1,21 +1,22 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=135";
-import { renderBoard } from "./board.js?v=135";
-import { patterns } from "./insights.js?v=135";
-import { focusItems, MIN_GAMES } from "./focus.js?v=135";
-import { RULES, analysisKey } from "./rules.js?v=135";
-import { makeBackup, mergeBackup } from "./backup.js?v=135";
-import { startTrainer, trainingItems } from "./trainer.js?v=135";
-import { initInstallPrompt } from "./install.js?v=135";
-import { disablePageZoom } from "./nozoom.js?v=135";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=135";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=135";
-import { tOpening, tReason } from "./i18n.js?v=135";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=137";
+import { renderBoard } from "./board.js?v=137";
+import { patterns } from "./insights.js?v=137";
+import { focusItems, MIN_GAMES } from "./focus.js?v=137";
+import { RULES, analysisKey } from "./rules.js?v=137";
+import { makeBackup, mergeBackup } from "./backup.js?v=137";
+import { startTrainer, trainingItems } from "./trainer.js?v=137";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=137";
+import { initInstallPrompt } from "./install.js?v=137";
+import { disablePageZoom } from "./nozoom.js?v=137";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=137";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=137";
+import { tOpening, tReason } from "./i18n.js?v=137";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=135";
+} from "./stats.js?v=137";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -693,12 +694,29 @@ function tabInsights(el, allGames) {
     }));
   };
   // Wzorce tylko z partii już przeanalizowanych (zapis w przeglądarce).
-  const refreshFocus = async () => {
-    const rs = (await Promise.all(analyzable.map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies && enoughMoves(x));
-    if (rs.length >= 5 && focusBox.isConnected) drawFocus(patterns(rs));
+  // Od razu po wejściu pokazujemy z nich wnioski; `fresh`: wyniki właśnie skończonej analizy (gdyby zapis się nie udał).
+  let showTok = 0;
+  const showSaved = async (fresh = []) => {
+    const tok = ++showTok, by = new Map(fresh.map((x) => [x.game.link, x.res]));
+    const rs = (await Promise.all(analyzable.map(async (game) => ({ game, res: by.get(game.link) || await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies);
+    if (tok !== showTok || !focusBox.isConnected) return;
+    const full = rs.filter(enoughMoves), missing = analyzable.length - rs.length;
+    if (full.length >= 5) drawFocus(patterns(full));
+    if (!rs.length) return;
+    goLabel = missing ? `Przeanalizuj brakujące partie (${missing})` : "Wszystkie partie przeanalizowane";
+    if (!goBtn.dataset.running) { goBtn.textContent = goLabel; goBtn.disabled = !missing; }
+    const [eng, prev] = await Promise.all([engine().catch(() => null), getPrev().catch(() => [])]);
+    if (!eng || tok !== showTok || !out.isConnected) return;
+    const paint = () => {
+      renderBatch(out, rs, eng, prev);
+      out.insertAdjacentHTML("afterbegin", `<div class="info small">Wnioski z ${rs.length} z ${analyzable.length} partii miesiąca.</div>`);
+    };
+    // Otwarta partia albo ćwiczenia: nie podmieniamy ich pod ręką.
+    if (!out.querySelector(".sf-panel")) return paint();
+    prog.innerHTML = `<button type="button" class="link-btn">Pokaż nowe wnioski (${rs.length} partii)</button>`;
+    prog.firstElementChild.addEventListener("click", () => { prog.innerHTML = ""; paint(); });
   };
   drawFocus([]);
-  refreshFocus();
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch" open>
     <summary>Wnioski Stockfisha z miesiąca</summary>
     <div class="sf-batch-head"><div class="sf-batch-ctl"><button id="m-go" class="primary">Przeanalizuj wszystkie partie miesiąca (${analyzable.length})</button></div></div>
@@ -711,8 +729,11 @@ function tabInsights(el, allGames) {
     for (const g of allGames) if (g.month === pm && g.link) { const res = await savedAnalysis(g); if (res?.plies) out.push({ game: g, res }); }
     return out;
   };
-  const runMonth = batchRunner($("#m-go"), $("#m-prog"), $("#m-out"), `Przeanalizuj wszystkie partie miesiąca (${analyzable.length})`, getPrev);
-  $("#m-go").addEventListener("click", async () => { await runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)); refreshFocus(); });
+  const goBtn = $("#m-go"), prog = $("#m-prog"), out = $("#m-out");
+  let goLabel = goBtn.textContent;
+  const runMonth = batchRunner(goBtn, prog, out, () => goLabel, showSaved);
+  goBtn.addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
+  showSaved();
   const overall = pct(counts(games).W, games.length);
 
   // Podsumowanie miesiąca
@@ -997,7 +1018,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=135");
+    engineMod = await import("./engine.js?v=137");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1111,7 +1132,8 @@ const levelPicker = (eng, depth) => `<div class="sf-levels" role="group" aria-la
   `<button data-level="${l.id}" class="${l.depth === depth ? "on" : ""}" title="Głębokość ${l.depth}">${l.name}<small>gł. ${l.depth}</small></button>`).join("")}</div>`;
 
 // depth: null = pokaż zapisaną analizę albo licz na wybranym poziomie; liczba = licz na tej głębokości.
-async function runSf(panel, g, depth = null, reopenFull = false) {
+// fresh: licz od nowa mimo zapisu; po anulowaniu wraca poprzednia analiza.
+async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) {
   const run = (panel._run = (panel._run || 0) + 1);
   const eng = await engine().catch(() => null);
   const target = depth || (eng ? sfLevel(eng).depth : 16);
@@ -1121,14 +1143,14 @@ async function runSf(panel, g, depth = null, reopenFull = false) {
   panel.querySelectorAll(".sf-levels [data-level]").forEach((b) => b.addEventListener("click", () => {
     const l = eng.LEVELS.find((x) => x.id === b.dataset.level);
     setSfLevel(l.id);
-    if (l.depth !== target) runSf(panel, g, l.depth);
+    if (l.depth !== target) runSf(panel, g, l.depth, reopenFull, fresh);
   }));
   try {
     if (!eng) throw new Error("Nie udało się uruchomić silnika.");
     // Zapisana analiza (np. głębsza albo zbiorcza) pokazuje się od razu; inny poziom można wybrać w pełnej analizie.
-    const saved = await eng.cachedAnalysis(g, depth || 0);
-    const res = saved || await eng.analyzeGame(g, {
-      depth: target,
+    const saved = fresh ? null : await eng.cachedAnalysis(g, depth || 0);
+    let res = saved || await eng.analyzeGame(g, {
+      depth: target, fresh,
       onProgress: (d, t) => {
         if (panel._run !== run) return;
         panel.querySelector(".bar").style.width = `${(d / t) * 100}%`;
@@ -1136,8 +1158,10 @@ async function runSf(panel, g, depth = null, reopenFull = false) {
       },
     });
     if (panel._run !== run) return; // w międzyczasie wybrano inny poziom
+    if (!res) res = await eng.cachedAnalysis(g); // anulowano: wracamy do wcześniejszej analizy, jeśli jest
+    if (panel._run !== run) return;
     if (!res) return panel.remove();
-    sfViewer(panel, g, res, eng, (d, full) => runSf(panel, g, d, full));
+    sfViewer(panel, g, res, eng, (d, full, again) => runSf(panel, g, d, full, again));
     if (reopenFull) panel._openFull?.();
     markSf(g.link, res);
   } catch (err) {
@@ -1660,7 +1684,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     else if (nav === "last") go(N);
     else if (nav === "flip") { flip = !flip; update(); }
     else if (nav === "full") toggleFull();
-    else if (nav === "train") { vr = null; startTrainer(panel, g, r, flip, () => update()); }
+    else if (nav === "train") { vr = null; startTrainer(panel, trainingItems(r).map((x) => ({ ...x, r, g, flip })), { onExit: () => update(), check: checkAlt, onResult: saveResult }); }
     else if (nav === "err" && bad.length) go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1);
   });
   panel.querySelectorAll(".sf-source [data-level]").forEach((b) => b.addEventListener("click", () => {
@@ -1677,16 +1701,15 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (wasFull) toggleFull(false);
     onDeeper(l.depth, wasFull);
   }));
-  // „Przeanalizuj ponownie”: kasuje zapis tej partii i liczy od nowa na wybranym poziomie (także niższym niż poprzedni).
+  // „Przeanalizuj ponownie”: liczy tę partię od nowa i zastępuje zapis na wybranym poziomie (także niższym niż poprzedni).
   const redoBtn = panel.querySelector(".sf-redo");
   const updateRedo = () => { const l = sfLevel(eng); if (redoBtn) redoBtn.textContent = `↻ Przeanalizuj ponownie · ${l.name} (gł. ${l.depth})`; };
   updateRedo();
-  redoBtn?.addEventListener("click", async () => {
+  redoBtn?.addEventListener("click", () => {
     const l = sfLevel(eng);
     const wasFull = panel.classList.contains("full");
     if (wasFull) toggleFull(false);
-    try { await cacheSet(sfKey(g), null); } catch { /* bez zapisu też zadziała */ }
-    onDeeper(l.depth, wasFull);
+    onDeeper(l.depth, wasFull, true);
   });
   panel.tabIndex = 0;
   panel.addEventListener("keydown", (e) => {
@@ -1703,11 +1726,12 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     else if (e.key === "f" || e.key === "F") toggleFull();
     else if (e.key === "r" || e.key === "R") { flip = !flip; update(); }
     else if (e.key === "Escape" && panel.classList.contains("full")) toggleFull(false);
-    else if (e.key === "j" || e.key === "J") go((bad.find(({ i }) => i + 1 > cur) || bad[0])?.i + 1);
+    else if (e.key === "j" || e.key === "J") { if (bad.length) go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1); }
     else if (e.key === "k" || e.key === "K") { const b = [...bad].reverse().find(({ i }) => i + 1 < cur) || bad[bad.length - 1]; if (b) go(b.i + 1); }
   });
+  // Przesunięcie palcem po planszy zmienia ruch tylko w zwykłym podglądzie (nie w ćwiczeniach, hipotezie ani przy ciągnięciu figury).
   let tx = null;
-  boardEl.addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  boardEl.addEventListener("touchstart", (e) => { tx = drag || vr || panel.classList.contains("training") ? null : e.touches[0].clientX; }, { passive: true });
   boardEl.addEventListener("touchend", (e) => {
     if (tx === null) return;
     const dx = e.changedTouches[0].clientX - tx;
@@ -1721,7 +1745,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
 // ----- Kopia zapasowa (stopka strony)
 function initBackup() {
   $("#bk-save").addEventListener("click", async () => {
-    const data = makeBackup([...favSet()], await cacheEntries(analysisKey("")));
+    const data = makeBackup([...favSet()], await cacheEntries(analysisKey("")), (await cacheGet(PROGRESS_KEY)) || {});
     const n = Object.keys(data.analyses).length;
     const file = new File([JSON.stringify(data)], `chessstats-kopia-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
     // Na telefonie (zwłaszcza w aplikacji z ekranu głównego) okno udostępniania działa pewniej niż pobieranie.
@@ -1742,6 +1766,7 @@ function initBackup() {
     if (!f) return;
     try {
       const r = await mergeBackup(JSON.parse(await f.text()), { favorites: [...favSet()], get: cacheGet, set: cacheSet });
+      progressCache = null;
       store.set(FAV_KEY, JSON.stringify(r.favorites));
       toast(`Wczytano kopię: nowe analizy ${r.added}, nowe ulubione ${r.newFavorites}.`);
       if (state.data) renderTab();
@@ -1762,12 +1787,13 @@ function batchBox(el, getList) {
     <div id="b-prog"></div><div id="b-out"></div>
     <div class="info small">Partie już przeanalizowane są zapamiętane w przeglądarce, więc liczą się tylko nowe. Na telefonie jedna partia to kilka–kilkanaście sekund.</div>
   </details>`);
-  const run = batchRunner($("#b-go"), $("#b-prog"), $("#b-out"), "Analizuj");
+  const run = batchRunner($("#b-go"), $("#b-prog"), $("#b-out"), () => "Analizuj");
   $("#b-go").addEventListener("click", () => run(() => getList().slice(0, Number($("#b-n").value))));
 }
 
 // Wspólny przebieg analizy wielu partii: przycisk (start/przerwij), pasek postępu i wnioski w `out`.
-function batchRunner(btn, prog, out, idleLabel, getPrev) {
+// show(results): własny sposób pokazania wyników (bez niego: wnioski z samych tych partii).
+function batchRunner(btn, prog, out, idleLabel, show) {
   let running = false;
   return async (getGames) => {
     const eng = await engine();
@@ -1775,6 +1801,7 @@ function batchRunner(btn, prog, out, idleLabel, getPrev) {
     const games = getGames();
     if (!games.length) return;
     running = true;
+    btn.dataset.running = "1";
     btn.textContent = "Przerwij";
     prog.innerHTML = `<div class="progress"><div class="bar"></div><span>Start…</span></div>`;
     const bar = prog.querySelector(".bar"), lbl = prog.querySelector("span");
@@ -1786,9 +1813,12 @@ function batchRunner(btn, prog, out, idleLabel, getPrev) {
       onResult: (g, r) => markSf(g.link, r),
     });
     running = false;
-    btn.textContent = idleLabel;
-    prog.innerHTML = cancelled ? `<div class="info small">Przerwano. Pokazuję ${results.length} przeanalizowanych partii.</div>` : "";
-    if (results.length) renderBatch(out, results, eng, getPrev ? await getPrev().catch(() => []) : []);
+    delete btn.dataset.running;
+    btn.textContent = idleLabel();
+    prog.innerHTML = cancelled ? `<div class="info small">Przerwano.${show ? "" : ` Pokazuję ${results.length} przeanalizowanych partii.`}</div>` : "";
+    if (!results.length) return;
+    if (show) await show(results);
+    else renderBatch(out, results, eng);
   };
 }
 
@@ -1835,13 +1865,16 @@ function insightRows(pats, prev = []) {
   }).join("");
 }
 
+// Błędy rażące razem z przeoczonymi matami (tak samo jak w tabeli faz).
+const bigErrors = (res) => (res.blunders || 0) + (res.counts?.mate || 0);
+
 // Celność wg debiutu (z analizy silnika): debiuty z co najmniej 2 partiami, od najsłabszego, najwyżej 6.
 function openingRows(rs) {
   const by = new Map();
   for (const x of rs) {
     const k = x.game.group || "?";
     const e = by.get(k) || { n: 0, acc: 0, bl: 0, mi: 0, w: 0, d: 0, l: 0 };
-    e.n++; e.acc += x.res.accuracy; e.bl += x.res.blunders || 0; e.mi += x.res.mistakes || 0;
+    e.n++; e.acc += x.res.accuracy; e.bl += bigErrors(x.res); e.mi += x.res.mistakes || 0;
     e[{ W: "w", D: "d", L: "l" }[x.game.result]]++;
     by.set(k, e);
   }
@@ -1904,7 +1937,7 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`)}
-    ${metric("Błędy rażące / partię", avg((x) => x.res.blunders))}${metric("Błędy / partię", avg((x) => x.res.mistakes))}</div>`);
+    ${metric("Błędy rażące / partię", avg((x) => bigErrors(x.res)))}${metric("Błędy / partię", avg((x) => x.res.mistakes))}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 
   // Celność w kolejnych partiach + średnia krocząca z 5.
@@ -1921,7 +1954,7 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   for (const { res } of rs) for (const p of res.plies) {
     if (!p.mine || !ph[p.phase]) continue;
     const e = ph[p.phase];
-    e.moves++; e.acc += eng.moveAccuracy(p.drop);
+    e.moves++; e.acc += eng.plyAccuracy(p.drop);
     if (KIND[p.kind].err) e[p.kind === "miss" ? "mistake" : p.kind === "mate" ? "blunder" : p.kind]++;
   }
   const phases = PHASES.filter(([k]) => ph[k].moves);
@@ -1958,29 +1991,47 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   table(wrap, [
     { key: "day", label: "Data", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}` }, { key: "opp", label: "Rywal", fmt: (v) => shortName(v, 14) }, { key: "res", label: "Wynik" },
     { key: "acc", label: "Celność", num: true, fmt: (v) => `${v}%` }, { key: "bl", label: "??", num: true },
-  ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: x.res.blunders, g: x.game })),
+  ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: bigErrors(x.res), g: x.game })),
   { onRow: (row) => openSfPanel(wrap, row.g) });
   info(out, "Kliknij partię, żeby otworzyć ją na szachownicy.");
 }
 
-// Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), od najpoważniejszych.
-function trainAllBox(out, rs) {
-  const items = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, r: res, g: game }))).sort((a, b) => b.p.drop - a.p.drop);
+// Ćwiczenie błędów: ocena ruchu innego niż wskazany przez silnik i zapis postępów.
+async function checkAlt(x, fenAfter) {
+  const eng = await engine(), sign = x.i % 2 === 0 ? 1 : -1;
+  const e = await eng.evalFen(fenAfter, Math.max(12, Math.min(16, x.r.depth || 12)));
+  return { ok: eng.isGoodAlt(sign * x.r.evals[x.i], sign * e.white), reply: e.pv[0] || null };
+}
+let progressCache = null; // zapis trzymamy też w pamięci: działa bez IndexedDB i nie gubi szybkich zapisów
+const loadProgress = async () => (progressCache ||= (await cacheGet(PROGRESS_KEY).catch(() => null)) || {});
+async function saveResult(x, clean) {
+  const prog = await loadProgress(), k = posKey(x);
+  prog[k] = record(prog[k], clean);
+  await cacheSet(PROGRESS_KEY, prog);
+}
+
+// Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), seriami.
+async function trainAllBox(out, rs) {
+  const items = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, r: res, g: game, flip: game.color === "b" })));
   if (!items.length) return;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "primary train-all";
-  btn.textContent = `🎯 Ćwicz błędy z tych partii (${items.length})`;
-  out.appendChild(btn);
-  btn.addEventListener("click", () => {
-    const panel = document.createElement("div");
-    panel.className = "sf-panel card";
-    panel.innerHTML = `<div class="sf-main"><div class="sf-boardcol"><div class="sf-boardwrap"><div class="board"></div></div></div><div class="sf-side"><div class="sf-info"></div></div></div>`;
-    btn.after(panel);
-    btn.hidden = true;
-    startTrainer(panel, null, null, false, () => { panel.remove(); btn.hidden = false; }, items);
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  const box = document.createElement("div");
+  box.className = "train-box";
+  out.appendChild(box);
+  const prog = await loadProgress();
+  const idle = () => {
+    const { todo, known } = progressStats(items, prog);
+    box.innerHTML = `<button type="button" class="primary train-all">🎯 ${todo ? "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
+      <div class="info small">${todo ? `Do przećwiczenia: ${todo}` : "Na dziś wszystko przećwiczone"} · umiesz: ${known} z ${items.length}. Rozwiązane pozycje wracają po kilku dniach.</div>`;
+    box.querySelector("button").addEventListener("click", series);
+  };
+  const series = () => {
+    box.innerHTML = `<div class="sf-panel card"><div class="sf-main"><div class="sf-boardcol"><div class="sf-boardwrap"><div class="board"></div></div></div><div class="sf-side"><div class="sf-info"></div></div></div></div>`;
+    startTrainer(box.firstElementChild, pickSeries(items, prog), {
+      many: true, check: checkAlt, onResult: saveResult, onExit: idle, onNext: series, hasNext: () => progressStats(items, prog).todo > 0,
+    });
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  idle();
 }
 
 const RESULT_ICON = { W: "🟢", L: "🔴", D: "⚪️" };

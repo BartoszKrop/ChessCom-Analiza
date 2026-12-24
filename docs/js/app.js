@@ -1,26 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=139";
-import { renderBoard } from "./board.js?v=139";
-import { patterns } from "./insights.js?v=139";
-import { focusItems, MIN_GAMES } from "./focus.js?v=139";
-import { sharedLines, pickLines, habit } from "./plan.js?v=139";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=139";
-import { sessionDrop } from "./noise.js?v=139";
-import { keepAwake } from "./awake.js?v=139";
-import { analysisKey, isStale } from "./rules.js?v=139";
-import { makeBackup, mergeBackup } from "./backup.js?v=139";
-import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=139";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=139";
-import { initInstallPrompt } from "./install.js?v=139";
-import { disablePageZoom } from "./nozoom.js?v=139";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=139";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=139";
-import { tOpening, tReason } from "./i18n.js?v=139";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=140";
+import { renderBoard } from "./board.js?v=140";
+import { patterns } from "./insights.js?v=140";
+import { focusItems, MIN_GAMES } from "./focus.js?v=140";
+import { sharedLines, pickLines, habit } from "./plan.js?v=140";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=140";
+import { tabDuel } from "./duelview.js?v=140";
+import { sessionDrop } from "./noise.js?v=140";
+import { keepAwake } from "./awake.js?v=140";
+import { analysisKey, isStale } from "./rules.js?v=140";
+import { makeBackup, mergeBackup } from "./backup.js?v=140";
+import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=140";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=140";
+import { initInstallPrompt } from "./install.js?v=140";
+import { disablePageZoom } from "./nozoom.js?v=140";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=140";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=140";
+import { tOpening, tReason } from "./i18n.js?v=140";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=139";
+} from "./stats.js?v=140";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -330,8 +331,9 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
     state.view = "my";
   } else {
     state.data = { name: a.profile.name, profile: a.profile, games: a.games, platforms: [p1], sources: [[n1, p1]] };
-    state.rival = { name: b.profile.name, user: n2, plat: p2, games: b.games };
+    state.rival = { name: b.profile.name, avatar: b.profile.avatar, user: n2, plat: p2, games: b.games };
     state.view = "compare";
+    store.set("tab:cmp", "duel");
   }
   const url = new URL(location.href);
   url.search = "";
@@ -465,12 +467,12 @@ async function loadRival(e) {
   showError($("#results-error"), null);
   try {
     const r = await load(user, plat, $("#progress2"));
-    state.rival = { name: r.profile.name, user, plat, games: r.games };
+    state.rival = { name: r.profile.name, avatar: r.profile.avatar, user, plat, games: r.games };
     const url = new URL(location.href);
     url.searchParams.set("user2", user); url.searchParams.set("platform2", plat); url.searchParams.set("mode", "compare");
     history.replaceState(null, "", url);
     resetFilters();
-    state.tab = null;
+    state.tab = "duel"; // nowy rywal: zaczynamy od pojedynku
     renderResults();
   } catch (err) {
     showError($("#results-error"), err);
@@ -545,7 +547,7 @@ function showResults() {
 
 // [klucz, nazwa, ikona]. Historia i Czas są częściami Statystyk (przełącznik na górze zakładki).
 const MY_TABS = [["ana", "Analiza", "ana"], ["stats", "Statystyki", "stats"], ["ins", "Wnioski", "ins"], ["open", "Debiuty", "open"]];
-const CMP_TABS = [["cana", "Analiza", "ana"], ["cstats", "Statystyki", "stats"], ["cins", "Wnioski", "ins"], ["copen", "Debiuty", "open"], ["h2h", "H2H", "h2h"]];
+const CMP_TABS = [["duel", "Pojedynek", "h2h"], ["cana", "Analiza", "ana"], ["cstats", "Statystyki", "stats"], ["cins", "Wnioski", "ins"], ["copen", "Debiuty", "open"]];
 const STAT_SUBS = [["gen", "Ogólne"], ["hist", "Historia"], ["time", "Czas"]];
 const statSub = () => { const s = store.get("statSub", "gen"); return STAT_SUBS.some(([k]) => k === s) ? s : "gen"; };
 function tabStatsAll(el, parts, args) {
@@ -604,8 +606,7 @@ function renderResults() {
   $("#tab-content").classList.toggle("hidden", !showContent);
   if (!showContent) { $("#rival-change").classList.add("hidden"); return; }
 
-  let tabs = cmp ? CMP_TABS : MY_TABS;
-  if (cmp && !d.platforms.includes(state.rival.plat)) tabs = tabs.filter(([k]) => k !== "h2h");
+  const tabs = cmp ? CMP_TABS : MY_TABS;
   $("#rival-change").classList.toggle("hidden", !cmp);
   if (!state.tab) state.tab = store.get("tab:" + (cmp ? "cmp" : "my"), null);
   // Zapamiętana dawna zakładka Historia albo Czas: dziś to część Statystyk.
@@ -626,7 +627,7 @@ function renderTab() {
   if (state.view === "compare") {
     if (!state.rival) return;
     const g2 = filterGames(state.rival.games, f);
-    ({ cstats: (e, ...a) => tabStatsAll(e, { gen: tabCompareStats, hist: tabCompareHist, time: tabCompareTime }, a), cins: tabCompareIns, cana: tabCompareAna, copen: tabCompareOpen, h2h: tabH2H })[state.tab](el, g1, g2);
+    ({ cstats: (e, ...a) => tabStatsAll(e, { gen: tabCompareStats, hist: tabCompareHist, time: tabCompareTime }, a), cins: tabCompareIns, cana: tabCompareAna, copen: tabCompareOpen, duel: tabCompareDuel })[state.tab](el, g1, g2);
     fitCharts();
     return;
   }
@@ -1096,7 +1097,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=139");
+    engineMod = await import("./engine.js?v=140");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -2448,26 +2449,17 @@ function tabCompareOpen(el, g1, g2) {
   }
 }
 
-function tabH2H(el, g1) {
-  const [u1, u2] = names();
-  const h = g1.filter((g) => g.opp.toLowerCase() === state.rival.user.toLowerCase() && g.platform === state.rival.plat);
-  if (!h.length) return info(el, `Brak bezpośrednich partii między ${u1} a ${u2} (przy obecnych filtrach).`);
-  const c = counts(h);
-  el.insertAdjacentHTML("beforeend", `<div class="h2h">
-    <div><div class="name" style="color:var(--p1)" title="${esc(u1)}">${esc(u1)}</div><div class="score" style="color:var(--p1)">${c.W}</div></div>
-    <div><div class="name">REMISY</div><div class="score">${c.D}</div></div>
-    <div><div class="name" style="color:var(--p2)" title="${esc(u2)}">${esc(u2)}</div><div class="score" style="color:var(--p2)">${c.L}</div></div></div>`);
-  let w = 0, l = 0;
-  const cw = h.map((g) => (w += g.result === "W")), cl = h.map((g) => (l += g.result === "L"));
-  const x = h.map((_, i) => i + 1);
-  plot(chartBox(el, "Wyścig zwycięstw"), [
-    { type: "scatter", mode: "lines", name: u1, x, y: cw, line: { color: css("--p1") } },
-    { type: "scatter", mode: "lines", name: u2, x, y: cl, line: { color: css("--p2") } },
-  ], { xaxis: { title: { text: "Nr partii" } }, yaxis: { title: { text: "Suma zwycięstw" } } });
-  el.insertAdjacentHTML("beforeend", `<h3>Partie między wami</h3><div class="info small">Perspektywa: ${esc(u1)}. Kliknij „Stockfish", żeby otworzyć partię na szachownicy z analizą.</div>`);
-  const box = document.createElement("div");
-  el.appendChild(box);
-  tabAnalysis(box, h);
+// Pojedynek (duelview.js): 1 na 1, kto lepszy i zmiany w czasie.
+function tabCompareDuel(el, g1, g2) {
+  const d = state.data, r = state.rival, f = state.filters;
+  tabDuel(el, g1, g2, {
+    me: { name: d.name, short: shortName(d.name), avatar: d.profile.avatar, games: d.games, platforms: d.platforms },
+    opp: { name: r.name, short: shortName(r.name), avatar: r.avatar, games: r.games, user: r.user, plat: r.plat },
+    filtered: g1.length !== d.games.length || !f.colors.length,
+    esc, store, toast, plot, chartBox, css, isNarrow, plGames, insIcon, tReason, line50: LINE50,
+    tOpening: (n) => tOpening(n, state.opLang), rerender: renderTab,
+    openGames: (games, label) => { state.cmpAnaWho = 1; state.anaPreset = { games: new Set(games), label }; switchTab("cana"); },
+  });
 }
 
 // ---------------------------------------------------------------- start

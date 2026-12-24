@@ -1,26 +1,26 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=139";
-import { renderBoard } from "./board.js?v=139";
-import { patterns } from "./insights.js?v=139";
-import { focusItems, MIN_GAMES } from "./focus.js?v=139";
-import { sharedLines, pickLines, habit } from "./plan.js?v=139";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=139";
-import { sessionDrop } from "./noise.js?v=139";
-import { keepAwake } from "./awake.js?v=139";
-import { analysisKey, isStale } from "./rules.js?v=139";
-import { makeBackup, mergeBackup } from "./backup.js?v=139";
-import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=139";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=139";
-import { initInstallPrompt } from "./install.js?v=139";
-import { disablePageZoom } from "./nozoom.js?v=139";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=139";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=139";
-import { tOpening, tReason } from "./i18n.js?v=139";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=140";
+import { renderBoard } from "./board.js?v=140";
+import { patterns } from "./insights.js?v=140";
+import { focusItems, MIN_GAMES } from "./focus.js?v=140";
+import { sharedLines, pickLines, habit } from "./plan.js?v=140";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=140";
+import { sessionDrop } from "./noise.js?v=140";
+import { keepAwake } from "./awake.js?v=140";
+import { analysisKey, isStale } from "./rules.js?v=140";
+import { makeBackup, mergeBackup } from "./backup.js?v=140";
+import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=140";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=140";
+import { initInstallPrompt } from "./install.js?v=140";
+import { disablePageZoom } from "./nozoom.js?v=140";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=140";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=140";
+import { tOpening, tReason } from "./i18n.js?v=140";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=139";
+} from "./stats.js?v=140";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1103,7 +1103,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=139");
+    engineMod = await import("./engine.js?v=140");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

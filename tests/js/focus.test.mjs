@@ -11,7 +11,7 @@ test("focusItems: za mało partii albo nic nie odstaje", () => {
 });
 
 test("focusItems: porażki na czas i słaby debiut, najwyżej 3 pozycje od najważniejszej", () => {
-  const games = [...many(20, (i) => game(i, i % 4 < 2 ? "W" : "L", { reason: "timeout" })), ...many(6, (i) => game(20 + i, "L", { group: "French Defense", color: "b" }))];
+  const games = [...many(20, (i) => game(i, i % 4 < 2 ? "W" : "L", { reason: "timeout" })), ...many(12, (i) => game(20 + i, "L", { group: "French Defense", color: "b" }))];
   const r = focusItems(games);
   assert.ok(r.length >= 2 && r.length <= 3);
   assert.ok(r.some((x) => /porażek na czas/.test(x.title || "")));

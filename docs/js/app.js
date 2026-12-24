@@ -1,22 +1,26 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=138";
-import { renderBoard } from "./board.js?v=138";
-import { patterns } from "./insights.js?v=138";
-import { focusItems, MIN_GAMES } from "./focus.js?v=138";
-import { analysisKey, isStale } from "./rules.js?v=138";
-import { makeBackup, mergeBackup } from "./backup.js?v=138";
-import { startTrainer, trainingItems } from "./trainer.js?v=138";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=138";
-import { initInstallPrompt } from "./install.js?v=138";
-import { disablePageZoom } from "./nozoom.js?v=138";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=138";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=138";
-import { tOpening, tReason } from "./i18n.js?v=138";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=139";
+import { renderBoard } from "./board.js?v=139";
+import { patterns } from "./insights.js?v=139";
+import { focusItems, MIN_GAMES } from "./focus.js?v=139";
+import { sharedLines, pickLines, habit } from "./plan.js?v=139";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=139";
+import { sessionDrop } from "./noise.js?v=139";
+import { keepAwake } from "./awake.js?v=139";
+import { analysisKey, isStale } from "./rules.js?v=139";
+import { makeBackup, mergeBackup } from "./backup.js?v=139";
+import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=139";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=139";
+import { initInstallPrompt } from "./install.js?v=139";
+import { disablePageZoom } from "./nozoom.js?v=139";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=139";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=139";
+import { tOpening, tReason } from "./i18n.js?v=139";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
-  sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=138";
+  sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
+} from "./stats.js?v=139";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -681,15 +685,18 @@ function tabInsights(el, allGames) {
   const analyzable = games.filter((g) => g.link);
   const focusBox = document.createElement("div");
   el.appendChild(focusBox);
+  // Debiuty, kolory i sesje oceniamy na 3 miesiącach (wybrany i dwa poprzednie), żeby nie brać przypadku za słabość.
+  const since = prevMonth(prevMonth(month));
+  const wide = allGames.filter((g) => g.month >= since && g.month <= month);
   const drawFocus = (pats) => {
-    const items = focusItems(games, pats);
+    const items = focusItems(games, pats, wide);
     if (games.length < MIN_GAMES) return;
     focusBox.innerHTML = `<section class="card focus"><h3>Co teraz poprawić</h3>${items.length
       ? items.map((x, i) => `<${x.opening ? `button type="button" data-f="${i}"` : "div"} class="fc"><span class="ii">${insIcon(x.icon)}</span><span><b>${esc(x.title || `${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}`)}</b><small>${esc(x.text)}</small></span>${x.opening ? `<span class="chev" aria-hidden="true">›</span>` : ""}</${x.opening ? "button" : "div"}>`).join("")
       : `<div class="muted">W tym miesiącu nic wyraźnie nie odstaje.</div>`}${pats.length ? "" : `<div class="muted fc-hint">Po analizie partii Stockfishem uwzględnię też błędy na szachownicy.</div>`}</section>`;
     focusBox.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
       const x = items[Number(b.dataset.f)];
-      state.anaPreset = { games: new Set(games.filter((g) => g.group === x.opening && g.color === x.color)), label: `· ${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}, ${monthName(month)}` };
+      state.anaPreset = { games: new Set(wide.filter((g) => g.group === x.opening && g.color === x.color)), label: `· ${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}, 3 miesiące do: ${monthName(month)}` };
       switchTab("ana");
     }));
   };
@@ -702,13 +709,14 @@ function tabInsights(el, allGames) {
     if (tok !== showTok || !focusBox.isConnected) return;
     const full = rs.filter(enoughMoves), missing = analyzable.length - rs.length;
     if (full.length >= 5) drawFocus(patterns(full));
+    drawBill(new Map(rs.map((x) => [x.game.link, x.res])));
     if (!rs.length) return;
     goLabel = missing ? `Przeanalizuj brakujące partie (${missing})` : "Wszystkie partie przeanalizowane";
     if (!goBtn.dataset.running) { goBtn.textContent = goLabel; goBtn.disabled = !missing; }
-    const [eng, prev] = await Promise.all([engine().catch(() => null), getPrev().catch(() => [])]);
+    const [eng, prev, older] = await Promise.all([engine().catch(() => null), getPrev().catch(() => []), getOlder().catch(() => [])]);
     if (!eng || tok !== showTok || !out.isConnected) return;
     const paint = () => {
-      renderBatch(out, rs, eng, prev);
+      renderBatch(out, rs, eng, prev, [...older, ...rs]);
       out.insertAdjacentHTML("afterbegin", `<div class="info small">Wnioski z ${rs.length} z ${analyzable.length} partii miesiąca.</div>`);
     };
     // Otwarta partia albo ćwiczenia: nie podmieniamy ich pod ręką.
@@ -717,6 +725,24 @@ function tabInsights(el, allGames) {
     prog.firstElementChild.addEventListener("click", () => { prog.innerHTML = ""; paint(); });
   };
   drawFocus([]);
+  const billBox = document.createElement("div");
+  el.appendChild(billBox);
+  const drawBill = (by) => {
+    const b = ratingBill(games, (g) => by.get(g.link));
+    if (games.length < MIN_GAMES || !b.rows.length) { billBox.innerHTML = ""; return; }
+    billBox.innerHTML = `<section class="card focus"><h3>Rachunek za ranking <span class="bill-sum">ok. −${b.total} pkt</span></h3>${b.rows.map((r, i) =>
+      `<button type="button" data-b="${i}" class="fc"><span class="ii">${insIcon(r.icon)}</span><span><b>${esc(r.title)}: ok. −${r.cost}</b><small>${plGames(r.n)}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
+      <div class="muted fc-hint">Szacunek, nie dokładny wynik: wygrana daje Ci zwykle ${b.win} pkt, porażka zabiera ${b.loss}, a każda partia liczy się z szansą, jaką w niej miałeś.${b.analyzed < b.n ? ` Wypuszczone wygrane i poddania widać tylko w przeanalizowanych partiach (${b.analyzed} z ${b.n}).` : ""}</div></section>`;
+    billBox.querySelectorAll("[data-b]").forEach((x) => x.addEventListener("click", () => {
+      const r = b.rows[Number(x.dataset.b)];
+      state.anaPreset = { games: new Set(r.games), label: `· ${r.title.toLowerCase()}, ${monthName(month)}` };
+      switchTab("ana");
+    }));
+  };
+  drawBill(new Map());
+  const remind = document.createElement("div");
+  el.appendChild(remind);
+  backupReminder(remind);
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch" open>
     <summary>Wnioski Stockfisha z miesiąca</summary>
     <div class="sf-batch-head"><div class="sf-batch-ctl"><button id="m-go" class="primary">Przeanalizuj wszystkie partie miesiąca (${analyzable.length})</button></div></div>
@@ -729,12 +755,18 @@ function tabInsights(el, allGames) {
     for (const g of allGames) if (g.month === pm && g.link) { const res = await savedAnalysis(g); if (res?.plies) out.push({ game: g, res }); }
     return out;
   };
+  // Ślepe plamy: do tego także zapisane analizy z 5 wcześniejszych miesięcy.
+  const getOlder = async () => {
+    let from = month;
+    for (let i = 0; i < 5; i++) from = prevMonth(from);
+    const list = allGames.filter((g) => g.month >= from && g.month < month && g.link);
+    return (await Promise.all(list.map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies);
+  };
   const goBtn = $("#m-go"), prog = $("#m-prog"), out = $("#m-out");
   let goLabel = goBtn.textContent;
   const runMonth = batchRunner(goBtn, prog, out, () => goLabel, showSaved);
   goBtn.addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
   showSaved();
-  const overall = pct(counts(games).W, games.length);
 
   // Podsumowanie miesiąca
   const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
@@ -749,10 +781,10 @@ function tabInsights(el, allGames) {
   const ses = sessionIndexWin(games);
   hbars(el, "Win% wg numeru partii w sesji", winRows(ses, SESSION_ORDER).map((x) => ({ ...x, label: `${x.label}. partia`.replace("+.", "+") })), { mid: true });
   el.insertAdjacentHTML("beforeend", `<div class="info small">Przerwa dłuższa niż 2 godziny zaczyna nową sesję. Przygaszone paski to mniej niż ${SMALL_SAMPLE} partii.</div>`);
-  const drop = SESSION_ORDER.slice(1).find((k) => ses.get(k)?.n >= SMALL_SAMPLE && ses.get(k).winPct <= overall - 5);
+  const drop = sessionDrop(wide, SESSION_GAP);
   info(el, drop
-    ? `Od ${drop}. partii w sesji wygrywasz wyraźnie rzadziej (${ses.get(drop).winPct}% przy średniej ${overall}%). Dobry moment na przerwę.`
-    : `Liczba partii w sesji nie obniża wyraźnie Twoich wyników w tym miesiącu (średnio ${overall}%).`);
+    ? `Od ${drop.k}. partii w sesji wygrywasz wyraźnie rzadziej: ${drop.winPct}%, wcześniej ${drop.beforePct}% (ostatnie 3 miesiące). Dobry moment na przerwę.`
+    : `Nie widać, żeby kolejne partie w sesji szły Ci gorzej. Różnice między paskami mogą być przypadkowe.`);
 
   // Siła rywala
   const diff = ratingDiffWin(games);
@@ -803,6 +835,16 @@ const movesOf = (g) => {
   return m;
 };
 const fmtPath = (p) => p.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)).join(" ");
+// Ocena pozycji w drzewku (białe na plusie), płytka i zapamiętana: ta sama pozycja nie liczy się drugi raz.
+const TREE_DEPTH = 14;
+async function treeEval(eng, fen) {
+  const key = `tree|${fen.split(" ").slice(0, 4).join(" ")}`;
+  const hit = await cacheGet(key).catch(() => null);
+  if (hit?.depth >= TREE_DEPTH) return hit;
+  const e = await eng.evalFen(fen, TREE_DEPTH), r = { white: e.white, san: e.pv?.[0] || null, depth: TREE_DEPTH };
+  cacheSet(key, r);
+  return r;
+}
 function openingTreeBox(el, games) {
   el.insertAdjacentHTML("beforeend", `<h3>Drzewko debiutów</h3>
     <div class="tree">
@@ -813,6 +855,7 @@ function openingTreeBox(el, games) {
     </div>`);
   const box = el.lastElementChild, main = box.querySelector(".tree-main"), board = box.querySelector(".board");
   const t = (state.tree ||= { color: "w", path: [] }); // pozycja zostaje po przejściu do innej zakładki
+  let evTok = 0; // zmiana pozycji unieważnia liczone właśnie oceny
   let sel = null, eng = null, chess = new Chess(), moves = [], last = null;
 
   const go = (path) => { t.path = path; sel = null; draw(); };
@@ -830,8 +873,40 @@ function openingTreeBox(el, games) {
     rows.forEach((r) => { const m = moves.find((x) => x.san === r.move && x.from === sel); if (m) board.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt"); });
   };
 
+  // Oceny silnika z Twojej perspektywy: bieżąca pozycja, moment wyjścia z teorii i ruchy z tabeli. Zapamiętane w przeglądarce.
+  const evalText = (v) => `<b class="tev ${v >= 50 ? "good" : v <= -50 ? "bad" : ""}">${esc(fmtEval(v))}</b>`;
+  const rate = async (path, theory, list) => {
+    const tok = ++evTok, sg = t.color === "w" ? 1 : -1;
+    const live = () => tok === evTok && box.isConnected;
+    const head = main.querySelector(".tree-eval");
+    if (!eng || !path.length || !head) return;
+    const at = (p) => { const c = new Chess(); for (const m of p) c.move(m); return treeEval(eng, c.fen()); };
+    try {
+      head.innerHTML = `<span class="muted">Oceniam pozycję…</span>`;
+      const now = await at(path);
+      if (!live()) return;
+      const whiteTurn = path.length % 2 === 0, myTurn = whiteTurn === (t.color === "w");
+      head.innerHTML = `Ocena dla Ciebie: ${evalText(sg * now.white)}${now.san ? ` · najlepszy ruch${myTurn ? "" : " rywala"}: <b>${esc(now.san)}</b>` : ""}`;
+      if (theory !== -1 && theory + 1 < path.length) {
+        const then = await at(path.slice(0, theory + 1));
+        if (!live()) return;
+        head.insertAdjacentHTML("beforeend", `<div class="muted">Zaraz po wyjściu z teorii: ${evalText(sg * then.white)}</div>`);
+      }
+      for (const r of list) {
+        const e = await at([...path, r.move]);
+        if (!live()) return;
+        const cell = [...main.querySelectorAll("[data-ev]")].find((x) => x.dataset.ev === r.move);
+        // Strata względem najlepszego ruchu liczona w szansie wygranej tego, kto się rusza.
+        const mover = whiteTurn ? 1 : -1, lossPts = r.move === now.san ? 0 : eng.winChance(mover * now.white) - eng.winChance(mover * e.white);
+        const mark = lossPts >= 20 ? "??" : lossPts >= 10 ? "?" : lossPts >= 5 ? "?!" : "";
+        if (cell) cell.innerHTML = `${evalText(sg * e.white)}${mark ? ` <span class="${myTurn ? "bad" : "good"}">${mark}</span>` : ""}`;
+      }
+    } catch { if (live()) head.innerHTML = ""; }
+  };
+
   let rows = [];
   const draw = (still = false) => {
+    evTok++;
     const { color, path } = t;
     const sub = games.filter((g) => g.color === color);
     // Przy zmianie filtrów ścieżka może nie mieć już partii: wracamy do ostatniej pozycji, która je ma.
@@ -854,17 +929,20 @@ function openingTreeBox(el, games) {
         ${path.length ? `<div class="crumbs">${path.map((m, i) => `<button data-d="${i + 1}">${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div>` : ""}
         <div class="tree-sum">${wdlBar({ w: c.W, d: c.D, l: c.L, n: c.n })}<span>${pct(c.W, c.n)}% wygranych</span></div>
         ${eng && path.length && theory !== -1 ? `<div class="muted">Poza teorią od ruchu ${esc(`${Math.floor(theory / 2) + 1}.${theory % 2 ? ".." : ""} ${path[theory]}`)}</div>` : ""}
+        <div class="tree-eval"></div>
       </div>`;
     const gamesBtn = `<button type="button" class="tree-games">Pokaż ${c.n === 1 ? "tę partię" : `partie z tej pozycji (${c.n})`}</button>`;
     board.closest(".tree-side").querySelectorAll("button").forEach((b) => (b.disabled = !path.length));
     drawBoard(rows, still);
-    if (!rows.length) { info(main, "W Twoich partiach nie ma tu dalszych ruchów."); main.insertAdjacentHTML("beforeend", gamesBtn); return; }
+    if (!rows.length) { info(main, "W Twoich partiach nie ma tu dalszych ruchów."); main.insertAdjacentHTML("beforeend", gamesBtn); rate(path, theory, []); return; }
     main.insertAdjacentHTML("beforeend", `<div class="tree-turn muted">${mine ? "Twój ruch" : "Ruch rywala"}</div>`);
     table(main, [
       { key: "move", label: "Ruch", nowrap: true, html: (r) => `<b>${esc(r.move)}</b>${leaves(r.move) ? ` <span class="off-book" title="Tego ruchu nie ma w bazie debiutów">poza teorią</span>` : ""}` },
       { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar },
+      ...(path.length ? [{ key: "ev", label: "Ocena", num: true, nowrap: true, html: (r) => `<span data-ev="${esc(r.move)}">·</span>` }] : []),
     ], rows.slice(0, 12), { onRow: (r) => step(r.move) });
     main.insertAdjacentHTML("beforeend", gamesBtn);
+    rate(path, theory, rows.slice(0, 5));
   };
 
   box.addEventListener("click", (e) => {
@@ -1018,7 +1096,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=138");
+    engineMod = await import("./engine.js?v=139");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1145,10 +1223,12 @@ async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) 
     setSfLevel(l.id);
     if (l.depth !== target) runSf(panel, g, l.depth, reopenFull, fresh);
   }));
+  let release = null;
   try {
     if (!eng) throw new Error("Nie udało się uruchomić silnika.");
     // Zapisana analiza (np. głębsza albo zbiorcza) pokazuje się od razu; inny poziom można wybrać w pełnej analizie.
     const saved = fresh ? null : await eng.cachedAnalysis(g, depth || 0);
+    if (!saved) { release = keepAwake(); keepStorage(); }
     let res = saved || await eng.analyzeGame(g, {
       depth: target, fresh,
       onProgress: (d, t) => {
@@ -1166,7 +1246,7 @@ async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) 
     markSf(g.link, res);
   } catch (err) {
     panel.innerHTML = `<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
-  }
+  } finally { release?.(); }
 }
 
 // Tabela ocen ruchów: Ty kontra rywal, jak podsumowanie partii na Chess.com.
@@ -1743,22 +1823,39 @@ function sfViewer(panel, g, r, eng, onDeeper) {
 }
 
 // ----- Kopia zapasowa (stopka strony)
-function initBackup() {
-  $("#bk-save").addEventListener("click", async () => {
+const BACKUP_KEY = "backupState"; // { n: liczba analiz w ostatniej kopii, at: kiedy ją zrobiono albo odłożono }
+const BACKUP_NEW = 20, BACKUP_DAYS = 14;
+async function saveBackup() {
+    const count = await cacheCount(analysisKey(""));
+    const done = () => { store.set(BACKUP_KEY, JSON.stringify({ n: count, at: Date.now() })); document.querySelectorAll(".bk-remind").forEach((x) => x.remove()); };
     const data = makeBackup([...favSet()], await cacheEntries(analysisKey("")), (await cacheGet(PROGRESS_KEY)) || {});
     const n = Object.keys(data.analyses).length;
     const file = new File([JSON.stringify(data)], `chessstats-kopia-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
     // Na telefonie (zwłaszcza w aplikacji z ekranu głównego) okno udostępniania działa pewniej niż pobieranie.
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+      try { await navigator.share({ files: [file] }); done(); return; } catch (e) { if (e.name === "AbortError") return; }
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
     a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    done();
     toast(`Zapisano kopię: analizy ${n}, ulubione ${data.favorites.length}.`);
-  });
+}
+// Przypomnienie we Wnioskach: gdy od ostatniej kopii przybyło sporo analiz.
+async function backupReminder(el) {
+  let last = {};
+  try { last = JSON.parse(store.get(BACKUP_KEY, "{}")) || {}; } catch { /* uszkodzony zapis */ }
+  const n = await cacheCount(analysisKey(""));
+  if (n - (last.n || 0) < BACKUP_NEW || Date.now() - (last.at || 0) < BACKUP_DAYS * 86400000 || !el.isConnected) return;
+  el.innerHTML = `<div class="info bk-remind">Analizy bez kopii zapasowej: ${n - (last.n || 0)}. Przeglądarka może kiedyś usunąć zapisane dane.
+    <div class="tr-btns"><button type="button" data-bk="save">Zapisz kopię</button><button type="button" data-bk="later" class="link-btn">Nie teraz</button></div></div>`;
+  el.querySelector("[data-bk=save]").addEventListener("click", saveBackup);
+  el.querySelector("[data-bk=later]").addEventListener("click", () => { store.set(BACKUP_KEY, JSON.stringify({ n: last.n || 0, at: Date.now() })); el.innerHTML = ""; });
+}
+function initBackup() {
+  $("#bk-save").addEventListener("click", saveBackup);
   $("#bk-load").addEventListener("click", () => $("#bk-file").click());
   $("#bk-file").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -1803,7 +1900,9 @@ function batchRunner(btn, prog, out, idleLabel, show) {
     running = true;
     btn.dataset.running = "1";
     btn.textContent = "Przerwij";
-    prog.innerHTML = `<div class="progress"><div class="bar"></div><span>Start…</span></div>`;
+    prog.innerHTML = `<div class="progress"><div class="bar"></div><span>Start…</span></div><div class="info small">Ekran nie zgaśnie do końca analizy. Możesz przerwać w każdej chwili, gotowe partie zostają zapisane.</div>`;
+    const release = keepAwake();
+    keepStorage();
     const bar = prog.querySelector(".bar"), lbl = prog.querySelector("span");
     const { results, cancelled } = await eng.analyzeMany(games, {
       onProgress: (gi, gt, d, t) => {
@@ -1811,7 +1910,7 @@ function batchRunner(btn, prog, out, idleLabel, show) {
         lbl.textContent = t ? `Partia ${gi + 1} z ${gt} · pozycja ${d}/${t}` : `Gotowe ${gi} z ${gt}`;
       },
       onResult: (g, r) => markSf(g.link, r),
-    });
+    }).finally(release);
     running = false;
     delete btn.dataset.running;
     btn.textContent = idleLabel();
@@ -1842,6 +1941,8 @@ const INS_ICONS = {
   "🎣": C(12, 12, 8) + P("M12 2v4M12 18v4M2 12h4M18 12h4"),
   "🧩": P("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 14l4 4M19 14l-4 4"),
   "💸": P("M3 17l6-6 4 4 8-8M15 7h6v6"),
+  "👁": P("M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z") + C(12, 12, 2.8),
+  "🚪": P("M5 21V4h10v17M3 21h18M12 12.5v.5M15 8h4v13"),
   "📖": P("M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5c-3-.5-6 0-8 1.5zM12 6v14.5"),
 };
 const insIcon = (e) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${INS_ICONS[e] || C(12, 12, 4, 1)}</svg>`;
@@ -1858,17 +1959,17 @@ function insightRows(pats, prev = []) {
   };
   const bar = (b) => `<span class="ib"><i>${esc(b.l)}</i><span><u style="width:${Math.max(2, Math.min(100, b.v))}%"></u></span><b>${b.v}%</b></span>`;
   const stack = (st) => `<span class="istack" title="prowadzisz / równo / gorzej"><u style="width:${st[0]}%;background:var(--win)"></u><u style="width:${st[1]}%;background:var(--draw)"></u><u style="width:${st[2]}%;background:var(--loss)"></u></span>`;
-  return ["Błędy", "Przebieg", "Reakcje", "Debiuty"].map((g) => {
+  return ["Błędy", "Ślepe plamy", "Czas do namysłu", "Przebieg", "Reakcje", "Debiuty"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
-    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}${x.ex?.length ? `<div class="ins-ex">${x.ex.map((e) => `<button type="button" data-ex="${esc(e.game.link)}" data-ply="${e.i + 1}">vs ${esc(shortName(e.game.opp, 14))} · ${e.no}. ${esc(e.san)}</button>`).join("")}</div>` : ""}</div></details>`).join("")}</div>`;
+    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}${x.spot ? ` <em class="spot">ślepa plama</em>` : ""}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}${x.ex?.length ? `<div class="ins-ex">${x.ex.map((e) => `<button type="button" data-ex="${esc(e.game.link)}" data-ply="${e.i + 1}">vs ${esc(shortName(e.game.opp, 14))} · ${e.no}. ${esc(e.san)}</button>`).join("")}</div>` : ""}</div></details>`).join("")}</div>`;
   }).join("");
 }
 
 // Błędy rażące razem z przeoczonymi matami (tak samo jak w tabeli faz).
 const bigErrors = (res) => (res.blunders || 0) + (res.counts?.mate || 0);
 
-// Celność wg debiutu (z analizy silnika): debiuty z co najmniej 2 partiami, od najsłabszego, najwyżej 6.
+// Celność wg debiutu (z analizy silnika): debiuty z co najmniej 3 partiami, od najsłabszego, najwyżej 6.
 function openingRows(rs) {
   const by = new Map();
   for (const x of rs) {
@@ -1879,14 +1980,15 @@ function openingRows(rs) {
     by.set(k, e);
   }
   const r1 = (v) => Math.round(v * 10) / 10;
-  return [...by].filter(([, e]) => e.n >= 2).map(([k, e]) => ({ k, e, acc: r1(e.acc / e.n) }))
+  return [...by].filter(([, e]) => e.n >= 3).map(([k, e]) => ({ k, e, acc: r1(e.acc / e.n) }))
     .sort((a, b) => a.acc - b.acc).slice(0, 6)
     .map(({ k, e, acc }) => ({ icon: "📖", g: "Debiuty", label: tOpening(k, state.opLang), m: acc, up: 1, val: `${Math.round(acc)}%`, bars: [{ l: "celność", v: Math.round(acc) }],
-      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${r1(e.bl / e.n)} błędów rażących, ${r1(e.mi / e.n)} błędów. Debiuty z co najmniej 2 partiami, od najsłabszej celności.` }));
+      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${r1(e.bl / e.n)} błędów rażących, ${r1(e.mi / e.n)} błędów. Debiuty z co najmniej 3 partiami, od najsłabszej celności.` }));
 }
 
 // Minimalna liczba Twoich ruchów, żeby partia liczyła się do analiz zbiorczych, i minimalna liczba partii poprzedniego miesiąca do trendu.
 const MIN_OWN = 5, MIN_PREV = 5;
+const MIN_STATS = 5; // od tylu partii pokazujemy średnie i wzorce
 const enoughMoves = (x) => x.res.plies.filter((p) => p.mine).length >= MIN_OWN;
 
 // Filtry analiz zbiorczych (zwarte chipy): partie z ruchem !! / ??, wynik, kolor, tempo. Puste grupy = bez ograniczeń.
@@ -1897,7 +1999,8 @@ function bPass(x) {
   return (!f.brilliant || bMine(x, "brilliant")) && (!f.blunder || bMine(x, "blunder")) &&
     (!f.res.size || f.res.has(g.result)) && (!f.color.size || f.color.has(g.color)) && (!f.mode.size || f.mode.has(g.mode));
 }
-function renderBatch(out, results, eng, prevResults = []) {
+// spotResults: partie z dłuższego okresu, tylko do ślepych plam (w jednym miesiącu jest na nie za mało pozycji).
+function renderBatch(out, results, eng, prevResults = [], spotResults = results) {
   out.innerHTML = "";
   const modes = [...new Set(results.map((x) => x.game.mode).filter(Boolean))];
   const chips = [["b:brilliant", "!!", "Tylko partie z Twoim genialnym ruchem (!!)"], ["b:blunder", "??", "Tylko partie z Twoim błędem rażącym (??)"],
@@ -1912,7 +2015,7 @@ function renderBatch(out, results, eng, prevResults = []) {
   const paint = () => {
     const keep = results.filter(bPass), n = results.length;
     const prevF = prevResults.filter(bPass);
-    renderBatchBody(body, keep, eng, prevF);
+    renderBatchBody(body, keep, eng, prevF, spotResults.filter(bPass));
     if (keep.length < n) body.insertAdjacentHTML("afterbegin", `<div class="info small">Filtr: ${keep.length} z ${n} partii.</div>`);
   };
   bar.addEventListener("click", (e) => {
@@ -1926,7 +2029,7 @@ function renderBatch(out, results, eng, prevResults = []) {
   out.append(bar, body);
   draw(); paint();
 }
-function renderBatchBody(out, results, eng, prevResults = []) {
+function renderBatchBody(out, results, eng, prevResults = [], spotResults = results) {
   out.innerHTML = "";
   // Przeanalizowane partie od razu pokazują celność na przyciskach i otwierają się z zapamiętanym wynikiem.
   results.forEach(({ game, res }) => game.link && markSf(game.link, res));
@@ -1934,10 +2037,16 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   const rs = results.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
   const skipped = results.length - rs.length, n = rs.length;
   if (!n) { info(out, results.length ? `Brak partii z co najmniej ${MIN_OWN} Twoimi ruchami.` : "Żadna partia nie spełnia filtrów."); return; }
+  if (n < MIN_STATS) {
+    info(out, `Średnie, wykres i wzorce pokażę od ${MIN_STATS} przeanalizowanych partii (teraz: ${n}). Z mniejszej liczby wychodzą przypadkowe liczby.`);
+    trainAllBox(out, rs);
+    out.insertAdjacentHTML("beforeend", "<h3>Przeanalizowane partie</h3>");
+    return gamesTable(out, rs);
+  }
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics">
-    ${metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`)}
-    ${metric("Błędy rażące / partię", avg((x) => bigErrors(x.res)))}${metric("Błędy / partię", avg((x) => x.res.mistakes))}</div>`);
+    ${metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`, `rywale ${avg((x) => x.res.accuracyOpp)}%`)}
+    ${metric("Błędy rażące / partię", avg((x) => bigErrors(x.res)), `rywale ${avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0))}`)}${metric("Błędy / partię", avg((x) => x.res.mistakes), `rywale ${avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0))}`)}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 
   // Celność w kolejnych partiach + średnia krocząca z 5.
@@ -1960,20 +2069,26 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   const phases = PHASES.filter(([k]) => ph[k].moves);
   const phAcc = phases.map(([k]) => Math.round((ph[k].acc / ph[k].moves) * 10) / 10);
   const per100 = (k, kind) => Math.round((ph[k][kind] / ph[k].moves) * 1000) / 10;
-  out.insertAdjacentHTML("beforeend", "<h3>Wg fazy partii</h3>");
+  const vs = versusRivals(rs);
+  out.insertAdjacentHTML("beforeend", "<h3>Celność wg fazy: Ty i rywale</h3>");
   table(out, [
-    { key: "f", label: "Faza" }, { key: "m", label: "Ruchy", num: true }, { key: "a", label: "Celność", num: true, fmt: (v) => `${v}%` },
+    { key: "f", label: "Faza" }, { key: "a", label: "Ty", num: true, fmt: (v) => `${v}%` }, { key: "o", label: "Rywale", num: true, fmt: (v) => (v == null ? "–" : `${v}%`) },
     ...["blunder", "mistake", "inaccuracy"].map((kind) => ({ key: kind, label: KIND[kind].mark, num: true, fmt: (v) => String(v).replace(".", ",") })),
-  ], phases.map(([k, l], i) => ({ f: l, m: ph[k].moves, a: phAcc[i], blunder: per100(k, "blunder"), mistake: per100(k, "mistake"), inaccuracy: per100(k, "inaccuracy") })));
-  info(out, `${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark} = błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut = ruchy 1–12, końcówka = najwyżej 6 figur na planszy.${phases.length > 1 ? ` Najsłabsza faza: ${phases[phAcc.indexOf(Math.min(...phAcc))][1].toLowerCase()}.` : ""}`);
+  ], phases.map(([k, l], i) => ({ f: l, a: phAcc[i], o: vs[k] ? Math.round(vs[k].opp * 10) / 10 : null, blunder: per100(k, "blunder"), mistake: per100(k, "mistake"), inaccuracy: per100(k, "inaccuracy") })));
+  info(out, `${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark} = błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut = ruchy 1–12, końcówka = najwyżej 6 figur na planszy.`);
+  // Rywale z tych samych partii mają podobny ranking, więc są naturalną normą dla Twojego poziomu.
+  const gaps = phases.filter(([k]) => vs[k]?.real).map(([k]) => `${{ open: "w debiucie", middle: "w grze środkowej", end: "w końcówce" }[k]} grasz ${vs[k].diff > 0 ? "celniej" : "mniej celnie"} niż rywale (o ${String(Math.abs(Math.round(vs[k].diff * 10) / 10)).replace(".", ",")} pp)`);
+  info(out, gaps.length ? `W tych samych partiach ${gaps.join(", ")}.` : "W żadnej fazie nie odstajesz wyraźnie od rywali z tych samych partii.");
 
-  const pats = [...patterns(rs), ...openingRows(rs)];
+  const allPats = (l) => [...patterns(l), ...thinking(l), ...openingRows(l)];
+  const spots = blindSpots(spotResults.filter(enoughMoves));
+  const pats = [...allPats(rs), ...spots];
   const prevSorted = prevResults.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
-  const prevPats = prevSorted.length >= MIN_PREV ? [...patterns(prevSorted), ...openingRows(prevSorted)] : [];
+  const prevPats = prevSorted.length >= MIN_PREV ? allPats(prevSorted) : [];
   if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats, prevPats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis.${prevPats.length ? " ▲▼ = zmiana względem poprzedniego miesiąca (zielone: lepiej)." : ""}</div>`);
 
   out.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => {
-    const g = rs.find((x) => x.game.link === b.dataset.ex)?.game, group = b.closest(".ins-group");
+    const g = [...rs, ...spotResults].find((x) => x.game.link === b.dataset.ex)?.game, group = b.closest(".ins-group");
     if (!g) return;
     if (group.nextElementSibling?.classList.contains("sf-panel")) group.nextElementSibling.remove();
     nextSfPly = Number(b.dataset.ply);
@@ -1984,6 +2099,10 @@ function renderBatchBody(out, results, eng, prevResults = []) {
   trainAllBox(out, rs);
 
   out.insertAdjacentHTML("beforeend", "<h3>Najsłabsze partie</h3>");
+  gamesTable(out, rs);
+}
+// Najsłabsze partie (do 5) z celnością; klik otwiera szachownicę pod tabelą.
+function gamesTable(out, rs) {
   const resName = RESULT_ICON;
   const worstGames = rs.slice().sort((a, b) => a.res.accuracy - b.res.accuracy).slice(0, 5);
   const wrap = document.createElement("div");
@@ -2012,17 +2131,25 @@ async function saveResult(x, clean) {
 
 // Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), seriami.
 async function trainAllBox(out, rs) {
-  const items = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, r: res, g: game, flip: game.color === "b" })));
-  if (!items.length) return;
+  const every = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, r: res, g: game, flip: game.color === "b" })));
+  if (!every.length) return;
+  const groups = motifGroups(every);
+  let items = every, motif = "";
   const box = document.createElement("div");
   box.className = "train-box";
   out.appendChild(box);
   const prog = await loadProgress();
   const idle = () => {
     const { todo, known } = progressStats(items, prog);
-    box.innerHTML = `<button type="button" class="primary train-all">🎯 ${todo ? "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
+    const chips = groups.length ? `<div class="recent bf-bar"><span class="recent-title">Ćwicz:</span>${[{ key: "", label: "Wszystko", items: every }, ...groups].map((x) => `<button type="button" data-m="${x.key}" class="${x.key === motif ? "on" : ""}" aria-pressed="${x.key === motif}">${esc(x.label)} ${x.items.length}</button>`).join("")}</div>` : "";
+    box.innerHTML = `${chips}<button type="button" class="primary train-all">🎯 ${todo ? motif ? "Ćwicz ten motyw" : "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
       <div class="info small">${todo ? `Do przećwiczenia: ${todo}` : "Na dziś wszystko przećwiczone"} · umiesz: ${known} z ${items.length}. Rozwiązane pozycje wracają po kilku dniach.</div>`;
-    box.querySelector("button").addEventListener("click", series);
+    box.querySelector(".train-all").addEventListener("click", series);
+    box.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
+      motif = b.dataset.m;
+      items = groups.find((x) => x.key === motif)?.items || every;
+      idle();
+    }));
   };
   const series = () => {
     box.innerHTML = `<div class="sf-panel card"><div class="sf-main"><div class="sf-boardcol"><div class="sf-boardwrap"><div class="board"></div></div></div><div class="sf-side"><div class="sf-info"></div></div></div></div>`;
@@ -2268,8 +2395,38 @@ function tabCompareTime(el, g1, g2) {
   if (p.some((t) => t.x.length)) plot(chartBox(el, "Tempo ruchu w trakcie partii"), p, { yaxis: { title: { text: "Śr. sekundy / ruch" } }, xaxis: { type: "category" } });
 }
 
+// Plan na rywala: w które wspólne linie wchodzić, czego unikać i co rywal gra najczęściej.
+function rivalPlanBox(el, g1, g2) {
+  const [, u2] = names();
+  const box = document.createElement("section");
+  box.className = "card focus plan";
+  el.appendChild(box);
+  const plans = ["w", "b"].map((c) => {
+    const mine = habit(g1, c, [], movesOf);
+    const facts = c === "w"
+      ? [mine && habit(g2, "b", [mine.move], movesOf)].filter(Boolean).map((h) => `Na 1. ${mine.move} odpowiada najczęściej <b>${esc(h.move)}</b> (${h.pct}% z ${h.n}).`)
+      : [habit(g2, "w", [], movesOf)].filter(Boolean).map((h) => `Białymi zaczyna najczęściej od <b>1. ${esc(h.move)}</b> (${h.pct}% z ${h.n}).`);
+    return { c, facts, ...pickLines(sharedLines(g1, g2, c, movesOf)) };
+  });
+  const t = timeResults(g2)[0], q = quickResigns(g2), drop = sessionDrop(g2, SESSION_GAP), tips = [];
+  if (t?.losses >= 10 && t.lossPct >= 25) tips.push(`${t.lossPct}% porażek ma na czas: komplikuj i pilnuj zegara.`);
+  if (q.losses >= 10 && q.pct >= 25) tips.push(`${q.pct}% porażek to poddania przed 20. ruchem: warto cisnąć od początku.`);
+  if (drop) tips.push(`Od ${drop.k}. partii z rzędu gra słabiej (${drop.winPct}% zamiast ${drop.beforePct}%): proś o rewanż.`);
+  const draw = (eng) => {
+    const name = (path) => { if (!eng) return null; const c = new Chess(), fens = [c.fen()]; try { for (const m of path) { c.move(m); fens.push(c.fen()); } } catch { return null; } return eng.openingName(fens); };
+    const row = (x, good) => { const nm = name(x.path); return `<div class="fc"><span class="ii ${good ? "good" : "bad"}">${good ? "▲\uFE0E" : "▼\uFE0E"}</span><span><b>${esc(nm || fmtPath(x.path))}</b>${nm ? `<small>${esc(fmtPath(x.path))}</small>` : ""}<small>Ty ${x.me.score}% punktów (${plGames(x.me.n)}), ${esc(shortName(u2, 14))} ${x.opp.score}% (${plGames(x.opp.n)})</small></span></div>`; };
+    box.innerHTML = `<h3>Plan na rywala: ${esc(shortName(u2, 18))}</h3>${plans.map((p) => `<h4>${p.c === "w" ? "⚪ Gdy grasz białymi" : "⚫ Gdy grasz czarnymi"}</h4>${p.facts.map((f) => `<div class="muted">${f}</div>`).join("")}${
+      p.play.map((x) => row(x, true)).join("")}${p.avoid.map((x) => row(x, false)).join("")}${p.play.length || p.avoid.length ? "" : `<div class="muted">Za mało wspólnych linii z wyraźną różnicą.</div>`}`).join("")}
+      ${tips.length ? `<h4>Słabości rywala</h4>${tips.map((x) => `<div>${esc(x)}</div>`).join("")}` : ""}
+      <div class="muted fc-hint">▲ wypadasz tu lepiej niż zwykle, a rywal gorzej. ▼ odwrotnie, więc lepiej unikać. Liczą się linie, które obaj graliście co najmniej 4 razy: przy kilku partiach to tylko wskazówka.</div>`;
+  };
+  draw(null);
+  engine().then((m) => { if (box.isConnected) draw(m); }).catch(() => { /* bez nazw też działa */ });
+}
+
 function tabCompareOpen(el, g1, g2) {
   const [u1, u2] = names();
+  rivalPlanBox(el, g1, g2);
   el.insertAdjacentHTML("beforeend", `<div class="info">1 = <b style="color:var(--p1)">${esc(u1)}</b> · 2 = <b style="color:var(--p2)">${esc(u2)}</b> · % = skuteczność (win%)</div>`);
   const grid = document.createElement("div");
   grid.className = "grid2";

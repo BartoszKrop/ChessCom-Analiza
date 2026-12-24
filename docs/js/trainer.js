@@ -1,6 +1,6 @@
 // Tryb „ćwicz błędy”: pozycje sprzed Twoich błędów z partii, trzeba kliknąć właściwy ruch (ten, który wskazał silnik).
 import { Chess } from "../vendor/chess.js";
-import { renderBoard } from "./board.js?v=138";
+import { renderBoard } from "./board.js?v=139";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BAD = ["blunder", "mistake", "miss", "mate"];
@@ -8,6 +8,15 @@ const BAD = ["blunder", "mistake", "miss", "mate"];
 // Pozycje do ćwiczenia: Twoje błędy, dla których znamy najlepszy ruch.
 export function trainingItems(r) {
   return r.plies.map((p, i) => ({ p, i })).filter(({ p, i }) => p.mine && BAD.includes(p.kind) && r.best?.[i] && r.fens?.[i]);
+}
+
+// Pozycje pogrupowane wg motywu (obie strony: przeoczony u siebie i oddany rywalowi). Tylko motywy z co najmniej MIN_MOTIF pozycjami.
+const MIN_MOTIF = 3;
+const MOTIFS = [["mate", "Maty"], ["fork", "Widły"], ["pin", "Związania"], ["discovered", "Ataki z odsłony"], ["double", "Podwójne szachy"], ["capture", "Niebronione bierki"]];
+export function motifGroups(items) {
+  const code = (p) => (p.kind === "mate" ? "mate" : p.motif?.code);
+  return MOTIFS.map(([key, label]) => ({ key, label, items: items.filter((x) => code(x.p) === key) }))
+    .filter((g) => g.items.length >= MIN_MOTIF).sort((a, b) => b.items.length - a.items.length);
 }
 
 // list: pozycje do ćwiczenia ({p, i, r, g, flip}). many: z wielu partii (seria). check(pozycja, fen po ruchu) → {ok, reply}:

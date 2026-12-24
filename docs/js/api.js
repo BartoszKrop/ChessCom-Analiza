@@ -2,7 +2,7 @@
 // Zakończone miesiące Chess.com trzymamy w IndexedDB, bo się nie zmieniają:
 // drugie wejście na profil pobiera tylko bieżący miesiąc.
 
-import { parseChesscomGame, parseLichessGame, moveTimesFromPgn, incFromPgn, MODES } from "./parse.js?v=138";
+import { parseChesscomGame, parseLichessGame, moveTimesFromPgn, incFromPgn, MODES } from "./parse.js?v=139";
 
 export class PlayerNotFound extends Error {}
 export class ApiError extends Error {}
@@ -54,6 +54,25 @@ export async function cacheSet(key, value) {
   try {
     d.transaction("months", "readwrite").objectStore("months").put(value, key);
   } catch { /* brak miejsca itp. – trudno */ }
+}
+
+// Prosimy przeglądarkę, żeby nie usuwała zapisanych analiz przy braku miejsca albo po dłuższej przerwie. Może odmówić.
+let persistAsked = false;
+export async function keepStorage() {
+  if (persistAsked) return;
+  persistAsked = true;
+  try { if (!(await navigator.storage?.persisted?.())) await navigator.storage?.persist?.(); } catch { /* bez wsparcia */ }
+}
+
+// Liczba zapisów o kluczach zaczynających się od `prefix` (bez wczytywania ich treści).
+export async function cacheCount(prefix) {
+  const d = await db();
+  if (!d) return 0;
+  return new Promise((resolve) => {
+    const req = d.transaction("months").objectStore("months").count(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(0);
+  });
 }
 
 // Wszystkie zapisy o kluczach zaczynających się od `prefix`, jako pary [klucz, wartość].

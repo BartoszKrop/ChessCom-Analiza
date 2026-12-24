@@ -3,11 +3,11 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=143";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=143";
-import { bookKey, hash } from "./bookkey.js?v=143";
-import { winChance, plyAccuracy } from "./math.js?v=143";
-import { RULES, analysisKey, isStale } from "./rules.js?v=143";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=144";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=144";
+import { bookKey, hash } from "./bookkey.js?v=144";
+import { winChance, plyAccuracy } from "./math.js?v=144";
+import { RULES, analysisKey, isStale } from "./rules.js?v=144";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -21,7 +21,7 @@ export let engineThreads = 1;
 export const defaultDepth = () => ANALYSIS_DEPTH;
 export const deepDepth = () => DEEP_DEPTH;
 
-export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=143";
+export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=144";
 
 // Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
 // Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,
@@ -446,8 +446,20 @@ export async function cachedAnalysis(game, depth = 0) {
   } catch { return null; }
 }
 
-let cacheGet = null, cacheSet = null;
-export function useCache(get, set) { cacheGet = get; cacheSet = set; }
+let cacheGet = null, cacheSet = null, cacheDel = null;
+export function useCache(get, set, del = null) { cacheGet = get; cacheSet = set; cacheDel = del; }
+
+// Niedokończona analiza: policzone pozycje zapisujemy co PART_STEP, osobno dla każdej głębokości, i kończymy od tego miejsca.
+const PART_STEP = 5;
+export const partKey = (link, depth) => `part|${depth}|${link}`;
+export const validPart = (p, total, multipv) => !!p && p.multipv === multipv && p.evals?.length > 0 && p.evals.length <= total
+  && ["best", "pv", "second"].every((k) => p[k]?.length === p.evals.length);
+// Największa głębokość, na której ta partia czeka na dokończenie (0: żadna).
+export async function partialDepth(game) {
+  if (!game.link || !cacheGet) return 0;
+  for (const { depth } of [...LEVELS].sort((a, b) => b.depth - a.depth)) if (await cacheGet(partKey(game.link, depth)).catch(() => null)) return depth;
+  return 0;
+}
 
 // Pozycje i ruchy partii z PGN; rep[i]: pozycja i powtórzyła się trzeci raz.
 function replay(game) {
@@ -474,9 +486,13 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
   if (!moves.length) throw new Error("Nie udało się odczytać ruchów tej partii.");
 
   // Ocena każdej pozycji z perspektywy białych (w centypionach) + najlepszy wariant.
-  const evals = [], best = [], pv = [], second = [];
-  for (let i = 0; i < fens.length; i++) {
-    if (my.cancelled) return null;
+  const pKey = game.link && cacheSet ? partKey(game.link, depth) : null;
+  const part = pKey ? await cacheGet(pKey).catch(() => null) : null;
+  const { evals, best, pv, second } = validPart(part, fens.length, multipv) ? part : { evals: [], best: [], pv: [], second: [] };
+  const savePart = () => { if (pKey && evals.length) cacheSet(pKey, { multipv, evals, best, pv, second }); };
+  if (evals.length) onProgress?.(evals.length, fens.length);
+  for (let i = evals.length; i < fens.length; i++) {
+    if (my.cancelled) { savePart(); return null; }
     const probe = new Chess(fens[i]);
     let white, e = { pv: [] };
     if (probe.isCheckmate()) white = probe.turn() === "w" ? -MATE_CP : MATE_CP;
@@ -489,11 +505,15 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
     second.push(e.second ? evalToCp(e.second) : null); // z perspektywy strony na ruchu
     best.push(e.best && e.best !== "(none)" ? e.best : null);
     pv.push(uciToSan(fens[i], e.pv?.length ? e.pv : e.best ? [e.best] : []));
+    if ((i + 1) % PART_STEP === 0) savePart();
     onProgress?.(i + 1, fens.length);
   }
 
   const res = buildResult(game, { evals, best, pv, second }, depth);
-  if (game.link && cacheSet) cacheSet(analysisKey(game.link), res);
+  if (game.link && cacheSet) {
+    cacheSet(analysisKey(game.link), res);
+    for (const l of LEVELS) if (l.depth <= depth) cacheDel?.(partKey(game.link, l.depth));
+  }
   return res;
 }
 
@@ -540,6 +560,11 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
       const reply = pv[i + 1]?.[0], t1 = reply ? tacticOf(fens[i + 1], reply) : null;
       if (t1) motif = { side: "allowed", code: t1 };
       else if (!isBest && pv[i]?.[0]) { const t2 = tacticOf(fens[i], pv[i][0]); if (t2) motif = { side: "missed", code: t2 }; }
+    }
+    // Zbity (albo przeoczony do zbicia) był tylko pionek: w opisie nie nazywamy go bierką.
+    if (motif?.code === "capture") {
+      const own = motif.side === "missed";
+      try { if (new Chess(fens[own ? i : i + 1]).move(own ? pv[i][0] : pv[i + 1][0]).captured === "p") motif.pawn = true; } catch { /* zostaje ogólny opis */ }
     }
     const hasClk = clocks.length >= moves.length;
     plies.push({

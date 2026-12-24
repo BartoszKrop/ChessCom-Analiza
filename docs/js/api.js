@@ -2,7 +2,7 @@
 // Zakończone miesiące Chess.com trzymamy w IndexedDB, bo się nie zmieniają:
 // drugie wejście na profil pobiera tylko bieżący miesiąc.
 
-import { parseChesscomGame, parseLichessGame, moveTimesFromPgn, incFromPgn, MODES } from "./parse.js?v=143";
+import { parseChesscomGame, parseLichessGame, moveTimesFromPgn, incFromPgn, MODES } from "./parse.js?v=144";
 
 export class PlayerNotFound extends Error {}
 export class ApiError extends Error {}
@@ -62,6 +62,12 @@ export async function keepStorage() {
   if (persistAsked) return;
   persistAsked = true;
   try { if (!(await navigator.storage?.persisted?.())) await navigator.storage?.persist?.(); } catch { /* bez wsparcia */ }
+}
+
+export async function cacheDel(key) {
+  const d = await db();
+  if (!d) return;
+  try { d.transaction("months", "readwrite").objectStore("months").delete(key); } catch { /* bez znaczenia */ }
 }
 
 // Liczba zapisów o kluczach zaczynających się od `prefix` (bez wczytywania ich treści).

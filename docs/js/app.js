@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=142";
-import { renderBoard } from "./board.js?v=142";
-import { patterns } from "./insights.js?v=142";
-import { focusItems, MIN_GAMES } from "./focus.js?v=142";
-import { sharedLines, pickLines, habit } from "./plan.js?v=142";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=142";
-import { tabDuel } from "./duelview.js?v=142";
-import { sessionDrop } from "./noise.js?v=142";
-import { keepAwake } from "./awake.js?v=142";
-import { analysisKey, isStale } from "./rules.js?v=142";
-import { makeBackup, mergeBackup } from "./backup.js?v=142";
-import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=142";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=142";
-import { initInstallPrompt } from "./install.js?v=142";
-import { disablePageZoom } from "./nozoom.js?v=142";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=142";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=142";
-import { tOpening, tReason } from "./i18n.js?v=142";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=143";
+import { renderBoard } from "./board.js?v=143";
+import { patterns } from "./insights.js?v=143";
+import { focusItems, MIN_GAMES } from "./focus.js?v=143";
+import { sharedLines, pickLines, habit } from "./plan.js?v=143";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=143";
+import { tabDuel } from "./duelview.js?v=143";
+import { sessionDrop } from "./noise.js?v=143";
+import { keepAwake } from "./awake.js?v=143";
+import { analysisKey, isStale } from "./rules.js?v=143";
+import { makeBackup, mergeBackup } from "./backup.js?v=143";
+import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=143";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=143";
+import { initInstallPrompt } from "./install.js?v=143";
+import { disablePageZoom } from "./nozoom.js?v=143";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=143";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=143";
+import { tOpening, tReason } from "./i18n.js?v=143";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=142";
+} from "./stats.js?v=143";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1139,7 +1139,7 @@ function learnBox(el, games) {
 
   box.classList.add("picking");
   head.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=142"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=143"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     if (t && L.get(t.name) && Array.isArray(t.path)) { save(); draw(); } else picker();
@@ -1285,7 +1285,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=142");
+    engineMod = await import("./engine.js?v=143");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

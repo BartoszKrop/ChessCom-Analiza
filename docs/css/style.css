@@ -820,7 +820,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .race td.first b { font-weight: 700; }
 .race td.first { background: color-mix(in srgb, var(--p1) 16%, transparent); }
 .race td.first.opp { background: color-mix(in srgb, var(--p2) 16%, transparent); }
-.ins-row .iv { max-width: 60%; white-space: normal; text-align: right; }
 
 /* Nauka wybranego debiutu */
 .learn-head { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

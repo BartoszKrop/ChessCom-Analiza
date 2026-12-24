@@ -3,10 +3,10 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn } from "./parse.js?v=135";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=135";
-import { bookKey, hash } from "./bookkey.js?v=135";
-import { RULES, analysisKey } from "./rules.js?v=135";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=137";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=137";
+import { bookKey, hash } from "./bookkey.js?v=137";
+import { RULES, analysisKey } from "./rules.js?v=137";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -26,6 +26,8 @@ export const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp))
 export const moveAccuracy = (drop, k = 0.04354) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-k * Math.max(0, drop)) - 3.1669));
 // Chess.com karze średnie straty (5–15 pkt szansy) mocniej niż Lichess; dopasowane do partii DSbcLzDH (Chess.com: 79.7 vs 76.1).
 const GAME_K = 0.12;
+// Celność pojedynczego ruchu tak, jak liczy się do celności partii (ta sama skala w fazach, sytuacjach i całej partii).
+export const plyAccuracy = (drop) => (drop <= 0 ? 100 : moveAccuracy(drop, GAME_K));
 
 // Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
 // Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,
@@ -36,7 +38,7 @@ export const calibrateAccuracy = (a) => Math.round(a * 10) / 10;
 export function gameAccuracy(evals, drops, isMine) {
   const acc = [];
   for (let i = 0; i < drops.length; i++) {
-    if (isMine(i)) acc.push(drops[i] <= 0 ? 100 : moveAccuracy(drops[i], GAME_K));
+    if (isMine(i)) acc.push(plyAccuracy(drops[i]));
   }
   if (!acc.length) return 0;
   return Math.round((acc.reduce((x, a) => x + a, 0) / acc.length) * 10) / 10;
@@ -57,7 +59,7 @@ export function situationStats(res, mine, myView = false) {
     const before = sign * res.evals[i], after = sign * res.evals[i + 1];
     const cap = (x) => Math.max(-ACPL_CAP, Math.min(ACPL_CAP, x));
     const loss = NO_LOSS.has(p.kind) ? 0 : Math.max(0, cap(before) - cap(after));
-    const acc = p.drop <= 0 ? 100 : moveAccuracy(p.drop, GAME_K);
+    const acc = plyAccuracy(p.drop);
     const view = myView && p.mine !== true ? -before : before; // dla ruchów rywala przy myView ocena z perspektywy gracza
     const key = view >= SITUATION_CP ? "ahead" : view <= -SITUATION_CP ? "behind" : "even";
     for (const b of [buckets[key], buckets.all]) { b.n++; b.acc += acc; b.loss += loss; }
@@ -111,6 +113,13 @@ export function moveLoss(evBefore, evAfter, isBest) {
   }
   const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore, winAfter), cpLoss);
   return { winBefore, winAfter, cpLoss, drop };
+}
+
+// Ćwiczenie błędów: czy inny ruch niż wskazany przez silnik jest praktycznie równie dobry (oceny z perspektywy grającego)?
+// Poniżej 2 pkt szansy wygranej, bez dużej straty w centypionach i bez wypuszczenia mata.
+export function isGoodAlt(evBefore, evAfter) {
+  const { winBefore, winAfter, cpLoss } = moveLoss(evBefore, evAfter, false);
+  return cpLoss === 0 && winBefore - winAfter < 2;
 }
 
 // Baza debiutów (Lichess, CC0): ruch jest „książkowy”, gdy pozycja po nim jest w bazie, a partia nie wyszła jeszcze z teorii.
@@ -454,9 +463,9 @@ function replay(game) {
   return { fens, moves, rep };
 }
 
-// Analiza całej partii. onProgress(done, total). Zwraca null, gdy przerwano.
-export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2 } = {}) {
-  const cached = await cachedAnalysis(game, depth);
+// Analiza całej partii. onProgress(done, total). fresh: licz od nowa mimo zapisu (stary zapis znika dopiero po skończeniu). Zwraca null, gdy przerwano.
+export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2, fresh = false } = {}) {
+  const cached = fresh ? null : await cachedAnalysis(game, depth);
   if (cached) return cached;
   const my = token || newToken();
   await start();
@@ -491,7 +500,7 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
 export function buildResult(game, { evals, best, pv, second }, depth) {
   const { fens, moves } = replay(game);
   const clocks = game.clocks?.length ? game.clocks : clocksFromPgn(game.pgn);
-  const tcBase = game.tcBase ?? timeBaseFromPgn(game.pgn);
+  const tcBase = game.tcBase ?? timeBaseFromPgn(game.pgn), inc = game.tcInc ?? incFromPgn(game.pgn);
   // Ruchy: utrata szansy wygranej względem oceny przed ruchem (perspektywa strony, która ruszała).
   const meWhite = game.color === "w";
   const plies = [];
@@ -534,7 +543,7 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
     const hasClk = clocks.length >= moves.length;
     plies.push({
       why, motif, clk: hasClk ? clocks[i] : null, tl: hasClk ? (i >= 2 ? clocks[i - 2] : tcBase) : null,
-      sp: hasClk && i >= 2 ? Math.max(0, Math.round((clocks[i - 2] - clocks[i]) * 10) / 10) : null, no: Math.floor(i / 2) + 1, san: mv.san, lan: mv.lan, from: mv.from, to: mv.to,
+      sp: hasClk && i >= 2 ? Math.max(0, Math.round((clocks[i - 2] - clocks[i] + inc) * 10) / 10) : null, no: Math.floor(i / 2) + 1, san: mv.san, lan: mv.lan, from: mv.from, to: mv.to,
       mine: white === meWhite, drop: Math.round(drop * 10) / 10, kind, gap: gap === null ? null : Math.round(gap), wb: Math.round(winBefore),
       bestSan: isBest ? null : pv[i][0] || null, line: isBest ? [] : pv[i], phase: phaseOf(fens[i], Math.floor(i / 2) + 1),
     });

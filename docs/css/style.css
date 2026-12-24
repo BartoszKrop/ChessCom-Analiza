@@ -701,7 +701,8 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 @media (max-width: 760px) { footer { padding-bottom: calc(76px + var(--nav)); } }
 .ins-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ins-ex button { min-height: 32px; padding: 2px 10px; font-size: .8rem; }
-.train-all { margin-top: 12px; width: 100%; }
+.train-box { margin-top: 12px; }
+.train-all { width: 100%; }
 
 /* Góra ekranu: nazwa aplikacji, gracz z akcjami po prawej i przełącznik widoku. Ikony bez tła, w jednej kolumnie przy krawędzi. */
 .topbar { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 6px; }

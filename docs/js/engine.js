@@ -3,10 +3,10 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=137";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=137";
-import { bookKey, hash } from "./bookkey.js?v=137";
-import { RULES, analysisKey } from "./rules.js?v=137";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=138";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=138";
+import { bookKey, hash } from "./bookkey.js?v=138";
+import { RULES, analysisKey, isStale } from "./rules.js?v=138";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -437,7 +437,7 @@ export async function cachedAnalysis(game, depth = 0) {
     let r = await cacheGet(analysisKey(game.link));
     if (!r || (r.depth || 0) < depth) return null;
     // Zapis ze starszymi zasadami oceny: przeliczamy same etykiety z ocen silnika. Zapisy bez `raw` zostają, jak są.
-    if (r.raw && r.rules !== RULES) {
+    if (isStale(r, game)) {
       r = buildResult(game, { evals: r.evals, best: r.best, ...r.raw }, r.depth);
       cacheSet?.(analysisKey(game.link), r);
     }
@@ -560,7 +560,7 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
     fens, evals, best, plies, depth, tcBase, opening: openingName(fens),
     accuracy: me.accuracy, accuracyOpp: opp.accuracy, counts: me.counts, countsOpp: opp.counts,
     blunders: me.counts.blunder, mistakes: me.counts.mistake + me.counts.miss, inaccuracies: me.counts.inaccuracy,
-    rules: RULES, raw: { pv, second },
+    rules: RULES, inc, raw: { pv, second },
   };
   return res;
 }

@@ -2,7 +2,7 @@
 // Zakończone miesiące Chess.com trzymamy w IndexedDB, bo się nie zmieniają:
 // drugie wejście na profil pobiera tylko bieżący miesiąc.
 
-import { parseChesscomGame, parseLichessGame, MODES } from "./parse.js?v=137";
+import { parseChesscomGame, parseLichessGame, moveTimesFromPgn, incFromPgn, MODES } from "./parse.js?v=138";
 
 export class PlayerNotFound extends Error {}
 export class ApiError extends Error {}
@@ -139,6 +139,7 @@ async function fetchChesscom(user, onProgress) {
 
 // ---------------------------------------------------------------- Lichess
 // Partie Lichess trzymamy w IndexedDB i przy kolejnych wejściach dociągamy tylko nowe (parametr since).
+const LICHESS_FORMAT = 2; // 2: partie mają dodatek za ruch (tcInc); starszy zapis pobieramy raz od nowa
 const LICHESS_OVERLAP_MS = 6 * 3600 * 1000; // zapas na partie trwające w chwili poprzedniego pobrania
 
 async function fetchLichess(user, onProgress) {
@@ -156,7 +157,7 @@ async function fetchLichess(user, onProgress) {
 
   // Tylko standardowe szachy w trybach, które pokazuje aplikacja: mniej danych = szybciej.
   let url = `https://lichess.org/api/games/user/${encodeURIComponent(user)}?opening=true&clocks=true&perfType=bullet,blitz,rapid`;
-  if (cached?.fetchedAt) url += `&since=${cached.fetchedAt - LICHESS_OVERLAP_MS}`;
+  if (cached?.fetchedAt && cached.format === LICHESS_FORMAT) url += `&since=${cached.fetchedAt - LICHESS_OVERLAP_MS}`;
   const res = await get(url, { headers: { Accept: "application/x-ndjson" } });
   if (!res.ok) throw new ApiError(`Lichess zwrócił błąd ${res.status} (eksport partii).`);
 
@@ -185,7 +186,7 @@ async function fetchLichess(user, onProgress) {
   handle(buf);
   const games = [...known.values()];
   const prof = { avatar: profile.profile?.avatar || "", name: profile.username || user };
-  cacheSet(key, { fetchedAt: startedAt, games, profile: prof });
+  cacheSet(key, { format: LICHESS_FORMAT, fetchedAt: startedAt, games, profile: prof });
   return { profile: prof, games };
 }
 
@@ -219,6 +220,8 @@ export async function cachedPlayer(user, platform) {
 
 // ---------------------------------------------------------------- API publiczne
 function finish(out) {
+  // Miesiące Chess.com zapisane wcześniej mają czasy ruchów bez dodatku: liczymy je z PGN.
+  for (const g of out.games) if (g.platform === "Chess.com" && incFromPgn(g.pgn)) g.moveTimes = moveTimesFromPgn(g.pgn, g.color === "w");
   out.games = out.games.filter((g) => MODES.includes(g.mode)).sort((a, b) => a.endTs - b.endTs);
   return out;
 }

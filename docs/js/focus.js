@@ -1,6 +1,6 @@
 // „Co teraz poprawić”: najwyżej 3 rzeczy z wybranego miesiąca, które najmocniej odstają. Czyste funkcje, bez DOM.
-import { pct, groupWin, SESSION_GAP, timeResults, quickResigns } from "./stats.js?v=145";
-import { worseP, isReal, sessionDrop } from "./noise.js?v=145";
+import { pct, groupWin, SESSION_GAP, timeResults, quickResigns } from "./stats.js?v=146";
+import { worseP, isReal, sessionDrop } from "./noise.js?v=146";
 
 export const MIN_GAMES = 10;
 const MIN_N = 5; // najmniejsza próbka dla debiutu i koloru

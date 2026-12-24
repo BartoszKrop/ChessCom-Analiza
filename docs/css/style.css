@@ -767,7 +767,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .ins-row .iv { max-width: 60%; white-space: normal; text-align: right; }
 
 /* Nauka wybranego debiutu */
-.learn-head { grid-column: 1 / -1; display: grid; gap: 10px; }
+.learn-head { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .learn.picking > :not(.learn-head) { display: none; }
 .learn-q { width: 100%; font-size: 1rem; }
 .learn-list { display: grid; gap: 8px; }
@@ -791,5 +791,5 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .lm-p s { display: block; height: 100%; background: #4a90d9; }
 .learn-opts { display: flex; gap: 8px; align-items: center; }
 .learn-opts .seg { flex: none; flex-wrap: nowrap; }
-.learn-var { flex: 1; min-width: 0; min-height: 36px; padding-block: 4px; }
-@media (min-width: 761px) { .learn-var { flex: 0 1 300px; } }
+.learn-var { flex: 1 1 0; width: 0; min-width: 0; min-height: 36px; padding-block: 4px; }
+@media (min-width: 761px) { .learn-var { flex: 0 1 300px; width: auto; } }

@@ -97,10 +97,11 @@ function duelDirect(el, g1, g2, ui) {
     const tick = isNarrow() ? 4 : 7, at = [...new Set(Array.from({ length: Math.min(tick, h.length) }, (_, i) => Math.round((i * (h.length - 1)) / Math.max(1, Math.min(tick, h.length) - 1))))];
     const marks = [[hi, me.short, "bottom"], [lo, opp.short, "top"]].filter(([v]) => v).map(([v, n, anchor]) => ({ x: y.indexOf(v), y: v, text: `${esc(n)} +${Math.abs(v)}`, showarrow: false, yanchor: anchor, yshift: v > 0 ? 3 : -3, xanchor: y.indexOf(v) > h.length * .8 ? "right" : y.indexOf(v) < h.length * .2 ? "left" : "center", font: { color: css("--text"), size: 12 } }));
     const pad = Math.max(1, (hi - lo) * .16);
+    const marksY = [0, ...[lo, hi].filter((v) => Math.abs(v) > (hi - lo) * .08)]; // bez liczb nachodzących na zero
     plot(chartBox(el, "Kto prowadził i o ile"), [
       area(y.map((v) => Math.max(0, v)), `Prowadzi ${me.short}`, "--p1"), area(y.map((v) => Math.min(0, v)), `Prowadzi ${opp.short}`, "--p2"),
       { type: "scatter", mode: "lines", showlegend: false, x, y, line: { width: 1.5, color: css("--text"), shape: "hv" }, customdata: ["start", ...h.map((g) => date(g.day))], text: ["0:0", ...h.map((_, i) => { const k = counts(h.slice(0, i + 1)); return `${k.W}:${k.L}`; })], hovertemplate: "Partia %{x} (%{customdata})<br>Wynik %{text}<extra></extra>" },
-    ], { annotations: marks, xaxis: { tickvals: at.map((i) => i + 1), ticktext: at.map((i) => `${h[i].day.slice(5, 7)}.${h[i].day.slice(0, 4)}`) }, yaxis: { range: [lo - pad, hi + pad], tickvals: [...new Set([lo, 0, hi])], ticktext: [...new Set([lo, 0, hi])].map((v) => Math.abs(v)), zeroline: true, zerolinecolor: css("--muted") }, margin: { l: 34, r: 14, t: 40, b: 36 } });
+    ], { annotations: marks, xaxis: { tickvals: at.map((i) => i + 1), ticktext: at.map((i) => `${h[i].day.slice(5, 7)}.${h[i].day.slice(0, 4)}`) }, yaxis: { range: [lo - pad, hi + pad], tickvals: marksY, ticktext: marksY.map(Math.abs), zeroline: true, zerolinecolor: css("--muted") }, margin: { l: 34, r: 14, t: 40, b: 36 } });
   }
 
   // Wygrane w kolejnych okresach, moje w górę, rywala w dół.

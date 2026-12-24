@@ -567,19 +567,44 @@ body.noscroll #to-top { display: none; }
 .sf-clk .clk b { font-size: .92rem; text-align: left; }
 .sf-clk .clk em { font-style: normal; font-size: .68rem; color: var(--muted); }
 .sf-clk .clk i { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; margin: 0; grid-column: auto; }
-.ins-group h4{margin:.6rem 0 .2rem;font-size:.75rem;color:var(--muted,#888);text-transform:uppercase;letter-spacing:.05em}
-.ins-row{border-bottom:1px solid rgba(128,128,128,.2)}
-.ins-row summary{display:grid;grid-template-columns:1.6rem 1fr auto;align-items:center;column-gap:.5rem;row-gap:.15rem;padding:.4rem 0;cursor:pointer;list-style:none;font-size:.9rem}
-.ins-row summary::-webkit-details-marker{display:none}
-.ins-row .ii{width:1.6rem;height:1.6rem;display:flex;align-items:center;justify-content:center;color:var(--accent)}.ins-row .ico{width:1.15rem;height:1.15rem}
-.ins-row .il{min-width:0}.ins-row .iv{font-weight:600;white-space:nowrap;text-align:right}
-.ins-row .ib,.ins-row .istack{grid-column:2/4}
-.ins-row .ib{display:grid;grid-template-columns:4.2rem 1fr 2.6rem;align-items:center;gap:.4rem;font-size:.75rem}
-.ins-row .ib i{font-style:normal;color:var(--muted,#888);white-space:nowrap}.ins-row .ib b{text-align:right;font-weight:500}
-.ins-row .ib>span,.ins-row .istack{height:.5rem;background:rgba(128,128,128,.2);border-radius:3px;overflow:hidden;display:flex}
-.ins-row .ib u{background:var(--accent);display:block}.ins-row .istack u{display:block;height:100%}
-.ins-row>div{padding:0 0 .5rem 2.1rem}
-.ins-row .trend{margin-left:.35rem;font-size:.7rem;font-weight:500;color:var(--muted,#888)}.ins-row .trend.good{color:var(--win)}.ins-row .trend.bad{color:var(--loss)}
+/* Wzorce: jeden wiersz = nazwa i liczba, opis z paskami po dotknięciu. */
+.ins-group { padding: 12px 16px 4px; margin-bottom: 12px; }
+.ins-group h4 { margin: 0 0 4px; font-size: .95rem; }
+.ins-row + .ins-row { border-top: 1px solid var(--grid); }
+.ins-row summary { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto 10px; align-items: center; gap: 6px 10px; min-height: 46px; padding: 8px 0; cursor: pointer; list-style: none; font-size: .95rem; }
+.ins-row summary::-webkit-details-marker, .ins-rest > summary::-webkit-details-marker, .how summary::-webkit-details-marker, .bf summary::-webkit-details-marker, .bill summary::-webkit-details-marker { display: none; }
+.ins-row summary::after, .ins-rest > summary::after, .how summary::after, .bf summary::after, .bill > summary::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: translateY(-2px) rotate(45deg); opacity: .8; }
+.ins-row summary::after { grid-area: 1 / 4; }
+details[open] > summary::after { transform: translateY(2px) rotate(225deg) !important; }
+.ins-row .ii { display: grid; place-items: center; color: var(--accent); }
+.ins-row .ico { width: 1.25rem; height: 1.25rem; }
+.ins-row .iv { max-width: 9.5em; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.ins-row .trend { display: block; font-size: .75rem; font-weight: 500; }
+.ins-row .trend.good { color: var(--win); } .ins-row .trend.bad { color: var(--loss); }
+.ins-row .istack { grid-column: 2 / 4; display: flex; height: 8px; border-radius: 3px; overflow: hidden; }
+.ins-row .istack u { display: block; height: 100%; }
+.ins-row > div { padding: 0 0 14px calc(1.6rem + 10px); color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.ins-row .ibs { display: grid; gap: 6px; margin-bottom: 8px; color: var(--text); }
+.ins-row .ib { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) 2.8rem; align-items: center; gap: 8px; font-size: .82rem; }
+.ins-row .ib i { font-style: normal; color: var(--muted); } .ins-row .ib b { text-align: right; font-weight: 600; }
+.ins-row .ib > span { height: 8px; border-radius: 3px; overflow: hidden; background: var(--bg); }
+.ins-row .ib u { display: block; height: 100%; background: var(--accent); }
+.ins-rest > summary, .how summary, .bf summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; color: var(--muted); font-size: .9rem; }
+.how { margin: 0 0 12px; }
+.how > div { color: var(--muted); font-size: .88rem; line-height: 1.5; padding-bottom: 8px; }
+.lead { margin: 0 0 10px; color: var(--muted); font-size: .95rem; }
+.lead b { color: var(--text); }
+.ins-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
+.ins-run button { flex: none; }
+.metrics.strip { grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 0; padding: 12px 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.strip .metric { padding: 0 9px; background: none; border: none; border-radius: 0; }
+.strip .metric + .metric { border-left: 1px solid var(--grid); }
+.strip .value { font-size: 1.25rem; }
+.chart.low { height: 250px; }
+.bill > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto 10px; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.bill summary b { font-size: 1.1rem; } .bill summary small { display: block; color: var(--muted); font-size: .85rem; }
+.bill > summary + .fc { margin-top: 10px; border-top: 1px solid var(--grid); }
+.train-box.card h3 { margin: 0 0 8px; }
 .bf-bar { margin: 8px 0; }
 .bf-bar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 
@@ -733,9 +758,8 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 @media (max-width: 360px) { .profile-actions .icon-btn { width: 34px; } #view button { gap: 6px; font-size: .92rem; } }
 @media (max-width: 640px) { #elo-cards .metric .sub { white-space: normal; } }
 
-/* Rachunek za ranking i ślepe plamy */
-.bill-sum { float: right; color: var(--loss); font-weight: 700; }
-.spot { font-style: normal; font-size: .72rem; padding: 1px 7px; margin-left: 4px; border-radius: 999px; border: 1px solid var(--loss); color: var(--loss); white-space: nowrap; }
+/* Rachunek za ranking */
+.bill-sum { color: var(--loss); font-weight: 700; white-space: nowrap; }
 .plan h4 { margin: 14px 0 4px; }
 .tree .good, .plan .ii.good { color: var(--win); }
 .tree .bad, .plan .ii.bad { color: var(--loss); }

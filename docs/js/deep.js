@@ -1,7 +1,7 @@
 // Głębsze wnioski z przeanalizowanych partii: ślepe plamy, wartość myślenia, rachunek za ranking, porównanie z rywalami.
 // Czyste funkcje, bez DOM. results: [{ game, res }] z engine.analyzeGame.
-import { winChance, plyAccuracy } from "./math.js?v=140";
-import { worseP, isReal } from "./noise.js?v=140";
+import { winChance, plyAccuracy } from "./math.js?v=141";
+import { worseP, isReal } from "./noise.js?v=141";
 
 const BIG = new Set(["blunder", "mistake", "miss", "mate"]);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);

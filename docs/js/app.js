@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=144";
-import { pickPromotion, renderBoard } from "./board.js?v=144";
-import { patterns } from "./insights.js?v=144";
-import { focusItems, MIN_GAMES } from "./focus.js?v=144";
-import { sharedLines, pickLines, habit } from "./plan.js?v=144";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=144";
-import { tabDuel } from "./duelview.js?v=144";
-import { sessionDrop } from "./noise.js?v=144";
-import { keepAwake } from "./awake.js?v=144";
-import { analysisKey, isStale } from "./rules.js?v=144";
-import { makeBackup, mergeBackup } from "./backup.js?v=144";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=144";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=144";
-import { initInstallPrompt } from "./install.js?v=144";
-import { disablePageZoom } from "./nozoom.js?v=144";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=144";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=144";
-import { tOpening, tReason } from "./i18n.js?v=144";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=145";
+import { pickPromotion, renderBoard } from "./board.js?v=145";
+import { patterns } from "./insights.js?v=145";
+import { focusItems, MIN_GAMES } from "./focus.js?v=145";
+import { sharedLines, pickLines, habit } from "./plan.js?v=145";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=145";
+import { tabDuel } from "./duelview.js?v=145";
+import { sessionDrop } from "./noise.js?v=145";
+import { keepAwake } from "./awake.js?v=145";
+import { analysisKey, isStale } from "./rules.js?v=145";
+import { makeBackup, mergeBackup } from "./backup.js?v=145";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=145";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=145";
+import { initInstallPrompt } from "./install.js?v=145";
+import { disablePageZoom } from "./nozoom.js?v=145";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=145";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=145";
+import { tOpening, tReason } from "./i18n.js?v=145";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=144";
+} from "./stats.js?v=145";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -616,6 +616,7 @@ function renderResults() {
   const old = /^c?(hist|time)$/.exec(state.tab || "");
   if (old) { store.set("statSub", old[1]); state.tab = cmp ? "cstats" : "stats"; store.set("tab:" + (cmp ? "cmp" : "my"), state.tab); }
   if (!tabs.some(([k]) => k === state.tab)) state.tab = tabs[0][0];
+  $("#results").dataset.tab = state.tab;
   $("#tabs").innerHTML = tabs.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}"${k === state.tab ? ' aria-current="page"' : ""}>${uiIcon(ic, 22)}<span>${l}</span></button>`).join("");
   renderTab();
 }
@@ -648,6 +649,7 @@ function switchTab(tab) {
     x.classList.toggle("on", on);
     if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
   });
+  $("#results").dataset.tab = tab;
   renderTab();
   // Po zmianie zakładki zaczynamy od jej góry; gdy nagłówek jest widoczny, nic nie przewijamy.
   const top = $("#tab-content").getBoundingClientRect().top;
@@ -1139,7 +1141,7 @@ function learnBox(el, games) {
 
   box.classList.add("picking");
   head.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=144"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=145"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     if (t && L.get(t.name) && Array.isArray(t.path)) { save(); draw(); } else picker();
@@ -1285,7 +1287,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=144");
+    engineMod = await import("./engine.js?v=145");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;
@@ -1393,7 +1395,17 @@ async function openSfPanel(anchor, g) {
   nextSfPly = 0;
   // Przerwana wcześniej głębsza analiza ma pierwszeństwo przed szybką: kończymy ją, zamiast liczyć od nowa płycej.
   const part = depth ? await engine().then((e) => e.partialDepth(g)).catch(() => 0) : 0;
-  if (panel.isConnected) runSf(panel, g, part > depth ? part : depth, full);
+  if (!panel.isConnected) return;
+  // Od razu widać planszę: przewijamy przy otwarciu i jeszcze raz po analizie, chyba że w międzyczasie ktoś sam przewinął stronę.
+  let moved = false;
+  const onMove = () => { moved = true; };
+  const evs = ["touchmove", "wheel"];
+  evs.forEach((t) => addEventListener(t, onMove, { passive: true }));
+  const show = () => panel.isConnected && !moved && !panel.classList.contains("full") && panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  show();
+  await runSf(panel, g, part > depth ? part : depth, full);
+  show();
+  evs.forEach((t) => removeEventListener(t, onMove));
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.
@@ -1490,6 +1502,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     <div class="sf-main">
       <div class="sf-boardcol">
         <div class="sf-boardwrap"><div class="evalbar"><div class="fill"></div><span></span></div><div class="board"></div></div>
+        <div class="sf-ptabs" role="tablist" aria-label="Widok analizy">${[["move", "Ruch"], ["chart", "Wykres"], ["list", "Lista ruchów"], ["sum", "Podsumowanie"]].map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}">${l}</button>`).join("")}</div>
         <div class="sf-brief" aria-live="polite"></div>
         <div class="sf-nav">
           <button data-nav="first" aria-label="Początek">⏮</button><button data-nav="prev" class="big" aria-label="Poprzedni ruch">◀</button>
@@ -1539,7 +1552,10 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
     { type: "scatter", mode: "lines+markers", x: [], y: [], line: { color: "#b08cf7", width: 2.5, dash: "dot" }, marker: { size: 6, color: "#b08cf7" }, hovertemplate: "hipoteza, ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
   ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " " }, xaxis: { fixedrange: true, ticks: "", nticks: 8 }, margin: { l: 26, r: 8, t: 8, b: 20 } })
-    .then(() => chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2))));
+    .then(() => {
+      chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2)));
+      if (chart.layout) window.Plotly.relayout(chart, { shapes: cursor() }); // wykres rysuje się dopiero, gdy jest widoczny: ruch mógł się już zmienić
+    });
   panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<button class="link-btn sf-redo"></button><div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
 
   const bestSanAt = (i) => (i < N ? r.plies[i].bestSan || r.plies[i].san : null);
@@ -1550,6 +1566,23 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   const barEv = (v) => (Math.abs(v) >= 1000 ? ev4me(v).replace(/\.\d$/, "") : ev4me(v)); // na wąskim pasku od 10 bez części dziesiętnej
   // Skrót opisu tuż pod planszą (telefon, pełna analiza): ruch, ocena i powód bez przewijania.
   const briefEl = panel.querySelector(".sf-brief");
+  // Zakładki pod planszą (telefon, pełna analiza): plansza i strzałki zostają na miejscu, zmienia się tylko treść pod nimi.
+  function setTab(k) {
+    if (panel.dataset.ptab === k) return;
+    panel.dataset.ptab = k;
+    panel.querySelectorAll("[data-ptab]").forEach((b) => { b.classList.toggle("on", b.dataset.ptab === k); b.setAttribute("aria-selected", String(b.dataset.ptab === k)); });
+    if (!panel.classList.contains("full")) return;
+    panel.scrollTop = 0;
+    if (k === "chart" && chart.layout && chart.offsetWidth) window.Plotly.Plots.resize(chart);
+    if (k === "list") showCurrent();
+  }
+  // Lista ruchów przewija się sama do bieżącego ruchu.
+  function showCurrent() {
+    const on = listEl.querySelector(`.mv[data-p="${cur}"]`);
+    if (!on) { listEl.scrollTop = 0; return; }
+    const top = on.offsetTop; // listEl ma position: relative
+    if (top < listEl.scrollTop || top > listEl.scrollTop + listEl.clientHeight - 30) listEl.scrollTop = top - listEl.clientHeight / 2;
+  }
   function setInfo(html) {
     info.innerHTML = html;
     const q = (s) => [...info.querySelectorAll(`:scope > ${s}`)];
@@ -1589,6 +1622,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   }
   // W hipotezie dolne przyciski zmieniają znaczenie: ⏮ → powrót do partii, ⏭ → podpowiedź, ◀ ▶ krokują po hipotetycznej linii.
   function setNavMode(on) {
+    if (on && !panel.classList.contains("hypo-mode")) setTab("move"); // opis pomysłu jest w zakładce „Ruch”
     const first = panel.querySelector('[data-nav="first"]'), last = panel.querySelector('[data-nav="last"]');
     first.textContent = on ? "↩️" : "⏮"; first.title = on ? "Powrót do prawdziwej partii (Esc)" : "";
     first.setAttribute("aria-label", on ? "Powrót do prawdziwej partii" : "Początek");
@@ -1772,8 +1806,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
       const hl = vr.hints.list;
       html += `<div class="hint-box"><b>💡 Najlepsze ruchy w tej pozycji</b>${hl ? (hl.length ? hl.map((h) => `<button class="hint-mv" data-hint="${h.uci}">${esc(h.san)} <b>${ev4me(h.white)}</b></button>`).join("") : " brak ruchów") : ` <span class="muted">liczę…</span>`}</div>`;
     }
-    html += `<label class="auto-toggle"><input type="checkbox" data-autoreply${autoReply() ? " checked" : ""}> 🤖 Rywal gra sam (automatycznie)</label>`;
-    html += `<div class="var-line">${txt}</div><div class="muted">${st?.own || st?.auto ? "Zagraj kolejny ruch albo ◀ cofnij i spróbuj czegoś innego. " : "Kliknij figurę i pole (albo przeciągnij), żeby sprawdzić własny ruch. "}↩️ wraca do partii, 💡 podpowiada (skróty: Esc, P, ← →).</div>`;
+    html += `<label class="auto-toggle"><input type="checkbox" data-autoreply${autoReply() ? " checked" : ""}> 🤖 Rywal odpowiada sam</label>`;
+    html += `<div class="var-line">${txt}</div><div class="muted">${st ? "Przesuń figurę, żeby grać dalej." : "Przesuń figurę, żeby sprawdzić swój ruch."} ↩️ partia, 💡 podpowiedź<span class="keys"> (skróty: Esc, P, ← →)</span>.</div>`;
     syncHypoChart();
     setInfo(html);
   }
@@ -1847,11 +1881,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));
     const on = listEl.querySelector(`.mv[data-p="${cur}"]`);
-    if (on) {
-      on.classList.add("on");
-      const top = on.offsetTop; // listEl ma position: relative
-      if (top < listEl.scrollTop || top > listEl.scrollTop + listEl.clientHeight - 30) listEl.scrollTop = top - listEl.clientHeight / 2;
-    }
+    if (on) on.classList.add("on");
+    showCurrent();
     if (chart.layout) window.Plotly.relayout(chart, { shapes: cursor() });
     const errBtn = panel.querySelector('[data-nav="err"]'), errNo = bad.findIndex(({ i }) => i + 1 === cur) + 1;
     errBtn.disabled = !bad.length;
@@ -1881,7 +1912,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     } catch { /* bez API pełnego ekranu */ }
     panel.querySelectorAll('.sf-tools [data-nav="full"]').forEach((b) => b.classList.toggle("on", on));
     if (on) panel.scrollTop = 0;
-    if (chart.layout && on) window.Plotly.Plots.resize(chart);
+    if (chart.layout && on && chart.offsetWidth) window.Plotly.Plots.resize(chart);
   }
   panel._closeFull = () => toggleFull(false);
   panel._openFull = () => toggleFull(true);
@@ -1973,6 +2004,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   });
   panel.addEventListener("change", (e) => { if (e.target.matches?.("[data-autoreply]")) setAutoReply(e.target.checked); });
   panel.addEventListener("click", (e) => {
+    const pt = e.target.closest("button[data-ptab]");
+    if (pt) return setTab(pt.dataset.ptab);
     const kr = e.target.closest("tr[data-kind]");
     if (kr) return toggleKind(kr.dataset.kind);
     if (e.target.closest("[data-sug]") && vr) { const st = vr.steps[vr.n - 1]; if (st?.suggest) playSuggest(vr, st); return; }
@@ -2058,6 +2091,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
     tx = null;
   });
+  setTab("move");
   update();
   panel.focus({ preventScroll: true });
 }
@@ -2443,7 +2477,8 @@ function tabAnalysis(el, games) {
   let only = preset.games || null; // partie z wybranej pozycji w drzewku debiutów
   const card = (g, i) => {
     const res = { W: ["Wygrana", "win"], D: ["Remis", "draw"], L: ["Porażka", "loss"] }[g.result];
-    const time = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}.${g.day.slice(0, 4)}, ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
+    const year = g.day.slice(0, 4) === String(new Date().getFullYear()) ? "" : `.${g.day.slice(0, 4)}`; // rok tylko przy starszych partiach
+    const time = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}${year}, ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
     return `<div class="game-card ${res[1]}">
       <div class="gc-main">
         <div class="gc-top">${favBtn(g)}<b class="gc-res">${res[0]}</b> <span class="gc-meta">${MODE_ICON[g.mode] || ""} ${g.mode} · ${g.color === "w" ? "⚪" : "⚫"} · ${g.moves} ruchów</span></div>

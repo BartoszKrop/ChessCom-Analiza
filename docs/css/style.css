@@ -861,26 +861,55 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .sf-panel.training > .sf-evaltitle, .sf-panel.training > .sf-evalchart, .sf-panel.training > .sf-source, .sf-panel.training .sf-side > .info,
 .sf-panel.training .sf-kindhelp, .sf-panel.training .sf-acc, .sf-panel.training .evalbar, .sf-panel.training .sf-brief { display: none !important; }
 
-/* Pełna analiza na telefonie: plansza, skrót opisu, nawigacja, szczegóły ruchu, narzędzia, a dopiero potem wykres i tabele. */
-.sf-brief { display: none; }
+/* Pełna analiza na telefonie: plansza zawsze widoczna, pod nią zakładki z treścią, a strzałki przyklejone na dole. */
+.sf-brief, .sf-ptabs { display: none; }
 @media (max-width: 760px) {
+  .sf-panel.full { --st: max(6px, env(safe-area-inset-top)); --hh: calc(var(--st) + 44px); --bd: min(calc(100vw - 48px), calc(100dvh - var(--hh) - 236px)); padding: 0 8px; }
   .sf-panel.full .sf-main, .sf-panel.full .sf-boardcol, .sf-panel.full .sf-side { display: contents; }
   .sf-panel.full > *, .sf-panel.full .sf-boardcol > *, .sf-panel.full .sf-side > * { flex-shrink: 0; }
-  .sf-panel.full .sf-boardwrap { order: 0; }
-  .sf-panel.full .sf-brief { order: 1; display: grid; align-content: center; gap: 1px; min-height: 64px; padding: 6px 4px 0; font-size: .92rem; }
+  .sf-panel.full .sf-fullhead { order: -3; top: 0; z-index: 7; box-sizing: border-box; height: var(--hh); margin: 0; padding: var(--st) 0 0; box-shadow: none; }
+  .sf-panel.full .sf-boardwrap { order: 0; position: sticky; top: var(--hh); z-index: 6; box-sizing: border-box; width: 100%; justify-content: center; background: var(--bg); }
+  .sf-panel.full .sf-boardwrap .board { flex: 0 1 var(--bd); }
+  .sf-panel.full .sf-ptabs { order: 1; position: sticky; top: calc(var(--hh) + var(--bd)); z-index: 5; display: flex; gap: 2px; margin: 0 -8px; padding: 0 8px; background: var(--bg); border-bottom: 1px solid var(--grid); }
+  .sf-ptabs button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; border: none; border-radius: 0; background: none; color: var(--muted); font-size: .86rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid transparent; }
+  .sf-ptabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+  .sf-panel.full .sf-brief { order: 2; display: grid; align-content: center; gap: 1px; min-height: 62px; padding: 6px 4px 4px; font-size: .92rem; }
   .sf-panel.full .sf-brief .b1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; font-size: 1rem; }
   .sf-panel.full .sf-brief .b1 > .muted { display: none; }
   .sf-panel.full .sf-brief .b2 { color: var(--muted); }
-  .sf-panel.full .sf-nav { order: 2; }
-  .sf-panel.full .sf-info { order: 3; margin-top: 10px; min-height: 0; }
-  .sf-panel.full .sf-tools { order: 4; margin-top: 8px; padding-top: 0; border-top: none; }
-  .sf-panel.full > .sf-evaltitle { order: 5; margin-top: 14px; }
-  .sf-panel.full > .sf-evalchart { order: 5; }
-  .sf-panel.full .sf-side > * { order: 6; }
-  .sf-panel.full .sf-side > .sf-info { order: 3; }
-  .sf-panel.full > .sf-source { order: 7; }
+  .sf-panel.full .sf-tools { order: 3; margin: 0; padding: 0; border-top: none; }
+  .sf-panel.full .sf-tools [data-nav=full] { display: none; }
+  .sf-panel.full .sf-side > * { order: 5; }
+  .sf-panel.full .sf-side > .sf-info { order: 4; margin: 6px 0 10px; min-height: 0; }
+  .sf-panel.full .sf-info > .sf-tryrow { order: -1; margin-top: 0; }
+  .sf-panel.full > .sf-evaltitle { order: 5; margin-top: 10px; }
+  .sf-panel.full > .sf-evalchart { order: 5; height: clamp(110px, calc(100dvh - var(--hh) - var(--bd) - 156px - env(safe-area-inset-bottom)), 200px); }
+  .sf-panel.full .sf-movelist { max-height: max(160px, calc(100dvh - var(--hh) - var(--bd) - 128px - env(safe-area-inset-bottom))); margin: 6px 0; }
+  .sf-panel.full > .sf-source { order: 7; margin-bottom: 12px; }
+  .sf-panel.full .sf-nav { order: 9; position: sticky; bottom: 0; z-index: 6; margin: auto -8px 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--grid); }
+  .sf-panel.full .sf-nav button { min-height: 50px; }
   .sf-panel.full:not(.training) .sf-info > .sf-move, .sf-panel.full:not(.training) .sf-info > .sf-verdict,
   .sf-panel.full:not(.training) .sf-info > .sf-why, .sf-panel.full:not(.training) .sf-info > .sf-mate { display: none; }
+  .sf-panel.full:not(.training):not([data-ptab="move"]) :is(.sf-brief, .sf-tools, .sf-info),
+  .sf-panel.full:not([data-ptab="chart"]) > :is(.sf-evaltitle, .sf-evalchart),
+  .sf-panel.full:not([data-ptab="list"]) .sf-movelist,
+  .sf-panel.full:not([data-ptab="sum"]) .sf-side > :is(.sf-sum, .sf-kindhelp, .info),
+  .sf-panel.full:not([data-ptab="sum"]) > .sf-source { display: none; }
+  .sf-panel.full.training .sf-ptabs { display: none; }
+  .sf-panel.full.hypo-mode .sf-tools, .keys { display: none; }
+
+  /* Lista partii: ranking w jednym wierszu i niższe karty, żeby partie zaczynały się wyżej. */
+  #results[data-tab="ana"] #elo-cards .metric { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 6px 4px; }
+  #results[data-tab="ana"] #elo-cards .metric .sub { display: none; }
+  .game-list .game-card { position: relative; gap: 0; padding: 6px 8px 6px 12px; }
+  .game-list .gc-main { gap: 0; }
+  .game-list .gc-top { padding-right: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-list .gc-when { position: absolute; top: 11px; right: 10px; margin: 0; font-size: .76rem; }
+  .game-list .gc-open { position: absolute; left: 12px; right: 218px; bottom: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-list .gc-actions { justify-content: flex-end; min-height: 40px; }
 }
+.sf-panel { scroll-margin-top: calc(8px + env(safe-area-inset-top)); }
+@media (min-width: 761px) { .sf-panel { scroll-margin-top: 64px; } }
+
 /* Pusty margines pod planszą w hipotezie przesuwał przyciski w dół. */
 .board:has(.bd.hypo) { margin-bottom: 0; }

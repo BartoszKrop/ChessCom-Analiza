@@ -95,11 +95,6 @@ th { color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; 
 td.num, th.num { text-align: right; white-space: nowrap; }
 td.nowrap, th.nowrap { white-space: nowrap; }
 
-.h2h { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; background: var(--card); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
-.h2h div:nth-child(2) { border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); }
-.h2h > div { min-width: 0; padding: 0 6px; }
-.h2h .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h2h .score { font-size: 2.2rem; font-weight: 700; }
 
 .game-pick { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 10px; }
 .open-analysis { display: block; text-align: center; background: var(--accent); color: #fff; padding: 12px; border-radius: 6px; text-decoration: none; font-weight: 700; margin-top: 10px; }
@@ -129,8 +124,6 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 16p
   .grid2, .grid3 { grid-template-columns: 1fr; }
   table { font-size: .82rem; }
   th, td { padding: 6px 7px; }
-  .h2h { padding: 14px 8px; }
-  .h2h .score { font-size: 1.7rem; }
   .filters-body { gap: 8px; }
   .filters-body > label:nth-child(1), .filters-body > label:nth-child(2) { flex: 1 1 140px; }
 }
@@ -764,6 +757,69 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .tree .good, .plan .ii.good { color: var(--win); }
 .tree .bad, .plan .ii.bad { color: var(--loss); }
 .tree-eval { min-height: 1.5em; margin-top: 4px; font-size: .9rem; }
+
+/* Pojedynek: porównanie z wybranym graczem. Lewa strona i --p1 to ja, prawa i --p2 to rywal. */
+.duel-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 14px; }
+.duel-side { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.duel-side > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-face { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; border: 3px solid var(--p1); background: var(--bg); overflow: hidden; }
+.duel-face.opp { border-color: var(--p2); }
+.duel-face i { font-style: normal; font-size: 1.5rem; font-weight: 700; }
+.duel-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.duel-score { text-align: center; }
+.duel-score b { display: block; font-size: 2.8rem; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.duel-score.long b { font-size: 2.1rem; }
+.duel-score b span { margin: 0 .15em; color: var(--muted); font-weight: 400; }
+.duel-score small { color: var(--muted); }
+.duel-board p { margin: 12px 0; text-align: center; text-wrap: balance; }
+.duel-board p:last-child { margin-bottom: 0; }
+.duel-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--bg); }
+.duel-bar i.me, .duel-form i.me { background: var(--p1); }
+.duel-bar i.opp, .duel-form i.opp { background: var(--p2); }
+.duel-bar i.draw, .duel-form i.draw { background: var(--draw); }
+.duel-last { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; font-size: .85rem; }
+.duel-form { display: flex; gap: 3px; }
+.duel-form i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-style: normal; font-size: .75rem; font-weight: 700; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .45); }
+.duel-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--grid); font-size: .85rem; }
+.duel-foot button { flex: none; min-height: 40px; }
+.duel-board + h3, .duel-board + .info { margin-top: 0; }
+.duel-rows { display: grid; gap: 12px; margin-top: 8px; }
+.duel-row { display: grid; grid-template-columns: 4em minmax(0, 1fr) 4em; align-items: center; gap: 5px 8px; width: 100%; min-height: 0; padding: 0; text-align: center; background: none; border: none; border-radius: 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.duel-row > b:first-child { text-align: left; }
+.duel-row > b:nth-of-type(2) { text-align: right; }
+.duel-row small { display: block; color: var(--muted); font-size: .78rem; }
+.duel-row .duel-bar, .duel-tug { grid-column: 1 / -1; }
+.duel-row.tug > b { font-weight: 400; color: var(--muted); }
+.duel-row.me > .a, .duel-row.opp > .b { font-weight: 700; color: var(--text); }
+.duel-tug { position: relative; height: 6px; border-radius: 3px; background: var(--bg); }
+.duel-tug i { position: absolute; top: 0; bottom: 0; right: 50%; border-radius: 3px 0 0 3px; background: var(--p1); }
+.duel-row.opp .duel-tug i { right: auto; left: 50%; border-radius: 0 3px 3px 0; background: var(--p2); }
+.duel-tug::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--muted); }
+.duel-board ~ .focus h4 { margin: 18px 0 4px; }
+.duel-key { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: .85rem; font-weight: 600; }
+.duel-key span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.duel-key .me::before, .duel-key .opp::after { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--p1); }
+.duel-key .opp::after { background: var(--p2); }
+.duel-sum { float: right; font-variant-numeric: tabular-nums; }
+.duel-why { margin-top: 6px; font-size: .9rem; }
+.duel-matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 12px; }
+.duel-matches button { display: grid; justify-items: center; padding: 8px 4px; background: var(--bg); border: none; border-bottom: 3px solid var(--draw); font-variant-numeric: tabular-nums; }
+.duel-matches button.me { border-bottom-color: var(--p1); }
+.duel-matches button.opp { border-bottom-color: var(--p2); }
+.duel-matches small { color: var(--muted); font-size: .75rem; }
+.duel-title .ii.me { color: var(--p1); }
+.duel-title .ii.opp { color: var(--p2); }
+.duel-style { table-layout: fixed; margin-top: 8px; }
+.duel-style th, .duel-style td { padding: 9px 4px; text-align: center; cursor: default; overflow-wrap: anywhere; }
+.duel-style tbody th { font-weight: 400; }
+.duel-style thead th { color: var(--text); }
+.duel-style tbody tr:last-child > * { border-bottom: none; }
+.race small { display: block; color: var(--muted); }
+.race tbody th { color: var(--text); font-weight: 700; font-size: 1.05rem; }
+.race td b { font-weight: 400; }
+.race td.first b { font-weight: 700; }
+.race td.first { background: color-mix(in srgb, var(--p1) 16%, transparent); }
+.race td.first.opp { background: color-mix(in srgb, var(--p2) 16%, transparent); }
 .ins-row .iv { max-width: 60%; white-space: normal; text-align: right; }
 
 /* Nauka wybranego debiutu */

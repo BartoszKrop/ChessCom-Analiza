@@ -913,3 +913,5 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 
 /* Pusty margines pod planszą w hipotezie przesuwał przyciski w dół. */
 .board:has(.bd.hypo) { margin-bottom: 0; }
+
+.gc-sf .gc-err { color: var(--loss); }

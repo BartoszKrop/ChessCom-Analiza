@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=145";
-import { pickPromotion, renderBoard } from "./board.js?v=145";
-import { patterns } from "./insights.js?v=145";
-import { focusItems, MIN_GAMES } from "./focus.js?v=145";
-import { sharedLines, pickLines, habit } from "./plan.js?v=145";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=145";
-import { tabDuel } from "./duelview.js?v=145";
-import { sessionDrop } from "./noise.js?v=145";
-import { keepAwake } from "./awake.js?v=145";
-import { analysisKey, isStale } from "./rules.js?v=145";
-import { makeBackup, mergeBackup } from "./backup.js?v=145";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=145";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=145";
-import { initInstallPrompt } from "./install.js?v=145";
-import { disablePageZoom } from "./nozoom.js?v=145";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=145";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=145";
-import { tOpening, tReason } from "./i18n.js?v=145";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=146";
+import { pickPromotion, renderBoard } from "./board.js?v=146";
+import { patterns } from "./insights.js?v=146";
+import { focusItems, MIN_GAMES } from "./focus.js?v=146";
+import { sharedLines, pickLines, habit } from "./plan.js?v=146";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=146";
+import { tabDuel } from "./duelview.js?v=146";
+import { sessionDrop } from "./noise.js?v=146";
+import { keepAwake } from "./awake.js?v=146";
+import { analysisKey, isStale } from "./rules.js?v=146";
+import { makeBackup, mergeBackup } from "./backup.js?v=146";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=146";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=146";
+import { initInstallPrompt } from "./install.js?v=146";
+import { disablePageZoom } from "./nozoom.js?v=146";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=146";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=146";
+import { tOpening, tReason } from "./i18n.js?v=146";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=145";
+} from "./stats.js?v=146";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1141,7 +1141,7 @@ function learnBox(el, games) {
 
   box.classList.add("picking");
   head.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=145"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=146"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     if (t && L.get(t.name) && Array.isArray(t.path)) { save(); draw(); } else picker();
@@ -1287,7 +1287,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=145");
+    engineMod = await import("./engine.js?v=146");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;
@@ -2448,7 +2448,13 @@ async function trainAllBox(out, rs, title = "") {
 const RESULT_ICON = { W: "🟢", L: "🔴", D: "⚪️" };
 // Przycisk analizy na karcie partii: po analizie pokazuje celność.
 function markSf(link, res) {
-  document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => { b.classList.add("done"); b.innerHTML = `Celność <b>${Math.round(res.accuracy)}%</b>`; });
+  document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => {
+    const acc = Math.round(res.accuracy), n = bigErrors(res); // błędy rażące razem z przeoczonymi matami
+    b.classList.add("done");
+    b.innerHTML = n ? `<b>${acc}%</b> · <b class="gc-err">${n} ??</b>` : `Celność <b>${acc}%</b>`;
+    b.title = `Celność ${acc}%, błędy rażące: ${n}`;
+    b.setAttribute("aria-label", b.title);
+  });
 }
 const MODE_ICON = { Blitz: "⚡️", Rapid: "😴", Bullet: "💨" };
 

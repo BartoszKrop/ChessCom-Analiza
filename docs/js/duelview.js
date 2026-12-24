@@ -1,11 +1,11 @@
 // Zakładka „Pojedynek” w porównaniu: 1 na 1, Kto lepszy, W czasie. Obliczenia są w duel.js.
 // `ui` to narzędzia z app.js (wykresy, ikony, nazwy), żeby nie powielać ich tutaj.
-import { counts, groupWin, pct, openingTable } from "./stats.js?v=140";
-import { DAYS } from "./parse.js?v=140";
+import { counts, groupWin, pct, openingTable } from "./stats.js?v=141";
+import { DAYS } from "./parse.js?v=141";
 import {
   directGames, balance, leadChanges, streaks, matches, rematches, periods, byPeriod, records, splits, directTempo,
   forecast, sharedMode, categories, styleOf, repertoireMatch, titles, eloDays, eloGap, eloByGame, milestones,
-} from "./duel.js?v=140";
+} from "./duel.js?v=141";
 
 const SUBS = [["h2h", "1 na 1"], ["who", "Kto lepszy"], ["time", "W czasie"]];
 const date = (day) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
@@ -244,7 +244,7 @@ function duelTime(el, g1, g2, ui) {
     if (ml.length) {
       const cell = (m, k) => (m.had[k] ? `<span class="muted">od startu</span>` : m[k] ? `<b>${date(m[k].day)}</b><small>po ${m[k].n} partiach</small>` : `<span class="muted">jeszcze nie</span>`);
       add(el, `<section class="card focus"><h3>Wyścig po kolejne setki</h3><table class="duel-style race"><thead><tr><th>${A}</th><th>${mode}</th><th>${B}</th></tr></thead><tbody>${ml.map((m) => `<tr><td class="${m.first === "me" ? "first me" : ""}">${cell(m, "me")}</td><th scope="row">${m.level}</th><td class="${m.first === "opp" ? "first opp" : ""}">${cell(m, "opp")}</td></tr>`).join("")}</tbody></table>
-        <div class="muted fc-hint">Podświetlona data: kto pierwszy przekroczył próg. Pierwsze 20 partii pomijam, bo ranking dopiero się wtedy ustala. Wykres rozwoju i wyścig liczą całą historię, bez filtrów.</div></section>`);
+        <div class="muted fc-hint">Podświetlona data: kto pierwszy przekroczył próg. „Od startu” to poziom, od którego ktoś zaczynał, gdy ranking się ustalił. Wykres rozwoju i wyścig liczą całą historię, bez filtrów.</div></section>`);
     }
   }
 

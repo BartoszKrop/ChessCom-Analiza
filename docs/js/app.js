@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=140";
-import { renderBoard } from "./board.js?v=140";
-import { patterns } from "./insights.js?v=140";
-import { focusItems, MIN_GAMES } from "./focus.js?v=140";
-import { sharedLines, pickLines, habit } from "./plan.js?v=140";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=140";
-import { tabDuel } from "./duelview.js?v=140";
-import { sessionDrop } from "./noise.js?v=140";
-import { keepAwake } from "./awake.js?v=140";
-import { analysisKey, isStale } from "./rules.js?v=140";
-import { makeBackup, mergeBackup } from "./backup.js?v=140";
-import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=140";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=140";
-import { initInstallPrompt } from "./install.js?v=140";
-import { disablePageZoom } from "./nozoom.js?v=140";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=140";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=140";
-import { tOpening, tReason } from "./i18n.js?v=140";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=141";
+import { renderBoard } from "./board.js?v=141";
+import { patterns } from "./insights.js?v=141";
+import { focusItems, MIN_GAMES } from "./focus.js?v=141";
+import { sharedLines, pickLines, habit } from "./plan.js?v=141";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=141";
+import { tabDuel } from "./duelview.js?v=141";
+import { sessionDrop } from "./noise.js?v=141";
+import { keepAwake } from "./awake.js?v=141";
+import { analysisKey, isStale } from "./rules.js?v=141";
+import { makeBackup, mergeBackup } from "./backup.js?v=141";
+import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=141";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=141";
+import { initInstallPrompt } from "./install.js?v=141";
+import { disablePageZoom } from "./nozoom.js?v=141";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=141";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=141";
+import { tOpening, tReason } from "./i18n.js?v=141";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=140";
+} from "./stats.js?v=141";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -215,6 +215,9 @@ const winRows = (m, order) => order.filter((k) => m.has(k)).map((k) => {
 function info(parent, text) {
   parent.insertAdjacentHTML("beforeend", `<div class="info">${esc(text)}</div>`);
 }
+
+// Wyjaśnienie liczb schowane pod „Jak to liczymy”, żeby nie zasłaniało samych wniosków.
+const how = (text, title = "Jak to liczymy") => `<details class="how"><summary>${esc(title)}</summary><div>${esc(text)}</div></details>`;
 
 function table(parent, cols, rows, { scroll = false, onRow = null } = {}) {
   // cols: [{key, label, num, fmt, html}]; scroll: ogranicza wysokość długich tabel; onRow: klik w wiersz
@@ -666,7 +669,8 @@ const monthName = (ym) => `${MONTHS_FULL[Number(ym.slice(5, 7)) - 1]} ${ym.slice
 const signed = (v) => (v > 0 ? `+${v}` : String(v));
 const wdlBar = (r) => `<div class="wdl" title="W ${r.w} / R ${r.d} / P ${r.l}"><i style="width:${(r.w / r.n) * 100}%;background:var(--win)"></i><i style="width:${(r.d / r.n) * 100}%;background:var(--draw)"></i><i style="width:${(r.l / r.n) * 100}%;background:var(--loss)"></i></div>`;
 
-// ----- Wnioski
+// ----- Wnioski: trzy widoki zamiast jednej długiej strony. Skrót = co zrobić, Twoja gra = analiza Stockfisha, Wyniki = statystyka miesiąca.
+const INS_SUBS = [["top", "Skrót"], ["game", "Twoja gra"], ["score", "Wyniki"]];
 function tabInsights(el, allGames) {
   // Wnioski dotyczą jednego wybranego miesiąca; dane ogólne (all-time) są w zakładkach Statystyki i Czas.
   const months = [...new Set(allGames.map((g) => g.month))].sort();
@@ -684,17 +688,37 @@ function tabInsights(el, allGames) {
   const month = state.insMonth;
   const games = allGames.filter((g) => g.month === month);
   const analyzable = games.filter((g) => g.link);
-  const focusBox = document.createElement("div");
-  el.appendChild(focusBox);
+  // Wszystkie widoki są w dokumencie naraz, więc przełączanie nie przerywa analizy ani nie zamyka otwartej partii.
+  const sub = INS_SUBS.some(([k]) => k === store.get("insSub", "top")) ? store.get("insSub", "top") : "top";
+  el.insertAdjacentHTML("beforeend", `<div class="seg small sub-seg">${INS_SUBS.map(([k, l]) => `<button type="button" data-ins="${k}">${l}</button>`).join("")}</div>
+    <div class="ins-run hidden"><span></span><button type="button" class="primary"></button></div><div class="ins-prog"></div>
+    ${INS_SUBS.map(([k]) => `<div data-pane="${k}"></div>`).join("")}`);
+  const seg = el.querySelector(".sub-seg"), pane = (k) => el.querySelector(`[data-pane="${k}"]`);
+  const showSub = (k) => {
+    store.set("insSub", k);
+    seg.querySelectorAll("button").forEach((b) => { const on = b.dataset.ins === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    INS_SUBS.forEach(([x]) => pane(x).classList.toggle("hidden", x !== k));
+    if (window.Plotly) pane(k).querySelectorAll(".js-plotly-plot").forEach((c) => window.Plotly.Plots.resize(c));
+  };
+  seg.addEventListener("click", (e) => { const k = e.target.closest("[data-ins]")?.dataset.ins; if (k) showSub(k); });
+  showSub(sub);
+
+  // Miesiąc w liczbach, jeden zwarty pasek nad wnioskami.
+  const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
+  const delta = (a, b, unit = "") => (prev.n ? `${signed(a - b)}${unit} vs ${monthName(prev.month).split(" ")[0]}` : "");
+  const top = pane("top"), out = pane("game"), score = pane("score");
+  top.insertAdjacentHTML("beforeend", `<div class="metrics strip">${metric("Partie", cur.n, delta(cur.n, prev.n))}${metric("Wygrane", `${cur.winPct}%`, delta(cur.winPct, prev.winPct, " pp"))}${
+    Object.entries(cur.elo).map(([m, e]) => metric(m, signed(e.change), `ranking ${e.end}`)).join("")}</div>`);
+  const [focusBox, trainBox, billBox, remind] = Array.from({ length: 4 }, () => top.appendChild(document.createElement("div")));
   // Debiuty, kolory i sesje oceniamy na 3 miesiącach (wybrany i dwa poprzednie), żeby nie brać przypadku za słabość.
   const since = prevMonth(prevMonth(month));
   const wide = allGames.filter((g) => g.month >= since && g.month <= month);
   const drawFocus = (pats) => {
     const items = focusItems(games, pats, wide);
-    if (games.length < MIN_GAMES) return;
+    if (games.length < MIN_GAMES) { focusBox.innerHTML = `<div class="info">Wskazówki pokażę od ${MIN_GAMES} partii w miesiącu.</div>`; return; }
     focusBox.innerHTML = `<section class="card focus"><h3>Co teraz poprawić</h3>${items.length
       ? items.map((x, i) => `<${x.opening ? `button type="button" data-f="${i}"` : "div"} class="fc"><span class="ii">${insIcon(x.icon)}</span><span><b>${esc(x.title || `${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}`)}</b><small>${esc(x.text)}</small></span>${x.opening ? `<span class="chev" aria-hidden="true">›</span>` : ""}</${x.opening ? "button" : "div"}>`).join("")
-      : `<div class="muted">W tym miesiącu nic wyraźnie nie odstaje.</div>`}${pats.length ? "" : `<div class="muted fc-hint">Po analizie partii Stockfishem uwzględnię też błędy na szachownicy.</div>`}</section>`;
+      : `<div class="muted">W tym miesiącu nic wyraźnie nie odstaje.</div>`}</section>`;
     focusBox.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
       const x = items[Number(b.dataset.f)];
       state.anaPreset = { games: new Set(wide.filter((g) => g.group === x.opening && g.color === x.color)), label: `· ${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}, 3 miesiące do: ${monthName(month)}` };
@@ -711,29 +735,31 @@ function tabInsights(el, allGames) {
     const full = rs.filter(enoughMoves), missing = analyzable.length - rs.length;
     if (full.length >= 5) drawFocus(patterns(full));
     drawBill(new Map(rs.map((x) => [x.game.link, x.res])));
-    if (!rs.length) return;
-    goLabel = missing ? `Przeanalizuj brakujące partie (${missing})` : "Wszystkie partie przeanalizowane";
-    if (!goBtn.dataset.running) { goBtn.textContent = goLabel; goBtn.disabled = !missing; }
+    // Pasek analizy widać tylko wtedy, gdy jest co analizować.
+    runBox.classList.toggle("hidden", !missing && !goBtn.dataset.running);
+    runBox.firstElementChild.textContent = rs.length ? `Przeanalizowane: ${rs.length} z ${plGames(analyzable.length).replace("partie", "partii")}` : "Po analizie Stockfishem zobaczysz też swoje błędy, wzorce i ćwiczenia.";
+    goLabel = `Przeanalizuj ${plGames(missing).replace("partia", "partię")}`;
+    if (!goBtn.dataset.running) goBtn.textContent = goLabel;
+    if (!rs.length) { out.innerHTML = `<div class="info">Ten widok wypełni się po analizie partii. Uruchomisz ją przyciskiem powyżej.</div>`; return; }
     const [eng, prev, older] = await Promise.all([engine().catch(() => null), getPrev().catch(() => []), getOlder().catch(() => [])]);
     if (!eng || tok !== showTok || !out.isConnected) return;
     const paint = () => {
-      renderBatch(out, rs, eng, prev, [...older, ...rs]);
-      out.insertAdjacentHTML("afterbegin", `<div class="info small">Wnioski z ${rs.length} z ${analyzable.length} partii miesiąca.</div>`);
+      renderBatch(out, rs, eng, prev, [...older, ...rs], true);
+      trainBox.innerHTML = "";
+      trainAllBox(trainBox, full, "Ćwicz swoje błędy");
     };
     // Otwarta partia albo ćwiczenia: nie podmieniamy ich pod ręką.
-    if (!out.querySelector(".sf-panel")) return paint();
+    if (!el.querySelector(".sf-panel")) return paint();
     prog.innerHTML = `<button type="button" class="link-btn">Pokaż nowe wnioski (${rs.length} partii)</button>`;
     prog.firstElementChild.addEventListener("click", () => { prog.innerHTML = ""; paint(); });
   };
   drawFocus([]);
-  const billBox = document.createElement("div");
-  el.appendChild(billBox);
   const drawBill = (by) => {
     const b = ratingBill(games, (g) => by.get(g.link));
     if (games.length < MIN_GAMES || !b.rows.length) { billBox.innerHTML = ""; return; }
-    billBox.innerHTML = `<section class="card focus"><h3>Rachunek za ranking <span class="bill-sum">ok. −${b.total} pkt</span></h3>${b.rows.map((r, i) =>
-      `<button type="button" data-b="${i}" class="fc"><span class="ii">${insIcon(r.icon)}</span><span><b>${esc(r.title)}: ok. −${r.cost}</b><small>${plGames(r.n)}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
-      <div class="muted fc-hint">Szacunek, nie dokładny wynik: wygrana daje Ci zwykle ${b.win} pkt, porażka zabiera ${b.loss}, a każda partia liczy się z szansą, jaką w niej miałeś.${b.analyzed < b.n ? ` Wypuszczone wygrane i poddania widać tylko w przeanalizowanych partiach (${b.analyzed} z ${b.n}).` : ""}</div></section>`;
+    billBox.innerHTML = `<details class="card focus bill"><summary><span><b>Rachunek za ranking</b><small>Ile punktów kosztowały powtarzające się powody</small></span><span class="bill-sum">ok. −${b.total} pkt</span></summary>${b.rows.map((r, i) =>
+      `<button type="button" data-b="${i}" class="fc"><span class="ii">${insIcon(r.icon)}</span><span><b>${esc(r.title)}</b><small>${plGames(r.n)}, ok. −${r.cost} pkt</small></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
+      <div class="muted fc-hint">Szacunek, nie dokładny wynik: wygrana daje Ci zwykle ${b.win} pkt, porażka zabiera ${b.loss}, a każda partia liczy się z szansą, jaką w niej miałeś.${b.analyzed < b.n ? ` Wypuszczone wygrane i poddania widać tylko w przeanalizowanych partiach (${b.analyzed} z ${b.n}).` : ""}</div></details>`;
     billBox.querySelectorAll("[data-b]").forEach((x) => x.addEventListener("click", () => {
       const r = b.rows[Number(x.dataset.b)];
       state.anaPreset = { games: new Set(r.games), label: `· ${r.title.toLowerCase()}, ${monthName(month)}` };
@@ -741,15 +767,7 @@ function tabInsights(el, allGames) {
     }));
   };
   drawBill(new Map());
-  const remind = document.createElement("div");
-  el.appendChild(remind);
   backupReminder(remind);
-  el.insertAdjacentHTML("beforeend", `<details class="card sf-batch" open>
-    <summary>Wnioski Stockfisha z miesiąca</summary>
-    <div class="sf-batch-head"><div class="sf-batch-ctl"><button id="m-go" class="primary">Przeanalizuj wszystkie partie miesiąca (${analyzable.length})</button></div></div>
-    <div id="m-prog"></div><div id="m-out"></div>
-    <div class="info small">Partie już przeanalizowane są zapamiętane w przeglądarce, więc liczą się tylko nowe. Przy wielu partiach może to potrwać.</div>
-  </details>`);
   // Poprzedni miesiąc: tylko partie już przeanalizowane (z zapisu w przeglądarce), do porównania trendu.
   const getPrev = async () => {
     const pm = prevMonth(month), out = [];
@@ -763,45 +781,34 @@ function tabInsights(el, allGames) {
     const list = allGames.filter((g) => g.month >= from && g.month < month && g.link);
     return (await Promise.all(list.map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies);
   };
-  const goBtn = $("#m-go"), prog = $("#m-prog"), out = $("#m-out");
-  let goLabel = goBtn.textContent;
+  const runBox = el.querySelector(".ins-run"), goBtn = runBox.querySelector("button"), prog = el.querySelector(".ins-prog");
+  let goLabel = "";
   const runMonth = batchRunner(goBtn, prog, out, () => goLabel, showSaved);
   goBtn.addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
   showSaved();
 
-  // Podsumowanie miesiąca
-  const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
-  const delta = (a, b, unit = "") => (prev.n ? `${signed(a - b)}${unit} vs ${monthName(prev.month).split(" ")[0]}` : "brak partii miesiąc wcześniej");
-  const eloCards = Object.entries(cur.elo).map(([m, e]) => metric(`${m}`, e.end, `${signed(e.change)} w tym miesiącu`)).join("");
-  el.insertAdjacentHTML("beforeend", `<div class="metrics">
-    ${metric("Partie", cur.n, delta(cur.n, prev.n))}${metric("Win%", `${cur.winPct}%`, delta(cur.winPct, prev.winPct, " pp"))}${eloCards}</div>`);
+  // Wyniki: przy każdej części najpierw wniosek, pod nim paski.
+  const part = (title, text) => score.insertAdjacentHTML("beforeend", `<h3>${esc(title)}</h3>${text ? `<p class="lead">${text}</p>` : ""}`);
   const op = (o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.winPct}% z ${o.n})`;
-  if (cur.best) el.insertAdjacentHTML("beforeend", `<div class="callout">Najlepszy debiut: ${op(cur.best)}${cur.worst ? `<br>Najsłabszy: ${op(cur.worst)}` : ""}</div>`);
+  if (cur.best) part("Debiuty", `Najlepszy: ${op(cur.best)}${cur.worst ? `<br>Najsłabszy: ${op(cur.worst)}` : ""}`);
 
-  // Numer partii w sesji
-  const ses = sessionIndexWin(games);
-  hbars(el, "Win% wg numeru partii w sesji", winRows(ses, SESSION_ORDER).map((x) => ({ ...x, label: `${x.label}. partia`.replace("+.", "+") })), { mid: true });
-  el.insertAdjacentHTML("beforeend", `<div class="info small">Przerwa dłuższa niż 2 godziny zaczyna nową sesję. Przygaszone paski to mniej niż ${SMALL_SAMPLE} partii.</div>`);
   const drop = sessionDrop(wide, SESSION_GAP);
-  info(el, drop
-    ? `Od ${drop.k}. partii w sesji wygrywasz wyraźnie rzadziej: ${drop.winPct}%, wcześniej ${drop.beforePct}% (ostatnie 3 miesiące). Dobry moment na przerwę.`
-    : `Nie widać, żeby kolejne partie w sesji szły Ci gorzej. Różnice między paskami mogą być przypadkowe.`);
+  part("Kolejne partie w sesji", drop
+    ? `Od ${drop.k}. partii wygrywasz wyraźnie rzadziej: ${drop.winPct}%, wcześniej ${drop.beforePct}% (ostatnie 3 miesiące). Dobry moment na przerwę.`
+    : "Nie widać, żeby kolejne partie szły Ci gorzej.");
+  hbars(score, "", winRows(sessionIndexWin(games), SESSION_ORDER).map((x) => ({ ...x, label: `${x.label}. partia`.replace("+.", "+") })), { mid: true });
 
-  // Siła rywala
   const diff = ratingDiffWin(games);
-  hbars(el, "Win% wg siły rywala (jego ranking minus Twój)", winRows(diff, DIFF_ORDER), { mid: true });
   const weak = [DIFF_ORDER[0], DIFF_ORDER[1]].map((k) => diff.get(k)).filter(Boolean);
   const wn = weak.reduce((s, e) => s + e.n, 0), ww = weak.reduce((s, e) => s + e.w, 0);
-  if (wn >= SMALL_SAMPLE) info(el, `Z rywalami słabszymi o ponad 100 pkt wygrywasz ${pct(ww, wn)}% (${wn} partii).`);
+  part("Siła rywala", `${wn >= SMALL_SAMPLE ? `Z rywalami słabszymi o ponad 100 pkt wygrywasz ${pct(ww, wn)}% (${plGames(wn)}).` : "Ranking rywala minus Twój."}`);
+  hbars(score, "", winRows(diff, DIFF_ORDER), { mid: true });
 
-  // Szybkie poddania
   const qr = quickResigns(games);
-  el.insertAdjacentHTML("beforeend", `<h3 title="Porażki przez poddanie albo porzucenie partii przed 20. ruchem">Szybkie poddania (przed 20. ruchem)</h3>`);
-  if (!qr.n) info(el, "Brak szybkich poddań w tym miesiącu. Walczysz do końca 💪");
-  else {
-    el.insertAdjacentHTML("beforeend", `<div class="metrics">${metric("Szybkie poddania", qr.n, `${qr.pct}% wszystkich porażek`)}${qr.byMode.map((r) => metric(r.mode, `${r.pct}%`, `${r.n} z ${r.losses} porażek`)).join("")}</div>`);
-    el.insertAdjacentHTML("beforeend", `<div class="callout">Najczęściej w debiutach: ${qr.byGroup.map((o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.n})`).join(", ")}</div>`);
-  }
+  part("Szybkie poddania", qr.n
+    ? `Przed 20. ruchem: ${qr.n}, czyli ${qr.pct}% porażek. Najczęściej: ${qr.byGroup.map((o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.n})`).join(", ")}.`
+    : "Brak w tym miesiącu. Walczysz do końca 💪");
+  score.insertAdjacentHTML("beforeend", how(`Paski pokazują procent wygranych, a kreska w środku to 50%. Przygaszone paski to mniej niż ${SMALL_SAMPLE} partii, więc mogą być przypadkowe. Nowa sesja zaczyna się po przerwie dłuższej niż 2 godziny. Szybkie poddanie to także porzucona partia.`));
 }
 
 // Partie rozstrzygnięte na czas i najczęstsi rywale (all-time): dane ogólne, nie wnioski miesięczne.
@@ -1097,7 +1104,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=140");
+    engineMod = await import("./engine.js?v=141");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1955,15 +1962,20 @@ function insightRows(pats, prev = []) {
     const o = prevBy.get(x.label);
     if (x.m == null || o?.m == null) return "";
     const d = Math.round((x.m - o.m) * 100) / 100, big = Math.abs(d) >= (x.unit ? 0.1 : 3);
-    if (!big) return `<small class="trend" title="Bez zmiany względem poprzedniego miesiąca">＝</small>`;
+    if (!big) return "";
     return `<small class="trend ${d * x.up > 0 ? "good" : "bad"}" title="Zmiana względem poprzedniego miesiąca (${o.m}${x.unit ? "" : "%"} → ${x.m}${x.unit ? "" : "%"})">${d > 0 ? "▲" : "▼"} ${d > 0 ? "+" : ""}${d}${x.unit ? "" : " pp"}</small>`;
   };
   const bar = (b) => `<span class="ib"><i>${esc(b.l)}</i><span><u style="width:${Math.max(2, Math.min(100, b.v))}%"></u></span><b>${b.v}%</b></span>`;
   const stack = (st) => `<span class="istack" title="prowadzisz / równo / gorzej"><u style="width:${st[0]}%;background:var(--win)"></u><u style="width:${st[1]}%;background:var(--draw)"></u><u style="width:${st[2]}%;background:var(--loss)"></u></span>`;
+  // W wierszu tylko nazwa i liczba. Paski są w opisie i tylko wtedy, gdy jest co porównać (jeden pasek powtarzałby liczbę).
+  const row = (x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : ""}</summary><div class="small">${x.bars?.length > 1 ? `<div class="ibs">${x.bars.map(bar).join("")}</div>` : ""}${esc(x.text)}${x.ex?.length ? `<div class="ins-ex">${x.ex.map((e) => `<button type="button" data-ex="${esc(e.game.link)}" data-ply="${e.i + 1}">vs ${esc(shortName(e.game.opp, 14))} · ${e.no}. ${esc(e.san)}</button>`).join("")}</div>` : ""}</div></details>`;
   return ["Błędy", "Ślepe plamy", "Czas do namysłu", "Przebieg", "Reakcje", "Debiuty"].map((g) => {
     const rows = pats.filter((x) => x.g === g);
     if (!rows.length) return "";
-    return `<div class="ins-group"><h4>${g}</h4>${rows.map((x) => `<details class="ins-row"><summary><span class="ii">${insIcon(x.icon)}</span><span class="il">${esc(x.label)}${x.spot ? ` <em class="spot">ślepa plama</em>` : ""}</span><span class="iv">${esc(x.val)}${trend(x)}</span>${x.stack ? stack(x.stack) : (x.bars || []).map(bar).join("")}</summary><div class="small">${esc(x.text)}${x.ex?.length ? `<div class="ins-ex">${x.ex.map((e) => `<button type="button" data-ex="${esc(e.game.link)}" data-ply="${e.i + 1}">vs ${esc(shortName(e.game.opp, 14))} · ${e.no}. ${esc(e.san)}</button>`).join("")}</div>` : ""}</div></details>`).join("")}</div>`;
+    // Ślepe plamy: od razu widać tylko pewne, reszta (różnice, które mogą być przypadkiem) jest zwinięta.
+    const main = g === "Ślepe plamy" ? rows.filter((x) => x.spot) : rows, rest = rows.filter((x) => !main.includes(x));
+    return `<div class="ins-group card"><h4>${g === "Debiuty" ? "Celność w debiutach" : g}</h4>${main.map(row).join("")}${rest.length
+      ? `<details class="ins-rest"><summary>${main.length ? "Pozostałe rodzaje ruchów" : "Żadnej wyraźnej. Zobacz wszystkie rodzaje ruchów"}</summary>${rest.map(row).join("")}</details>` : ""}</div>`;
   }).join("");
 }
 
@@ -2000,23 +2012,28 @@ function bPass(x) {
   return (!f.brilliant || bMine(x, "brilliant")) && (!f.blunder || bMine(x, "blunder")) &&
     (!f.res.size || f.res.has(g.result)) && (!f.color.size || f.color.has(g.color)) && (!f.mode.size || f.mode.has(g.mode));
 }
+// month: widok „Twoja gra” we Wnioskach (liczba partii i ćwiczenia są tam w Skrócie, więc tu ich nie powtarzamy).
 // spotResults: partie z dłuższego okresu, tylko do ślepych plam (w jednym miesiącu jest na nie za mało pozycji).
-function renderBatch(out, results, eng, prevResults = [], spotResults = results) {
+function renderBatch(out, results, eng, prevResults = [], spotResults = results, month = false) {
   out.innerHTML = "";
   const modes = [...new Set(results.map((x) => x.game.mode).filter(Boolean))];
   const chips = [["b:brilliant", "!!", "Tylko partie z Twoim genialnym ruchem (!!)"], ["b:blunder", "??", "Tylko partie z Twoim błędem rażącym (??)"],
     ["r:W", "W", "Wygrane"], ["r:D", "R", "Remisy"], ["r:L", "P", "Porażki"], ["c:w", "⚪", "Grane białymi"], ["c:b", "⚫", "Grane czarnymi"],
     ...(modes.length > 1 ? modes.map((m) => [`m:${m}`, m, `Tempo: ${m}`]) : [])];
   const isOn = (k) => { const [t, v] = k.split(":"); return t === "b" ? bFilter[v] : bFilter[{ r: "res", c: "color", m: "mode" }[t]].has(v); };
-  const bar = document.createElement("div"), body = document.createElement("div");
-  bar.className = "recent bf-bar";
+  const bar = document.createElement("details"), body = document.createElement("div");
+  bar.className = "bf";
+  bar.innerHTML = `<summary>${uiIcon("filter", 18)}<span></span></summary><div class="recent bf-bar"></div>`;
+  bar.open = chips.some(([k]) => isOn(k));
   const draw = () => {
-    bar.innerHTML = `<span class="recent-title">Filtr:</span>` + chips.map(([k, l, t]) => `<button type="button" data-k="${esc(k)}" title="${esc(t)}" class="${isOn(k) ? "on" : ""}" aria-pressed="${isOn(k)}">${esc(l)}</button>`).join("");
+    const on = chips.filter(([k]) => isOn(k)).length;
+    bar.querySelector("summary span").textContent = on ? `Filtr partii (${on})` : "Filtr partii";
+    bar.lastElementChild.innerHTML = chips.map(([k, l, t]) => `<button type="button" data-k="${esc(k)}" title="${esc(t)}" class="${isOn(k) ? "on" : ""}" aria-pressed="${isOn(k)}">${esc(l)}</button>`).join("");
   };
   const paint = () => {
     const keep = results.filter(bPass), n = results.length;
     const prevF = prevResults.filter(bPass);
-    renderBatchBody(body, keep, eng, prevF, spotResults.filter(bPass));
+    renderBatchBody(body, keep, eng, prevF, spotResults.filter(bPass), month);
     if (keep.length < n) body.insertAdjacentHTML("afterbegin", `<div class="info small">Filtr: ${keep.length} z ${n} partii.</div>`);
   };
   bar.addEventListener("click", (e) => {
@@ -2030,7 +2047,7 @@ function renderBatch(out, results, eng, prevResults = [], spotResults = results)
   out.append(bar, body);
   draw(); paint();
 }
-function renderBatchBody(out, results, eng, prevResults = [], spotResults = results) {
+function renderBatchBody(out, results, eng, prevResults = [], spotResults = results, month = false) {
   out.innerHTML = "";
   // Przeanalizowane partie od razu pokazują celność na przyciskach i otwierają się z zapamiętanym wynikiem.
   results.forEach(({ game, res }) => game.link && markSf(game.link, res));
@@ -2040,14 +2057,14 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   if (!n) { info(out, results.length ? `Brak partii z co najmniej ${MIN_OWN} Twoimi ruchami.` : "Żadna partia nie spełnia filtrów."); return; }
   if (n < MIN_STATS) {
     info(out, `Średnie, wykres i wzorce pokażę od ${MIN_STATS} przeanalizowanych partii (teraz: ${n}). Z mniejszej liczby wychodzą przypadkowe liczby.`);
-    trainAllBox(out, rs);
+    if (!month) trainAllBox(out, rs);
     out.insertAdjacentHTML("beforeend", "<h3>Przeanalizowane partie</h3>");
     return gamesTable(out, rs);
   }
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
-  out.insertAdjacentHTML("beforeend", `<div class="metrics">
-    ${metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`, `rywale ${avg((x) => x.res.accuracyOpp)}%`)}
-    ${metric("Błędy rażące / partię", avg((x) => bigErrors(x.res)), `rywale ${avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0))}`)}${metric("Błędy / partię", avg((x) => x.res.mistakes), `rywale ${avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0))}`)}</div>`);
+  out.insertAdjacentHTML("beforeend", `<div class="metrics${month ? " strip" : ""}">
+    ${month ? "" : metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`, `rywale ${avg((x) => x.res.accuracyOpp)}%`)}
+    ${metric(month ? "Rażące / partię" : "Błędy rażące / partię", avg((x) => bigErrors(x.res)), `rywale ${avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0))}`)}${metric("Błędy / partię", avg((x) => x.res.mistakes), `rywale ${avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0))}`)}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 
   // Celność w kolejnych partiach + średnia krocząca z 5.
@@ -2057,7 +2074,8 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   plot(chartBox(out, "Celność w kolejnych partiach"), [
     { type: "scatter", mode: "markers", name: "partia", x: rs.map((_, i) => i + 1), y: acc, marker: { color: rs.map((x) => resColor[x.game.result]), size: 8 }, text: rs.map((x) => `${x.game.day} vs ${x.game.opp}`), hovertemplate: "%{text}: %{y}%<extra></extra>" },
     { type: "scatter", mode: "lines", name: "średnia z 5", x: rs.map((_, i) => i + 1), y: roll, line: { color: css("--accent"), width: 2 } },
-  ], { yaxis: { range: [0, 100], title: { text: "Celność %" } }, xaxis: { title: { text: "Partia (od najstarszej)" }, dtick: n > 20 ? 5 : 1 } });
+  ], { yaxis: { range: [Math.max(0, Math.floor((Math.min(...acc) - 5) / 10) * 10), 102], ticksuffix: "%" }, xaxis: { dtick: n > 20 ? 5 : 1 }, margin: { l: 44, r: 10, t: 36, b: 28 } });
+  out.querySelector(".chart").classList.add("low");
 
   // Celność i błędy wg fazy.
   const ph = Object.fromEntries(PHASES.map(([k]) => [k, { acc: 0, moves: 0, blunder: 0, mistake: 0, inaccuracy: 0 }]));
@@ -2071,22 +2089,21 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   const phAcc = phases.map(([k]) => Math.round((ph[k].acc / ph[k].moves) * 10) / 10);
   const per100 = (k, kind) => Math.round((ph[k][kind] / ph[k].moves) * 1000) / 10;
   const vs = versusRivals(rs);
-  out.insertAdjacentHTML("beforeend", "<h3>Celność wg fazy: Ty i rywale</h3>");
+  // Rywale z tych samych partii mają podobny ranking, więc są naturalną normą dla Twojego poziomu.
+  const gaps = phases.filter(([k]) => vs[k]?.real).map(([k]) => `${{ open: "w debiucie", middle: "w grze środkowej", end: "w końcówce" }[k]} grasz ${vs[k].diff > 0 ? "celniej" : "mniej celnie"} niż rywale (o ${String(Math.abs(Math.round(vs[k].diff * 10) / 10)).replace(".", ",")} pp)`);
+  out.insertAdjacentHTML("beforeend", `<h3>Fazy partii: Ty i rywale</h3><p class="lead">${gaps.length ? `W tych samych partiach ${gaps.join(", ")}.` : "W żadnej fazie nie odstajesz wyraźnie od rywali z tych samych partii."}</p>`);
   table(out, [
     { key: "f", label: "Faza" }, { key: "a", label: "Ty", num: true, fmt: (v) => `${v}%` }, { key: "o", label: "Rywale", num: true, fmt: (v) => (v == null ? "–" : `${v}%`) },
     ...["blunder", "mistake", "inaccuracy"].map((kind) => ({ key: kind, label: KIND[kind].mark, num: true, fmt: (v) => String(v).replace(".", ",") })),
   ], phases.map(([k, l], i) => ({ f: l, a: phAcc[i], o: vs[k] ? Math.round(vs[k].opp * 10) / 10 : null, blunder: per100(k, "blunder"), mistake: per100(k, "mistake"), inaccuracy: per100(k, "inaccuracy") })));
-  info(out, `${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark} = błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut = ruchy 1–12, końcówka = najwyżej 6 figur na planszy.`);
-  // Rywale z tych samych partii mają podobny ranking, więc są naturalną normą dla Twojego poziomu.
-  const gaps = phases.filter(([k]) => vs[k]?.real).map(([k]) => `${{ open: "w debiucie", middle: "w grze środkowej", end: "w końcówce" }[k]} grasz ${vs[k].diff > 0 ? "celniej" : "mniej celnie"} niż rywale (o ${String(Math.abs(Math.round(vs[k].diff * 10) / 10)).replace(".", ",")} pp)`);
-  info(out, gaps.length ? `W tych samych partiach ${gaps.join(", ")}.` : "W żadnej fazie nie odstajesz wyraźnie od rywali z tych samych partii.");
+  out.insertAdjacentHTML("beforeend", how(`${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark} to błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut to ruchy 1–12, a końcówka: najwyżej 6 figur na planszy.`, "Co znaczą kolumny"));
 
   const allPats = (l) => [...patterns(l), ...thinking(l), ...openingRows(l)];
   const spots = blindSpots(spotResults.filter(enoughMoves));
   const pats = [...allPats(rs), ...spots];
   const prevSorted = prevResults.filter(enoughMoves).sort((a, b) => a.game.endTs - b.game.endTs);
   const prevPats = prevSorted.length >= MIN_PREV ? allPats(prevSorted) : [];
-  if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3>${insightRows(pats, prevPats)}<div class="info small">Dotknij wiersza, żeby zobaczyć opis.${prevPats.length ? " ▲▼ = zmiana względem poprzedniego miesiąca (zielone: lepiej)." : ""}</div>`);
+  if (pats.length) out.insertAdjacentHTML("beforeend", `<h3>Wzorce w Twojej grze</h3><p class="lead">Dotknij wiersza, żeby zobaczyć opis i przykłady.${prevPats.length ? " ▲▼ to zmiana od poprzedniego miesiąca, na zielono poprawa." : ""}</p>${insightRows(pats, prevPats)}`);
 
   out.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => {
     const g = [...rs, ...spotResults].find((x) => x.game.link === b.dataset.ex)?.game, group = b.closest(".ins-group");
@@ -2097,9 +2114,9 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
     openSfPanel(group, g);
     group.nextElementSibling.scrollIntoView({ behavior: "smooth", block: "start" });
   }));
-  trainAllBox(out, rs);
+  if (!month) trainAllBox(out, rs);
 
-  out.insertAdjacentHTML("beforeend", "<h3>Najsłabsze partie</h3>");
+  out.insertAdjacentHTML("beforeend", `<h3>Najsłabsze partie</h3><p class="lead">Dotknij partii, żeby otworzyć ją na szachownicy.</p>`);
   gamesTable(out, rs);
 }
 // Najsłabsze partie (do 5) z celnością; klik otwiera szachownicę pod tabelą.
@@ -2113,7 +2130,6 @@ function gamesTable(out, rs) {
     { key: "acc", label: "Celność", num: true, fmt: (v) => `${v}%` }, { key: "bl", label: "??", num: true },
   ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: bigErrors(x.res), g: x.game })),
   { onRow: (row) => openSfPanel(wrap, row.g) });
-  info(out, "Kliknij partię, żeby otworzyć ją na szachownicy.");
 }
 
 // Ćwiczenie błędów: ocena ruchu innego niż wskazany przez silnik i zapis postępów.
@@ -2131,19 +2147,20 @@ async function saveResult(x, clean) {
 }
 
 // Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), seriami.
-async function trainAllBox(out, rs) {
+async function trainAllBox(out, rs, title = "") {
   const every = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, r: res, g: game, flip: game.color === "b" })));
   if (!every.length) return;
   const groups = motifGroups(every);
   let items = every, motif = "";
   const box = document.createElement("div");
-  box.className = "train-box";
+  box.className = title ? "train-box card" : "train-box";
+  const head = title ? `<h3>${esc(title)}</h3>` : "";
   out.appendChild(box);
   const prog = await loadProgress();
   const idle = () => {
     const { todo, known } = progressStats(items, prog);
-    const chips = groups.length ? `<div class="recent bf-bar"><span class="recent-title">Ćwicz:</span>${[{ key: "", label: "Wszystko", items: every }, ...groups].map((x) => `<button type="button" data-m="${x.key}" class="${x.key === motif ? "on" : ""}" aria-pressed="${x.key === motif}">${esc(x.label)} ${x.items.length}</button>`).join("")}</div>` : "";
-    box.innerHTML = `${chips}<button type="button" class="primary train-all">🎯 ${todo ? motif ? "Ćwicz ten motyw" : "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
+    const chips = groups.length ? `<div class="recent bf-bar">${title ? "" : `<span class="recent-title">Ćwicz:</span>`}${[{ key: "", label: "Wszystko", items: every }, ...groups].map((x) => `<button type="button" data-m="${x.key}" class="${x.key === motif ? "on" : ""}" aria-pressed="${x.key === motif}">${esc(x.label)} ${x.items.length}</button>`).join("")}</div>` : "";
+    box.innerHTML = `${head}${chips}<button type="button" class="primary train-all">🎯 ${todo ? motif ? "Ćwicz ten motyw" : title ? "Zacznij serię" : "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
       <div class="info small">${todo ? `Do przećwiczenia: ${todo}` : "Na dziś wszystko przećwiczone"} · umiesz: ${known} z ${items.length}. Rozwiązane pozycje wracają po kilku dniach.</div>`;
     box.querySelector(".train-all").addEventListener("click", series);
     box.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {

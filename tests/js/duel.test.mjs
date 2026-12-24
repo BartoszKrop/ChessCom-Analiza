@@ -86,3 +86,9 @@ test("wspólne partie po nicku i platformie, zgodność debiutów", () => {
   assert.equal(repertoireMatch(l("A"), l("A")), 100);
   assert.equal(repertoireMatch(l("A"), l("B")), 0);
 });
+
+test("progi rankingu: niższy próg po dużym spadku nie jest nowym osiągnięciem", () => {
+  const up = Array.from({ length: 120 }, (_, i) => game({ elo: 800 + i * 3 })), drop = [650, 750, 1200].map((elo) => game({ elo }));
+  const m = milestones([...up, ...drop], up, "Blitz");
+  assert.deepEqual(m.map((x) => x.level), [1200, 1100, 1000, 900]);
+});

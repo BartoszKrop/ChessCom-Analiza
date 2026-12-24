@@ -1,7 +1,7 @@
 // Pojedynek z wybranym graczem: bilans 1 na 1, porównanie w kategoriach i zmiany w czasie. Czyste funkcje, bez DOM.
 // Partie są posortowane od najstarszej i widziane z perspektywy właściciela listy (W = jego wygrana).
-import { SESSION_GAP, pct, counts, groupWin, eloChange, totalHours, mostCommon, timeResults, quickResigns } from "./stats.js?v=140";
-import { MODES } from "./parse.js?v=140";
+import { SESSION_GAP, pct, counts, groupWin, eloChange, totalHours, mostCommon, timeResults, quickResigns } from "./stats.js?v=141";
+import { MODES } from "./parse.js?v=141";
 
 const MATE = new Set(["checkmated", "mate"]);
 const wins = (l) => l.reduce((s, g) => s + (g.result === "W"), 0);
@@ -266,17 +266,16 @@ export function eloByGame(games, mode, max = 400) {
   return l.map((g, i) => ({ n: i + 1, elo: g.elo })).filter((_, i) => i % step === 0 || i === l.length - 1);
 }
 
-// Kto pierwszy przebił kolejne setki rankingu. Pierwsze 20 partii pomijamy, bo ranking startowy to nie osiągnięcie.
+// Kto pierwszy przebił kolejne setki rankingu. Ranking startowy to nie osiągnięcie, więc zaczynamy od najniższego
+// punktu między 20. a 100. partią; niższych progów po późniejszym spadku już nie liczymy.
 function reached(games, mode) {
   const l = games.filter((g) => g.mode === mode && g.elo), out = new Map();
   if (l.length <= PROVISIONAL) return null;
-  const start = l[PROVISIONAL - 1].elo;
-  let low = start;
-  for (let i = PROVISIONAL; i < l.length; i++) {
-    const e = l[i].elo;
-    for (let t = (Math.floor(low / 100) + 1) * 100; t <= e; t += 100) if (!out.has(t)) out.set(t, { day: l[i].day, n: i + 1 });
-    low = Math.min(low, e);
-  }
+  let from = PROVISIONAL - 1;
+  for (let i = from; i < Math.min(l.length, 100); i++) if (l[i].elo < l[from].elo) from = i;
+  const start = l[from].elo;
+  let next = (Math.floor(start / 100) + 1) * 100;
+  for (let i = from + 1; i < l.length; i++) for (; next <= l[i].elo; next += 100) out.set(next, { day: l[i].day, n: i + 1 });
   return { start, at: out };
 }
 export function milestones(a, b, mode) {

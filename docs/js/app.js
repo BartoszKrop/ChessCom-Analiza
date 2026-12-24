@@ -1,22 +1,22 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=137";
-import { renderBoard } from "./board.js?v=137";
-import { patterns } from "./insights.js?v=137";
-import { focusItems, MIN_GAMES } from "./focus.js?v=137";
-import { RULES, analysisKey } from "./rules.js?v=137";
-import { makeBackup, mergeBackup } from "./backup.js?v=137";
-import { startTrainer, trainingItems } from "./trainer.js?v=137";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=137";
-import { initInstallPrompt } from "./install.js?v=137";
-import { disablePageZoom } from "./nozoom.js?v=137";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=137";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=137";
-import { tOpening, tReason } from "./i18n.js?v=137";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries } from "./api.js?v=138";
+import { renderBoard } from "./board.js?v=138";
+import { patterns } from "./insights.js?v=138";
+import { focusItems, MIN_GAMES } from "./focus.js?v=138";
+import { analysisKey, isStale } from "./rules.js?v=138";
+import { makeBackup, mergeBackup } from "./backup.js?v=138";
+import { startTrainer, trainingItems } from "./trainer.js?v=138";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=138";
+import { initInstallPrompt } from "./install.js?v=138";
+import { disablePageZoom } from "./nozoom.js?v=138";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=138";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=138";
+import { tOpening, tReason } from "./i18n.js?v=138";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=137";
+} from "./stats.js?v=138";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1018,7 +1018,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=137");
+    engineMod = await import("./engine.js?v=138");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;
@@ -1027,7 +1027,7 @@ const sfKey = (g) => analysisKey(g.link);
 // Zapisana analiza partii; zapis ze starszymi zasadami oceny przelicza engine.js (ładowany tylko wtedy).
 async function savedAnalysis(g) {
   const r = await cacheGet(sfKey(g));
-  return r?.raw && r.rules !== RULES ? (await engine()).cachedAnalysis(g) : r;
+  return isStale(r, g) ? (await engine()).cachedAnalysis(g) : r;
 }
 // Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
 const KIND = {

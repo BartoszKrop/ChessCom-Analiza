@@ -110,10 +110,11 @@ function clockToSeconds(text) {
   return 0;
 }
 
-function clockDeltas(clocks) {
+// Czas ruchu = spadek zegara + dodatek za ruch (inc), bo zegar w zapisie jest już po doliczeniu dodatku.
+function clockDeltas(clocks, inc = 0) {
   const out = [];
   for (let i = 1; i < clocks.length; i++) {
-    const d = clocks[i - 1] - clocks[i];
+    const d = clocks[i - 1] - clocks[i] + inc;
     if (d >= 0 && d <= MAX_MOVE_TIME_SECONDS) out.push(Math.round(d * 100) / 100);
   }
   return out;
@@ -124,7 +125,7 @@ const every2 = (arr, start) => arr.filter((_, i) => i % 2 === start);
 export function moveTimesFromPgn(pgn, isWhite) {
   const clocks = [...String(pgn || "").matchAll(/\[%clk ([0-9:.]+)\]/g)].map((m) => clockToSeconds(m[1]));
   const mine = every2(clocks, isWhite ? 0 : 1);
-  return mine.length < 2 ? [] : clockDeltas(mine);
+  return mine.length < 2 ? [] : clockDeltas(mine, incFromPgn(pgn));
 }
 
 // Zegar po każdym półruchu (sekundy, kolejność jak w partii: biały, czarny, ...) z komentarzy [%clk ...] w PGN Chess.com.
@@ -143,9 +144,9 @@ export function incFromPgn(pgn) {
   return m ? Number(m[1]) : 0;
 }
 
-export function moveTimesFromLichess(clocks, isWhite) {
+export function moveTimesFromLichess(clocks, isWhite, inc = 0) {
   if (!clocks || clocks.length < 4) return [];
-  return clockDeltas(every2(clocks, isWhite ? 0 : 1).map((c) => c / 100));
+  return clockDeltas(every2(clocks, isWhite ? 0 : 1).map((c) => c / 100), inc);
 }
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "Inne");
@@ -184,7 +185,7 @@ export function parseLichessGame(g, user, account) {
     moves: Math.ceil(moves.length / 2), opening, group: openingGroup(opening),
     opp: g.players[op]?.user?.name || "Anonim", color: my === "white" ? "w" : "b",
     reason: g.status, pgn: g.moves || "", link: `https://lichess.org/${g.id}`,
-    moveTimes: moveTimesFromLichess(g.clocks, my === "white"),
+    moveTimes: moveTimesFromLichess(g.clocks, my === "white", g.clock?.increment || 0),
     clocks: (g.clocks || []).map((c) => c / 100), tcBase: g.clock?.initial ?? null, tcInc: g.clock?.increment ?? 0,
   };
 }

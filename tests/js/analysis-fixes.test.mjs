@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildResult, isGoodAlt, plyAccuracy } from "../../docs/js/engine.js";
-import { incFromPgn } from "../../docs/js/parse.js";
+import { incFromPgn, moveTimesFromPgn, moveTimesFromLichess } from "../../docs/js/parse.js";
+import { RULES, isStale } from "../../docs/js/rules.js";
 
 const raw = { evals: [0, 0, 0, 0, 0], best: Array(5).fill(null), pv: [[], [], [], [], []], second: Array(5).fill(null) };
 
@@ -25,4 +26,20 @@ test("isGoodAlt: prawie tak samo dobry ruch tak, wyraźnie gorszy albo wypuszczo
   assert.equal(isGoodAlt(30, -40), false);
   assert.equal(isGoodAlt(9970, 900), false);
   assert.equal(isGoodAlt(9970, 9950), true);
+});
+
+test("tempo gry: czasy ruchów z dodatkiem za ruch (Chess.com i Lichess)", () => {
+  const mk = (tc) => `[TimeControl "${tc}"]\n\n1. e4 {[%clk 0:03:01]} e5 {[%clk 0:03:01]} 2. Nf3 {[%clk 0:02:58]} Nc6 {[%clk 0:03:02]} 3. Bc4 {[%clk 0:02:59]}`;
+  assert.deepEqual(moveTimesFromPgn(mk("180+2"), true), [5, 1]);
+  assert.deepEqual(moveTimesFromPgn(mk("180"), true), [3]);
+  assert.deepEqual(moveTimesFromLichess([18000, 18000, 17900, 17000], false, 3), [13]);
+});
+
+test("isStale: przelicza stare zasady i brakujący dodatek, resztę zostawia", () => {
+  const r = { raw: {}, rules: RULES };
+  assert.equal(isStale(r, {}), false);
+  assert.equal(isStale({ ...r, rules: RULES - 1 }, {}), true);
+  assert.equal(isStale(r, { tcInc: 2 }), true);
+  assert.equal(isStale({ ...r, inc: 2 }, { tcInc: 2 }), false);
+  assert.equal(isStale({ rules: 1 }, { tcInc: 2 }), false);
 });

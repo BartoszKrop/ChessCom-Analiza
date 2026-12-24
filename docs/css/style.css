@@ -732,3 +732,12 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 }
 @media (max-width: 360px) { .profile-actions .icon-btn { width: 34px; } #view button { gap: 6px; font-size: .92rem; } }
 @media (max-width: 640px) { #elo-cards .metric .sub { white-space: normal; } }
+
+/* Rachunek za ranking i ślepe plamy */
+.bill-sum { float: right; color: var(--loss); font-weight: 700; }
+.spot { font-style: normal; font-size: .72rem; padding: 1px 7px; margin-left: 4px; border-radius: 999px; border: 1px solid var(--loss); color: var(--loss); white-space: nowrap; }
+.plan h4 { margin: 14px 0 4px; }
+.tree .good, .plan .ii.good { color: var(--win); }
+.tree .bad, .plan .ii.bad { color: var(--loss); }
+.tree-eval { min-height: 1.5em; margin-top: 4px; font-size: .9rem; }
+.ins-row .iv { max-width: 60%; white-space: normal; text-align: right; }

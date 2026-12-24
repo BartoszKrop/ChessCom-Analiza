@@ -1,6 +1,9 @@
 // Sprawdza, czy na Chess.com skończyła się nowa partia gracza; jeśli tak, wysyła push przez ntfy.sh.
 // Ostatnio widzianą partię trzyma plik state/last.txt (przenoszony między uruchomieniami przez actions/cache).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { analyzeGame } from "./engine-node.mjs";
+import { gameNote } from "./note.mjs";
+import { parseChesscomGame } from "../../docs/js/parse.js";
 
 const user = (process.env.CHESS_USER || "Kropek76").toLowerCase();
 const topic = process.env.NTFY_TOPIC;
@@ -35,11 +38,20 @@ if (latest.end_time <= prev) { console.log("Brak nowych partii."); process.exit(
 const white = latest.white.username.toLowerCase() === user;
 const me = white ? latest.white : latest.black, opp = white ? latest.black : latest.white;
 const res = me.result === "win" ? "Wygrana" : ["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"].includes(me.result) ? "Remis" : "Przegrana";
+// Krótka analiza do treści powiadomienia. Gdy się nie uda albo potrwa za długo, wysyłamy sam wynik.
+let note = "";
+try {
+  const game = parseChesscomGame(latest, user, user);
+  const limit = new Promise((_, no) => setTimeout(() => no(new Error("za długo")), 150000).unref());
+  if (game) note = gameNote(game, await Promise.race([analyzeGame(game, 12), limit]));
+} catch (e) { console.log(`Bez analizy: ${e.message}`); }
+
 const click = `${site}?user=${encodeURIComponent(process.env.CHESS_USER || "Kropek76")}&platform=Chess.com&latest=1`;
 const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
   method: "POST",
   headers: { Title: "Partia zakonczona", Click: click, Tags: "chess_pawn" },
-  body: `${res} z ${opp.username} (${latest.time_class}). Dotknij, zeby zobaczyc analize.`,
+  body: `${res} z ${opp.username} (${latest.time_class}). ${note || "Dotknij, żeby zobaczyć analizę."}`,
 });
 if (!r.ok) throw new Error(`ntfy: ${r.status}`);
 console.log("Wysłano powiadomienie.");
+process.exit(0); // analiza po przekroczeniu czasu mogłaby jeszcze trzymać proces

@@ -3,10 +3,11 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=138";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=138";
-import { bookKey, hash } from "./bookkey.js?v=138";
-import { RULES, analysisKey, isStale } from "./rules.js?v=138";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=139";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=139";
+import { bookKey, hash } from "./bookkey.js?v=139";
+import { winChance, plyAccuracy } from "./math.js?v=139";
+import { RULES, analysisKey, isStale } from "./rules.js?v=139";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -20,14 +21,7 @@ export let engineThreads = 1;
 export const defaultDepth = () => ANALYSIS_DEPTH;
 export const deepDepth = () => DEEP_DEPTH;
 
-// Szansa wygranej (0–100) z oceny w centypionach, wzór jak na Lichess.
-export const winChance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-// Celność ruchu z utraty szansy wygranej (wzór Lichess).
-export const moveAccuracy = (drop, k = 0.04354) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-k * Math.max(0, drop)) - 3.1669));
-// Chess.com karze średnie straty (5–15 pkt szansy) mocniej niż Lichess; dopasowane do partii DSbcLzDH (Chess.com: 79.7 vs 76.1).
-const GAME_K = 0.12;
-// Celność pojedynczego ruchu tak, jak liczy się do celności partii (ta sama skala w fazach, sytuacjach i całej partii).
-export const plyAccuracy = (drop) => (drop <= 0 ? 100 : moveAccuracy(drop, GAME_K));
+export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=139";
 
 // Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
 // Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,
@@ -75,7 +69,7 @@ export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "b
 // szansa <= 20% albo >= 80%: +5 ≈ 86%, +8 ≈ 95%), kilka % ukrywa dużą stratę, więc dodatkowo patrzymy na utratę
 // w centypionach względem najlepszego ruchu silnika. To porównanie z oceną silnika, a nie z materiałem, więc
 // poświęcenia, które utrzymują ocenę, nie są karane. Progi: >= 300 błąd rażący, >= 150 błąd, >= 100 niedokładność (oceny obcinane do ±CP_CAP).
-const MATE_CP = 10000;
+export const MATE_CP = 10000;
 export const CP_CAP = 1500;
 export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
 // Okno „nasycenia”: 10–30% i 70–90% szansy (ok. ±2,4…±6 pionów); obejmuje też pozycje lekko gorsze (np. -2,7), gdzie utrata wieży to ledwo ~18 pkt szansy. Poza nim (poniżej 10% lub powyżej 90%)
@@ -422,7 +416,7 @@ export function phaseOf(fen, moveNo) {
   return moveNo <= 12 ? "open" : "middle";
 }
 
-function uciToSan(fen, uciMoves) {
+export function uciToSan(fen, uciMoves) {
   const c = new Chess(fen), out = [];
   for (const u of uciMoves) {
     try { out.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; }

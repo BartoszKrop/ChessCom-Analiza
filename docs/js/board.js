@@ -39,6 +39,26 @@ function slide(from, to, flip) {
   return `--dx:${x1 - x2};--dy:${y1 - y2}`;
 }
 
+// Wybór figury przy promocji: nakładka na szachownicy. Zwraca literę figury (q, r, b, n) albo null, gdy wybór anulowano.
+export function pickPromotion(boardEl, color) {
+  const host = boardEl.parentElement;
+  host.querySelector(".promo")?.remove();
+  const names = { q: "Hetman", r: "Wieża", b: "Goniec", n: "Skoczek" };
+  const box = document.createElement("div");
+  box.className = "promo bd";
+  box.innerHTML = `<div>${Object.entries(names).map(([p, name]) => `<button type="button" data-promo="${p}" aria-label="${name}"><span class="pc ${color}${p.toUpperCase()}"></span></button>`).join("")}</div>`;
+  host.appendChild(box);
+  // Kliknięcie kończące przeciągnięcie pionka trafia już w nakładkę: liczy się tylko to, które się na niej zaczęło.
+  let armed = false;
+  box.addEventListener("pointerdown", () => { armed = true; });
+  return new Promise((resolve) => box.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!armed && e.detail) return; // detail 0: klawiatura
+    box.remove();
+    resolve(e.target.closest("[data-promo]")?.dataset.promo || null);
+  }));
+}
+
 // opts: { fen, flip, last: [from, to], lastColor, arrows: [{from, to, color}], badge: {sq, html} }
 export function renderBoard(el, { fen, flip = false, last = null, lastColor = "", arrows = [], badge = null, anim = null }) {
   const pos = parseFen(fen);

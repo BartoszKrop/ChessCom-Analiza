@@ -1,6 +1,6 @@
 // Tryb „ćwicz błędy”: pozycje sprzed Twoich błędów z partii, trzeba kliknąć właściwy ruch (ten, który wskazał silnik).
 import { Chess } from "../vendor/chess.js";
-import { renderBoard } from "./board.js?v=143";
+import { renderBoard, pickPromotion } from "./board.js?v=144";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BAD = ["blunder", "mistake", "miss", "mate"];
@@ -8,6 +8,13 @@ const BAD = ["blunder", "mistake", "miss", "mate"];
 // Pozycje do ćwiczenia: Twoje błędy, dla których znamy najlepszy ruch.
 export function trainingItems(r) {
   return r.plies.map((p, i) => ({ p, i })).filter(({ p, i }) => p.mine && BAD.includes(p.kind) && r.best?.[i] && r.fens?.[i]);
+}
+
+// Jak rywal karze ruch `i`: najlepsza linia po nim. Starsze zapisy nie mają `raw`, wtedy bierzemy ją z kolejnego ruchu.
+export function punishLine(r, i, n = 4) {
+  const next = r.plies[i + 1];
+  const line = r.raw?.pv?.[i + 1] || (next?.line?.length ? next.line : next ? [next.bestSan || next.san] : []);
+  return line.slice(0, n);
 }
 
 // Pozycje pogrupowane wg motywu (obie strony: przeoczony u siebie i oddany rywalowi). Tylko motywy z co najmniej MIN_MOTIF pozycjami.
@@ -22,7 +29,7 @@ export function motifGroups(items) {
 // list: pozycje do ćwiczenia ({p, i, r, g, flip}). many: z wielu partii (seria). check(pozycja, fen po ruchu) → {ok, reply}:
 // czy inny ruch niż wskazany przez silnik jest równie dobry. onResult(pozycja, czysto): wynik pierwszej próby.
 // Pozycja rozwiązana z pomyłką lub podpowiedzią wraca raz na końcu.
-export function startTrainer(panel, list, { onExit, check = null, onResult = null, many = false, onNext = null, hasNext = () => false }) {
+export function startTrainer(panel, list, { onExit, check = null, onResult = null, many = false, onNext = null, hasNext = () => false, explain = () => "" }) {
   const total = list.length;
   let items = list.slice();
   const boardEl = panel.querySelector(".board"), info = panel.querySelector(".sf-info");
@@ -46,9 +53,11 @@ export function startTrainer(panel, list, { onExit, check = null, onResult = nul
       for (const m of chessAt().moves({ square: sel, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
     }
     const head = `<div class="sf-move">🎯 ${k < total ? `Zadanie ${k + 1} z ${total}` : `Powtórka ${k - total + 1} z ${items.length - total}`}</div>${many ? `<div class="muted">vs ${esc(g.opp)} · ${g.day.slice(8, 10)}.${g.day.slice(5, 7)} · ruch ${p.no}</div>` : ""}`;
+    const punish = punishLine(r, i, 3);
+    const whyBad = `<div class="tr-why"><b>Dlaczego nie ${esc(p.san)}?</b> ${esc(explain(p) || "Wyraźnie pogarsza pozycję")}.${punish.length ? ` Rywal odpowiada: <b>${esc(punish.join(" "))}</b>` : ""}</div>`;
     let body;
-    if (done) body = `<div class="sf-verdict ok"><b>Dobrze!</b> ${esc(alt || p.bestSan)}${reply ? ` · rywal: <b>${esc(reply)}</b>` : ""}</div><div class="muted">W partii zagrałeś <b>${esc(p.san)}</b>.${alt ? ` Twój ruch jest praktycznie równie dobry jak wybór silnika: <b>${esc(p.bestSan)}</b>.` : p.line?.length > 2 ? ` Dalej wg silnika: ${esc(p.line.slice(reply ? 2 : 1, 5).join(" "))}` : ""}</div>`;
-    else if (shown) body = `<div class="sf-verdict bad">Rozwiązanie: <b>${esc(p.bestSan)}</b></div>${p.line?.length ? `<div class="muted">Dalej: ${esc(p.line.slice(0, 4).join(" "))}</div>` : ""}`;
+    if (done) body = `<div class="sf-verdict ok"><b>Dobrze!</b> ${esc(alt || p.bestSan)}${reply ? ` · rywal: <b>${esc(reply)}</b>` : ""}</div><div class="muted">W partii zagrałeś <b>${esc(p.san)}</b>.${alt ? ` Twój ruch jest praktycznie równie dobry jak wybór silnika: <b>${esc(p.bestSan)}</b>.` : p.line?.length > 2 ? ` Dalej wg silnika: ${esc(p.line.slice(reply ? 2 : 1, 5).join(" "))}` : ""}</div>${whyBad}`;
+    else if (shown) body = `<div class="sf-verdict bad">Rozwiązanie: <b>${esc(p.bestSan)}</b></div>${p.line?.length ? `<div class="muted">Dalej: ${esc(p.line.slice(0, 4).join(" "))}</div>` : ""}${whyBad}`;
     else if (checking) body = `<div class="muted">Sprawdzam <b>${esc(checking)}</b>…</div>`;
     else body = `<div>Znajdź najlepszy ruch dla ${g.color === "b" ? "czarnych" : "białych"}. W partii tu popełniłeś błąd.</div>${wrong ? `<div class="sf-verdict bad"><b>${esc(wrong.san)}</b>: ${wrong.failed ? "nie udało się ocenić tego ruchu, spróbuj ponownie." : `${wrong.same ? "to ten sam błąd co w partii." : "są lepsze ruchy."} Wracam do pozycji, spróbuj jeszcze (próby: ${tries}).`}</div>` : ""}`;
     const btns = checking ? "" : done || shown
@@ -61,6 +70,7 @@ export function startTrainer(panel, list, { onExit, check = null, onResult = nul
     panel.classList.remove("training");
     boardEl.style.opacity = boardEl.style.pointerEvents = "";
     ctl.abort(); stop();
+    boardEl.parentElement.querySelector(".promo")?.remove();
     onExit();
   }
   function summary() {
@@ -91,14 +101,19 @@ export function startTrainer(panel, list, { onExit, check = null, onResult = nul
     }, 700);
   };
 
-  boardEl.addEventListener("click", (e) => {
-    if (done || shown || busy) return;
-    const sq = e.target.closest(".sq")?.dataset.sq;
-    if (!sq) return;
-    const c = chessAt();
-    if (sel && sel !== sq && c.moves({ square: sel, verbose: true }).some((m) => m.to === sq)) {
-      const best = items[k].r.best[items[k].i], hit = best.slice(0, 4) === sel + sq;
-      const m = c.move({ from: sel, to: sq, promotion: (hit && best[4]) || "q" });
+  const legalTo = (from, to) => from && to && from !== to && chessAt().moves({ square: from, verbose: true }).some((m) => m.to === to);
+  async function play(from, sq) {
+      const c = chessAt(), at0 = k;
+      let promotion;
+      if (c.moves({ square: from, verbose: true }).some((m) => m.to === sq && m.promotion)) {
+        busy = true;
+        promotion = await pickPromotion(boardEl, c.turn());
+        if (ctl.signal.aborted || k !== at0 || shown) return;
+        busy = false;
+        if (!promotion) { sel = null; draw(); return; }
+      }
+      const best = items[k].r.best[items[k].i], hit = best === from + sq + (promotion || "");
+      const m = c.move({ from, to: sq, promotion });
       m.after = c.fen();
       if (hit || m.san === items[k].p.bestSan) return solveOk(m);
       if (!check || m.san === items[k].p.san) return miss(m);
@@ -114,11 +129,57 @@ export function startTrainer(panel, list, { onExit, check = null, onResult = nul
         else if (v) miss(m);
         else { ov = null; wrong = { san: m.san, failed: true }; draw(); } // silnik nie odpowiedział: nie liczymy tego jako pomyłki
       });
-      return;
+  }
+
+  // Ruch: dotknięcie figury i pola albo przeciągnięcie figury.
+  let drag = null; // { from, x, y, id, moved, was, ghost }
+  const sqAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".sq")?.dataset.sq || null;
+  const dropGhost = () => {
+    drag?.ghost?.remove();
+    boardEl.querySelector(".lifted")?.classList.remove("lifted");
+    boardEl.querySelector(".drag-over")?.classList.remove("drag-over");
+  };
+  const on = (type, fn) => boardEl.addEventListener(type, fn, { signal: ctl.signal });
+  on("pointerdown", (e) => {
+    if (done || shown || busy || drag || e.button > 0) return;
+    const sq = sqAt(e), c = chessAt();
+    if (!sq) return;
+    if (c.get(sq)?.color !== c.turn()) { drag = { to: sq, id: e.pointerId }; return; }
+    drag = { from: sq, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, was: sel === sq };
+    sel = sq; draw();
+    try { boardEl.setPointerCapture(e.pointerId); } catch { /* bez przechwytywania też działa */ }
+  });
+  on("pointermove", (e) => {
+    if (!drag?.from || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+    e.preventDefault();
+    const bd = boardEl.querySelector(".bd"), rc = bd.getBoundingClientRect(), half = rc.width / 16;
+    if (!drag.moved) {
+      drag.moved = true;
+      const pc = boardEl.querySelector(`[data-sq="${drag.from}"] .pc`);
+      drag.ghost = document.createElement("div");
+      drag.ghost.className = `${pc.className} drag-ghost`;
+      bd.appendChild(drag.ghost);
+      pc.classList.add("lifted");
     }
-    sel = c.get(sq)?.color === c.turn() && sel !== sq ? sq : null;
-    draw();
-  }, { signal: ctl.signal });
+    drag.ghost.style.left = `${e.clientX - rc.left - half}px`;
+    drag.ghost.style.top = `${e.clientY - rc.top - half}px`;
+    boardEl.querySelector(".drag-over")?.classList.remove("drag-over");
+    const over = sqAt(e);
+    if (over) boardEl.querySelector(`[data-sq="${over}"]`)?.classList.add("drag-over");
+  });
+  on("pointercancel", () => { dropGhost(); drag = null; });
+  on("pointerup", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag, to = sqAt(e);
+    dropGhost(); drag = null;
+    if (done || shown || busy) return;
+    if (d.from && !d.moved) { if (d.was) sel = null; draw(); return; } // samo dotknięcie zaznacza figurę
+    if (d.to && d.to !== to) return; // przewijanie strony palcem po planszy
+    const from = d.from || sel;
+    if (legalTo(from, to)) return play(from, to);
+    sel = null; draw();
+  });
 
   // Zły ruch: widać go chwilę na planszy, potem wraca pozycja z zadania.
   function miss(m) {
@@ -132,7 +193,8 @@ export function startTrainer(panel, list, { onExit, check = null, onResult = nul
   panel.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tr]")?.dataset.tr;
     if (!t) return;
-    if (t === "hint") { hinted = true; draw(); }
+    boardEl.parentElement.querySelector(".promo")?.remove();
+    if (t === "hint") { if (!checking && !ov) busy = false; hinted = true; draw(); }
     else if (t === "show") {
       stop(); shown = true; sel = null;
       const c = chessAt(), b = items[k].r.best[items[k].i], m = c.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || "q" });

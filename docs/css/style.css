@@ -848,3 +848,39 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .learn-opts .seg { flex: none; flex-wrap: nowrap; }
 .learn-var { flex: 1 1 0; width: 0; min-width: 0; min-height: 36px; padding-block: 4px; }
 @media (min-width: 761px) { .learn-var { flex: 0 1 300px; width: auto; } }
+
+/* Wybór figury przy promocji */
+.sf-boardwrap { position: relative; }
+.promo.bd { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; grid-template: none; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .45); border-radius: 4px; }
+.promo > div { display: flex; gap: 6px; padding: 8px; border-radius: 12px; background: #d9dcc8; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+.promo button { position: relative; width: 62px; height: 62px; min-height: 0; padding: 0; border: none; border-radius: 8px; background: rgba(0, 0, 0, .1); }
+
+.best-mini.threat { border-color: #e0903a; color: #e0903a; }
+.tr-why { padding-top: 6px; border-top: 1px solid var(--grid); }
+/* W ćwiczeniu zostaje samo zadanie: wykres i pasek oceny pokazywałyby odpowiedź albo starą pozycję. */
+.sf-panel.training > .sf-evaltitle, .sf-panel.training > .sf-evalchart, .sf-panel.training > .sf-source, .sf-panel.training .sf-side > .info,
+.sf-panel.training .sf-kindhelp, .sf-panel.training .sf-acc, .sf-panel.training .evalbar, .sf-panel.training .sf-brief { display: none !important; }
+
+/* Pełna analiza na telefonie: plansza, skrót opisu, nawigacja, szczegóły ruchu, narzędzia, a dopiero potem wykres i tabele. */
+.sf-brief { display: none; }
+@media (max-width: 760px) {
+  .sf-panel.full .sf-main, .sf-panel.full .sf-boardcol, .sf-panel.full .sf-side { display: contents; }
+  .sf-panel.full > *, .sf-panel.full .sf-boardcol > *, .sf-panel.full .sf-side > * { flex-shrink: 0; }
+  .sf-panel.full .sf-boardwrap { order: 0; }
+  .sf-panel.full .sf-brief { order: 1; display: grid; align-content: center; gap: 1px; min-height: 64px; padding: 6px 4px 0; font-size: .92rem; }
+  .sf-panel.full .sf-brief .b1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; font-size: 1rem; }
+  .sf-panel.full .sf-brief .b1 > .muted { display: none; }
+  .sf-panel.full .sf-brief .b2 { color: var(--muted); }
+  .sf-panel.full .sf-nav { order: 2; }
+  .sf-panel.full .sf-info { order: 3; margin-top: 10px; min-height: 0; }
+  .sf-panel.full .sf-tools { order: 4; margin-top: 8px; padding-top: 0; border-top: none; }
+  .sf-panel.full > .sf-evaltitle { order: 5; margin-top: 14px; }
+  .sf-panel.full > .sf-evalchart { order: 5; }
+  .sf-panel.full .sf-side > * { order: 6; }
+  .sf-panel.full .sf-side > .sf-info { order: 3; }
+  .sf-panel.full > .sf-source { order: 7; }
+  .sf-panel.full:not(.training) .sf-info > .sf-move, .sf-panel.full:not(.training) .sf-info > .sf-verdict,
+  .sf-panel.full:not(.training) .sf-info > .sf-why, .sf-panel.full:not(.training) .sf-info > .sf-mate { display: none; }
+}
+/* Pusty margines pod planszą w hipotezie przesuwał przyciski w dół. */
+.board:has(.bd.hypo) { margin-bottom: 0; }

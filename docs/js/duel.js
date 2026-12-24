@@ -1,7 +1,7 @@
 // Pojedynek z wybranym graczem: bilans 1 na 1, porównanie w kategoriach i zmiany w czasie. Czyste funkcje, bez DOM.
 // Partie są posortowane od najstarszej i widziane z perspektywy właściciela listy (W = jego wygrana).
-import { SESSION_GAP, pct, counts, groupWin, eloChange, totalHours, mostCommon, timeResults, quickResigns } from "./stats.js?v=143";
-import { MODES } from "./parse.js?v=143";
+import { SESSION_GAP, pct, counts, groupWin, eloChange, totalHours, mostCommon, timeResults, quickResigns } from "./stats.js?v=144";
+import { MODES } from "./parse.js?v=144";
 
 const MATE = new Set(["checkmated", "mate"]);
 const wins = (l) => l.reduce((s, g) => s + (g.result === "W"), 0);

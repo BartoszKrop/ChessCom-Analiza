@@ -43,3 +43,23 @@ test("isStale: przelicza stare zasady i brakujący dodatek, resztę zostawia", (
   assert.equal(isStale({ ...r, inc: 2 }, { tcInc: 2 }), false);
   assert.equal(isStale({ rules: 1 }, { tcInc: 2 }), false);
 });
+
+test("niedokończona analiza: pasuje tylko spójny zapis tej samej partii", async () => {
+  const { validPart, partKey } = await import("../../docs/js/engine.js");
+  const part = { multipv: 2, evals: [1, 2], best: ["a", "b"], pv: [[], []], second: [null, 3] };
+  assert.equal(validPart(part, 10, 2), true);
+  assert.equal(validPart(part, 1, 2), false);
+  assert.equal(validPart(part, 10, 1), false);
+  assert.equal(validPart({ ...part, pv: [[]] }, 10, 2), false);
+  assert.equal(validPart(null, 10, 2), false);
+  assert.notEqual(partKey("x", 12), partKey("x", 16));
+});
+
+test("motyw: zbity pionek nie jest opisywany jako bierka", async () => {
+  const { buildResult } = await import("../../docs/js/engine.js");
+  const res = buildResult({ pgn: "1. e4 f5 2. Nf3", color: "b" }, {
+    evals: [30, 30, 300, 100], best: ["e2e4", "e7e5", "e4f5", "f5e4"], pv: [["e4"], ["e5"], ["exf5"], ["fxe4"]], second: [null, null, null, null],
+  }, 12);
+  assert.equal(res.plies[1].kind, "blunder");
+  assert.deepEqual(res.plies[1].motif, { side: "allowed", code: "capture", pawn: true });
+});

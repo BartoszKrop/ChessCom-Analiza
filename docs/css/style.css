@@ -764,3 +764,32 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .tree .good, .plan .ii.good { color: var(--win); }
 .tree .bad, .plan .ii.bad { color: var(--loss); }
 .tree-eval { min-height: 1.5em; margin-top: 4px; font-size: .9rem; }
+.ins-row .iv { max-width: 60%; white-space: normal; text-align: right; }
+
+/* Nauka wybranego debiutu */
+.learn-head { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.learn.picking > :not(.learn-head) { display: none; }
+.learn-q { width: 100%; font-size: 1rem; }
+.learn-list { display: grid; gap: 8px; }
+.learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin-bottom: 6px; }
+.learn-grid button { display: grid; gap: 2px; padding: 9px 12px; text-align: left; }
+.learn-grid small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 1.1rem; }
+.learn-top button { flex: none; min-height: 36px; padding: 4px 12px; font-size: .9rem; }
+.learn .tree-nav [data-nav="next"] { flex: 2; }
+.learn-moves { display: grid; gap: 6px; margin-bottom: 10px; }
+.lm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 12px; text-align: left; }
+.lm.pick { border-color: var(--accent); }
+.lm-m b { font-size: 1.05rem; }
+.lm-m i { display: none; margin-left: 8px; color: var(--accent); font-size: .8rem; font-style: normal; font-weight: 600; }
+.lm.pick .lm-m i { display: inline; }
+.lm-e { min-height: 1.4em; text-align: right; }
+.lm-n, .lm-o { color: var(--muted); font-size: .85rem; }
+.lm-o { grid-column: 1 / -1; }
+.lm-p { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.lm-p u { width: 64px; height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
+.lm-p s { display: block; height: 100%; background: #4a90d9; }
+.learn-opts { display: flex; gap: 8px; align-items: center; }
+.learn-opts .seg { flex: none; flex-wrap: nowrap; }
+.learn-var { flex: 1 1 0; width: 0; min-width: 0; min-height: 36px; padding-block: 4px; }
+@media (min-width: 761px) { .learn-var { flex: 0 1 300px; width: auto; } }

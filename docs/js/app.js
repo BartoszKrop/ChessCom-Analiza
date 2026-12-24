@@ -1,26 +1,26 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=140";
-import { renderBoard } from "./board.js?v=140";
-import { patterns } from "./insights.js?v=140";
-import { focusItems, MIN_GAMES } from "./focus.js?v=140";
-import { sharedLines, pickLines, habit } from "./plan.js?v=140";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=140";
-import { sessionDrop } from "./noise.js?v=140";
-import { keepAwake } from "./awake.js?v=140";
-import { analysisKey, isStale } from "./rules.js?v=140";
-import { makeBackup, mergeBackup } from "./backup.js?v=140";
-import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=140";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=140";
-import { initInstallPrompt } from "./install.js?v=140";
-import { disablePageZoom } from "./nozoom.js?v=140";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=140";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=140";
-import { tOpening, tReason } from "./i18n.js?v=140";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheEntries, cacheCount, keepStorage } from "./api.js?v=141";
+import { renderBoard } from "./board.js?v=141";
+import { patterns } from "./insights.js?v=141";
+import { focusItems, MIN_GAMES } from "./focus.js?v=141";
+import { sharedLines, pickLines, habit } from "./plan.js?v=141";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=141";
+import { sessionDrop } from "./noise.js?v=141";
+import { keepAwake } from "./awake.js?v=141";
+import { analysisKey, isStale } from "./rules.js?v=141";
+import { makeBackup, mergeBackup } from "./backup.js?v=141";
+import { startTrainer, trainingItems, motifGroups } from "./trainer.js?v=141";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=141";
+import { initInstallPrompt } from "./install.js?v=141";
+import { disablePageZoom } from "./nozoom.js?v=141";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=141";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=141";
+import { tOpening, tReason } from "./i18n.js?v=141";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=140";
+} from "./stats.js?v=141";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -853,7 +853,7 @@ async function treeEval(eng, fen) {
   return r;
 }
 function openingTreeBox(el, games) {
-  el.insertAdjacentHTML("beforeend", `<h3>Drzewko debiutów</h3>
+  el.insertAdjacentHTML("beforeend", `
     <div class="tree">
       <div class="seg small tree-color"><button data-c="w">⚪ Białe</button><button data-c="b">⚫ Czarne</button></div>
       <div class="tree-side"><div class="board"></div>
@@ -972,6 +972,177 @@ function openingTreeBox(el, games) {
   draw();
   // Nazwy debiutów i granica teorii są w bazie, którą doczytujemy osobno (duży plik).
   engine().then((m) => { eng = m; if (box.isConnected) draw(true); }).catch(() => { /* bez nazw też działa */ });
+}
+
+// Nauka debiutu: wybierasz debiut i idziesz po kolei. Przy Twoim ruchu widać możliwości i warianty, przy ruchu rywala
+// to, co gra najczęściej. Popularność ruchów jest z bazy partii (lines.js), oceny liczy Stockfish w przeglądarce.
+const LEARN_PLIES = 40;
+function learnBox(el, games) {
+  el.insertAdjacentHTML("beforeend", `
+    <div class="tree learn">
+      <div class="learn-head"></div>
+      <div class="tree-side"><div class="board"></div>
+        <div class="tree-nav"><button data-nav="back">Cofnij</button><button data-nav="next" class="primary">Dalej</button></div></div>
+      <div class="tree-main"></div>
+    </div>`);
+  const box = el.lastElementChild, head = box.querySelector(".learn-head"), main = box.querySelector(".tree-main"), board = box.querySelector(".board"), nextBtn = box.querySelector('[data-nav="next"]');
+  let t = state.learn; // { name, color, path }
+  if (!t) try { t = JSON.parse(store.get("learn", "null")); } catch { /* zepsuty zapis: zaczynamy od wyboru */ }
+  let L = null, eng = null, chess = new Chess(), legal = [], last = null, rows = [], pick = null, sel = null, tok = 0;
+  const live = (k) => k === tok && box.isConnected;
+  const trName = (n) => { const a = tOpening(n, state.opLang); return a !== n ? a : tOpening(n.replace(/^(\S+) /, "$1's "), state.opLang).replace(/^(\S+)'s /, "$1 "); };
+  const save = () => { state.learn = t; store.set("learn", JSON.stringify(t)); };
+  const go = (path) => { t.path = path; sel = null; save(); draw(); };
+  const step = (san) => { if (t.path.length < LEARN_PLIES) go([...t.path, san]); };
+
+  // ----- wybór debiutu
+  const picker = () => {
+    tok++;
+    box.classList.add("picking");
+    const counted = new Map();
+    for (const g of games) { const o = L.byGroup(g.group); if (o) counted.set(o, (counted.get(o) || 0) + 1); }
+    const own = [...counted].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([o]) => o);
+    head.innerHTML = `<input type="search" class="learn-q" placeholder="Szukaj, np. Caro-Kann albo London" aria-label="Szukaj debiutu" autocomplete="off"><div class="learn-list"></div>`;
+    const list = head.querySelector(".learn-list"), q = head.querySelector("input");
+    const btn = (o, v = null) => `<button type="button" data-o="${esc(o.name)}"${v ? ` data-v="${esc(v.path.join(" "))}"` : ""}><b>${esc(trName(o.name))}${v ? `: ${esc(v.name)}` : ""}</b><small>${esc(fmtPath(v ? v.path : o.path))}</small></button>`;
+    const fill = () => {
+      const text = q.value.trim();
+      if (text) {
+        const r = L.search(text, trName);
+        list.innerHTML = r.length ? `<div class="learn-grid">${r.map((x) => btn(x.opening, x.variant)).join("")}</div>` : `<div class="info">Nie znam takiego debiutu. Spróbuj angielskiej nazwy.</div>`;
+        return;
+      }
+      list.innerHTML = `${own.length ? `<div class="muted">Grasz najczęściej</div><div class="learn-grid">${own.map((o) => btn(o)).join("")}</div>` : ""}
+        <div class="muted">Popularne</div><div class="learn-grid">${L.popular(12, own).map((o) => btn(o)).join("")}</div>`;
+    };
+    q.addEventListener("input", fill);
+    fill();
+  };
+
+  // ----- pozycja
+  const evalText = (v) => `<b class="tev ${v >= 50 ? "good" : v <= -50 ? "bad" : ""}">${esc(fmtEval(v))}</b>`;
+  const mine = () => (t.path.length % 2 === 0) === (t.color === "w");
+  const drawBoard = (still = false) => {
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    const arrows = rows.slice(0, 4).map((r) => ({ r, m: legal.find((m) => m.san === r.move) })).filter((x) => x.m)
+      .map(({ r, m }) => ({ from: m.from, to: m.to, color: r.move === pick ? "#81b64c" : "#4a90d9", opacity: r.move === pick ? 0.9 : 0.25 + 0.4 * (r.n / max) })).reverse();
+    renderBoard(board, { fen: chess.fen(), flip: t.color === "b", last: last ? [last.from, last.to] : null, anim: sel || still ? null : last, arrows: sel ? [] : arrows });
+    if (!sel) return;
+    board.querySelector(`[data-sq="${sel}"]`)?.classList.add("sel");
+    legal.filter((m) => m.from === sel).forEach((m) => board.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt"));
+  };
+  const setPick = (san) => {
+    pick = san;
+    nextBtn.disabled = !san;
+    nextBtn.textContent = san ? `Dalej: ${san}` : "Dalej";
+    main.querySelectorAll("[data-mv]").forEach((x) => x.classList.toggle("pick", x.dataset.mv === san));
+  };
+  const drawRows = () => {
+    const my = mine();
+    main.querySelector(".learn-moves").innerHTML = rows.map((r) => `<button type="button" class="lm" data-mv="${esc(r.move)}">
+        <span class="lm-m"><b>${esc(r.move)}</b><i>${my ? "polecany" : "najczęstszy"}</i></span>
+        <span class="lm-e" data-ev="${esc(r.move)}">${r.white == null ? "" : evalText((t.color === "w" ? 1 : -1) * r.white)}</span>
+        <span class="lm-n">${r.name ? esc(r.name) : r.theory ? "" : r.engine ? "propozycja silnika" : "poza teorią"}</span>
+        <span class="lm-p">${r.share == null ? "" : `<u><s style="width:${r.share}%"></s></u>${r.share < 1 ? "&lt;1" : r.share}%`}</span>
+        ${r.own ? `<span class="lm-o">W Twoich partiach: ${r.own.n}, wygrywasz ${r.own.winPct}%</span>` : ""}
+      </button>`).join("");
+    setPick(pick);
+  };
+
+  // Oceny: ruchy z listy po kolei. Gdy polecany ruch wyraźnie traci, polecamy najlepszy z ocenionych.
+  const rate = async () => {
+    const k = tok, path = t.path, my = mine(), mover = path.length % 2 === 0 ? 1 : -1, sg = t.color === "w" ? 1 : -1, fen = chess.fen();
+    const out = main.querySelector(".tree-eval");
+    try {
+      if (!rows.length) {
+        if (chess.isGameOver()) return;
+        out.innerHTML = `<span class="muted">Tu kończy się baza. Szukam ruchów silnikiem…</span>`;
+        const top = await eng.evalTop(fen, TREE_DEPTH, 3);
+        if (!live(k)) return;
+        rows = top.map((x) => ({ move: x.san, n: 0, share: null, engine: true, white: x.white }));
+        out.innerHTML = `<span class="muted">Tu kończy się baza partii, dalej podpowiada silnik.</span>`;
+        pick = rows[0]?.move || null;
+        drawRows(); drawBoard(true);
+        return;
+      }
+      const now = await treeEval(eng, fen);
+      if (!live(k)) return;
+      out.innerHTML = `Ocena dla Ciebie: ${evalText(sg * now.white)}`;
+      for (const r of rows.slice(0, 6)) {
+        const c = new Chess(fen); c.move(r.move);
+        const e = await treeEval(eng, c.fen());
+        if (!live(k)) return;
+        r.white = e.white;
+        r.loss = r.move === now.san ? 0 : eng.winChance(mover * now.white) - eng.winChance(mover * e.white);
+        const mark = r.loss >= 20 ? "??" : r.loss >= 10 ? "?" : r.loss >= 5 ? "?!" : "";
+        const cell = [...main.querySelectorAll("[data-ev]")].find((x) => x.dataset.ev === r.move);
+        if (cell) cell.innerHTML = `${evalText(sg * e.white)}${mark ? ` <span class="${my ? "bad" : "good"}">${mark}</span>` : ""}`;
+      }
+      const cur = rows.find((r) => r.move === pick);
+      if (my && cur?.loss >= 5) {
+        const best = rows.filter((r) => r.loss != null).sort((a, b) => a.loss - b.loss)[0];
+        if (best.move !== pick && best.loss < 5) { setPick(best.move); if (!sel) drawBoard(true); }
+      }
+    } catch { if (live(k)) out.innerHTML = ""; }
+  };
+
+  const draw = () => {
+    tok++;
+    const o = L.get(t.name), my = mine();
+    box.classList.remove("picking");
+    chess = new Chess(); last = null;
+    const fens = [chess.fen()];
+    try { for (const san of t.path) { last = chess.move(san); fens.push(chess.fen()); } } catch { t.path = o.path; return draw(); }
+    legal = chess.moves({ verbose: true });
+    const own = new Map(openingTree(games.filter((g) => g.color === t.color), t.path, movesOf).map((r) => [r.move, r]));
+    const here = eng.openingName(fens)?.replace(/^[A-E]\d\d /, "") || "";
+    rows = L.options({ fen: chess.fen(), legal: legal.map((m) => m.san), after: (san) => { const c = new Chess(chess.fen()); c.move(san); return c.fen(); }, inBook: eng.inBook, namedAt: eng.namedAt, here, mine: my })
+      .map((r) => ({ ...r, own: own.get(r.move) }));
+    pick = L.recommend(rows, my);
+
+    head.innerHTML = `<div class="learn-top"><b>${esc(trName(o.name))}</b><button type="button" data-act="change">Zmień debiut</button></div>
+      <div class="learn-opts"><div class="seg small"><button data-c="w">⚪ Białe</button><button data-c="b">⚫ Czarne</button></div>
+      ${o.variants.length ? `<select class="learn-var" aria-label="Przejdź do wariantu"><option value="">Wariant…</option>${o.variants.map((v) => `<option value="${esc(v.path.join(" "))}">${esc(v.name)}</option>`).join("")}</select>` : ""}</div>`;
+    head.querySelectorAll("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === t.color));
+    main.innerHTML = `<div class="tree-pos">${here && here !== o.name ? `<b>${esc(here)}</b>` : ""}
+        <div class="crumbs"><button data-d="0">Start</button>${t.path.map((m, i) => `<button data-d="${i + 1}">${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div>
+        <div class="tree-eval"></div></div>
+      <div class="tree-turn"><b>${chess.isGameOver() ? "Koniec partii" : my ? "Twój ruch: co możesz zagrać" : "Ruch rywala: co najpewniej zagra"}</b></div>
+      <div class="learn-moves"></div>
+      <div class="info small">Procent mówi, jak często gra się ten ruch (${Math.round(L.games / 1000)} tys. partii graczy z Lichess, styczeń 2013). Ocena jest z Twojej strony. Możesz też zagrać dowolny ruch na szachownicy.</div>`;
+    box.querySelector('[data-nav="back"]').disabled = !t.path.length;
+    drawRows(); drawBoard(); rate();
+  };
+
+  box.addEventListener("click", (e) => {
+    if (!L) return;
+    const b = e.target.closest("button");
+    if (b?.dataset.o) {
+      const o = L.get(b.dataset.o);
+      t = { name: o.name, color: o.side, path: b.dataset.v ? b.dataset.v.split(" ") : o.path };
+      return go(t.path);
+    }
+    if (b?.dataset.act) return picker();
+    if (b?.dataset.c) { t.color = b.dataset.c; return go(t.path); }
+    if (b?.dataset.d) return go(t.path.slice(0, Number(b.dataset.d)));
+    if (b?.dataset.mv) return step(b.dataset.mv);
+    if (b?.dataset.nav) return b.dataset.nav === "back" ? go(t.path.slice(0, -1)) : pick && step(pick);
+    const sq = e.target.closest(".sq")?.dataset.sq;
+    if (!sq || box.classList.contains("picking")) return;
+    const hit = sel && legal.find((m) => m.from === sel && m.to === sq && (!m.promotion || m.promotion === "q"));
+    if (hit) return step(hit.san);
+    sel = sel !== sq && legal.some((m) => m.from === sq) ? sq : null;
+    drawBoard(true);
+  });
+  box.addEventListener("change", (e) => { if (e.target.matches(".learn-var") && e.target.value) go(e.target.value.split(" ")); });
+
+  box.classList.add("picking");
+  head.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
+  Promise.all([import("./learn.js?v=141"), engine()]).then(([l, e]) => {
+    if (!box.isConnected) return;
+    L = l; eng = e;
+    if (t && L.get(t.name) && Array.isArray(t.path)) { save(); draw(); } else picker();
+  }).catch(() => { head.innerHTML = ""; info(head, "Nie udało się wczytać bazy debiutów. Odśwież stronę i spróbuj ponownie."); });
 }
 
 function tabStats(el, games) {
@@ -1096,14 +1267,24 @@ function tabOpen(el, games) {
     table(det, cols, openingTable(sub, (g) => g.opening, 20));
     box.insertAdjacentHTML("beforeend", `<div class="info small">Kliknij debiut, żeby zobaczyć jego partie.</div>`);
   }
-  openingTreeBox(el, games);
+  // Drzewko ma dwa widoki: własne partie i naukę wybranego debiutu.
+  el.insertAdjacentHTML("beforeend", `<h3>Drzewko debiutów</h3><div class="seg small sub-seg"><button data-v="mine">Moje partie</button><button data-v="learn">Nauka debiutu</button></div><div></div>`);
+  const body = el.lastElementChild, seg = body.previousElementSibling;
+  const show = (v) => {
+    state.treeView = v;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+    body.innerHTML = "";
+    (v === "learn" ? learnBox : openingTreeBox)(body, games);
+  };
+  seg.addEventListener("click", (e) => { const v = e.target.closest("button")?.dataset.v; if (v && v !== state.treeView) show(v); });
+  show(state.treeView || "mine");
 }
 
 // ----- Analiza silnikiem
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=140");
+    engineMod = await import("./engine.js?v=141");
     engineMod.useCache(cacheGet, cacheSet);
   }
   return engineMod;

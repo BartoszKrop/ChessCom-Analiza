@@ -937,7 +937,8 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .lp-hints button { display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 54px; padding: 4px; border-radius: 12px; }
 .lp-hints button b { font-size: 1.05rem; line-height: 1.2; }
 .lp-hints button small { color: var(--muted); font-size: .78rem; }
-.lp-hints button.top { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.lp-hints button[data-mv] { border: 2px solid color-mix(in srgb, var(--hc, transparent) 65%, transparent); }
+.lp-hints button[data-mv].top { border-color: var(--hc, transparent); background: color-mix(in srgb, var(--hc, var(--accent)) 28%, var(--card)); }
 .lp-bar { grid-area: bar; align-self: start; display: flex; gap: 4px; }
 .lp-bar button { flex: 1; display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 2px; border: none; background: none; color: var(--muted); font-size: .78rem; }
 .lp-bar button.on { color: var(--accent); }

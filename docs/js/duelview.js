@@ -1,11 +1,11 @@
 // Zakładka „Pojedynek” w porównaniu: 1 na 1, Kto lepszy, W czasie. Obliczenia są w duel.js.
 // `ui` to narzędzia z app.js (wykresy, ikony, nazwy), żeby nie powielać ich tutaj.
-import { counts, groupWin, pct, openingTable } from "./stats.js?v=150";
-import { DAYS } from "./parse.js?v=150";
+import { counts, groupWin, pct, openingTable } from "./stats.js?v=151";
+import { DAYS } from "./parse.js?v=151";
 import {
   directGames, balance, leadChanges, streaks, matches, rematches, periods, byPeriod, records, splits, directTempo,
   forecast, sharedMode, categories, styleOf, repertoireMatch, titles, eloDays, eloGap, eloByGame, milestones,
-} from "./duel.js?v=150";
+} from "./duel.js?v=151";
 
 const SUBS = [["h2h", "1 na 1"], ["who", "Kto lepszy"], ["time", "W czasie"]];
 const date = (day) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;

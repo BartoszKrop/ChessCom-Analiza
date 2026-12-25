@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=150";
-import { pickPromotion, renderBoard } from "./board.js?v=150";
-import { patterns } from "./insights.js?v=150";
-import { focusItems, MIN_GAMES } from "./focus.js?v=150";
-import { sharedLines, pickLines, habit } from "./plan.js?v=150";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=150";
-import { tabDuel } from "./duelview.js?v=150";
-import { sessionDrop } from "./noise.js?v=150";
-import { keepAwake } from "./awake.js?v=150";
-import { analysisKey, isStale } from "./rules.js?v=150";
-import { makeBackup, mergeBackup } from "./backup.js?v=150";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=150";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=150";
-import { initInstallPrompt } from "./install.js?v=150";
-import { disablePageZoom } from "./nozoom.js?v=150";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=150";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=150";
-import { tOpening, tReason } from "./i18n.js?v=150";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=151";
+import { pickPromotion, renderBoard } from "./board.js?v=151";
+import { patterns } from "./insights.js?v=151";
+import { focusItems, MIN_GAMES } from "./focus.js?v=151";
+import { sharedLines, pickLines, habit } from "./plan.js?v=151";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=151";
+import { tabDuel } from "./duelview.js?v=151";
+import { sessionDrop } from "./noise.js?v=151";
+import { keepAwake } from "./awake.js?v=151";
+import { analysisKey, isStale } from "./rules.js?v=151";
+import { makeBackup, mergeBackup } from "./backup.js?v=151";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=151";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=151";
+import { initInstallPrompt } from "./install.js?v=151";
+import { disablePageZoom } from "./nozoom.js?v=151";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=151";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=151";
+import { tOpening, tReason } from "./i18n.js?v=151";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=150";
+} from "./stats.js?v=151";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -980,6 +980,7 @@ function openingTreeBox(el, games) {
 // Trening debiutu: wybierasz debiut i grasz swoje ruchy na planszy, rywal odpowiada sam z bazy partii (lines.js).
 // Ruch spoza debiutu wraca na miejsce z wyjaśnieniem. Na telefonie zajmuje cały ekran, jak pełna analiza.
 const LEARN_PLIES = 40;
+const HINT_COLORS = ["#5fae2e", "#3b8ee0", "#f0932b", "#b565e0"]; // podpowiedzi od najczęstszej; ten sam kolor ma strzałka i kafelek
 function learnBox(el, games) {
   const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   el.insertAdjacentHTML("beforeend", `
@@ -1136,11 +1137,15 @@ function learnBox(el, games) {
     sel = null; render(); reply();
   };
 
+  const reach = (a) => Math.hypot(a.from.charCodeAt(0) - a.to.charCodeAt(0), a.from[1] - a.to[1]);
   const drawBoard = (anim = false) => {
     const { c, m, fen } = at(tr.wrong ? [...tr.path, tr.wrong] : tr.path), turn = myTurn() && !tr.done && !tr.wrong;
     legal = turn ? c.moves({ verbose: true }) : [];
-    const best = turn && hints && !sel && !tr.swap ? legal.find((x) => x.san === tr.best) : null;
-    renderBoard(board, { fen, flip: t.color === "b", last: m ? [m.from, m.to] : null, lastColor: tr.wrong ? "#e0483d" : "", anim: anim ? m : null, arrows: best ? [{ from: best.from, to: best.to, color: "#81b64c", opacity: 0.75 }] : [] });
+    // Najczęstszy ruch ma grubszą strzałkę. Krótsze strzałki na wierzchu, żeby d6 nie znikło pod d5.
+    const arrows = turn && !sel && !tr.swap ? tr.tips.map((san, i) => ({ m: legal.find((x) => x.san === san), i })).filter((x) => x.m)
+      .map(({ m, i }) => ({ from: m.from, to: m.to, color: HINT_COLORS[i], opacity: i ? 0.8 : 0.95, width: i ? 0.12 : 0.21 }))
+      .sort((a, b) => reach(b) - reach(a)) : [];
+    renderBoard(board, { fen, flip: t.color === "b", last: m ? [m.from, m.to] : null, lastColor: tr.wrong ? "#e0483d" : "", anim: anim ? m : null, arrows });
     mark();
   };
   // Zaznaczona figura i pola, na które może pójść.
@@ -1155,7 +1160,7 @@ function learnBox(el, games) {
     const turn = myTurn() && !tr.done && !tr.wrong, last = tr.path.at(-1), before = tr.path.slice(0, -1);
     const next = turn ? follow(tr.path).next : null; // zanim debiut stanie na planszy, podpowiadamy tylko ruch, który do niego prowadzi
     const list = tr.swap ? ranked(before) : turn && hints ? ranked(tr.path, next ? [next] : undefined) : [];
-    tr.best = next || list[0]?.san;
+    tr.tips = tr.swap ? [] : list.slice(0, 4).map((r) => r.san);
     const sq = (kind, title, text, extra = "") => `<div class="lp-msg ${kind}"><i aria-hidden="true">${kind === "bad" ? "✕" : kind === "good" ? "✓" : ""}</i><div><b>${title}</b><span>${text}</span></div>${extra}</div>`;
     const name = esc(variantAt(tr.path));
     const canSwap = turn && tr.path.length && follow(before).reached && allowed(before).length > 1;
@@ -1167,7 +1172,7 @@ function learnBox(el, games) {
       : sq("", "Twój ruch", last ? `Rywal zagrał ${esc(last)}${name ? ` · ${name}` : ""}` : "Przesuń figurę na planszy", canSwap ? `<button type="button" data-act="swap">Zmień</button>` : "");
     part("hints").innerHTML = tr.done
       ? `<button type="button" class="primary" data-act="again">Jeszcze raz</button>`
-      : list.slice(0, 4).map((r) => `<button type="button" data-mv="${esc(r.san)}"${r.san === (tr.swap ? list[0].san : tr.best) ? ` class="top"` : ""}><b>${esc(r.san)}</b><small>${r.pct == null ? "teoria" : r.pct < 1 ? "rzadko" : `${r.pct}%`}</small></button>`).join("");
+      : list.slice(0, 4).map((r, i) => `<button type="button" data-mv="${esc(r.san)}" style="--hc:${HINT_COLORS[i]}"${i ? "" : ` class="top"`}><b>${esc(r.san)}</b><small>${r.pct == null ? "teoria" : r.pct < 1 ? "rzadko" : `${r.pct}%`}</small></button>`).join("");
     part("path").innerHTML = tr.path.map((x, i) => `<span${i === tr.path.length - 1 ? ` class="on"` : ""}>${i % 2 ? "" : `<i>${i / 2 + 1}.</i> `}${esc(x)}</span>`).join("");
     part("path").scrollLeft = 1e5;
     box.querySelector('[data-act="undo"]').disabled = tr.path.length < (t.color === "w" ? 1 : 2);
@@ -1240,7 +1245,7 @@ function learnBox(el, games) {
   part("title").addEventListener("change", (e) => { t.variant = e.target.value || null; start(); });
 
   listEl.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=150"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=151"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     picker();
@@ -1386,7 +1391,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=150");
+    engineMod = await import("./engine.js?v=151");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;

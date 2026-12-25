@@ -829,9 +829,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin-bottom: 6px; }
 .learn-grid button { display: grid; gap: 2px; padding: 9px 12px; text-align: left; }
 .learn-grid small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.learn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 1.1rem; }
-.learn-top button { flex: none; min-height: 36px; padding: 4px 12px; font-size: .9rem; }
-.learn .tree-nav [data-nav="next"] { flex: 2; }
 .learn-moves { display: grid; gap: 6px; margin-bottom: 10px; }
 .lm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 12px; text-align: left; }
 .lm.pick { border-color: var(--accent); }
@@ -839,15 +836,10 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .lm-m i { display: none; margin-left: 8px; color: var(--accent); font-size: .8rem; font-style: normal; font-weight: 600; }
 .lm.pick .lm-m i { display: inline; }
 .lm-e { min-height: 1.4em; text-align: right; }
-.lm-n, .lm-o { color: var(--muted); font-size: .85rem; }
-.lm-o { grid-column: 1 / -1; }
+.lm-n { color: var(--muted); font-size: .85rem; }
 .lm-p { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .lm-p u { width: 64px; height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
 .lm-p s { display: block; height: 100%; background: #4a90d9; }
-.learn-opts { display: flex; gap: 8px; align-items: center; }
-.learn-opts .seg { flex: none; flex-wrap: nowrap; }
-.learn-var { flex: 1 1 0; width: 0; min-width: 0; min-height: 36px; padding-block: 4px; }
-@media (min-width: 761px) { .learn-var { flex: 0 1 300px; width: auto; } }
 
 /* Wybór figury przy promocji */
 .sf-boardwrap { position: relative; }
@@ -890,7 +882,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full .sf-nav button { min-height: 50px; }
   .sf-panel.full:not(.training) .sf-info > .sf-move, .sf-panel.full:not(.training) .sf-info > .sf-verdict,
   .sf-panel.full:not(.training) .sf-info > .sf-why, .sf-panel.full:not(.training) .sf-info > .sf-mate { display: none; }
-  .sf-panel.full:not(.training):not([data-ptab="move"]) :is(.sf-brief, .sf-tools, .sf-info),
+  .sf-panel.full:not(.training):not([data-ptab="move"]) :is(.sf-brief, .sf-info),
   .sf-panel.full:not([data-ptab="chart"]) > :is(.sf-evaltitle, .sf-evalchart),
   .sf-panel.full:not([data-ptab="list"]) .sf-movelist,
   .sf-panel.full:not([data-ptab="sum"]) .sf-side > :is(.sf-sum, .sf-kindhelp, .info),
@@ -915,3 +907,70 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .board:has(.bd.hypo) { margin-bottom: 0; }
 
 .gc-sf .gc-err { color: var(--loss); }
+
+/* Nauka debiutu: jeden wiersz ustawień, nazwa wariantu z oceną i ruchy do wyboru. Po wyjściu z debiutu wszystko jest fioletowe. */
+.open-train { margin-bottom: 22px; }
+.learn-top { display: flex; align-items: center; gap: 6px; }
+.learn-top > * { min-height: 38px; padding-block: 4px; }
+.learn-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: 1.4 1 0; min-width: 0; text-align: left; }
+.learn-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learn-name span { color: var(--muted); }
+.learn-var { flex: 1 1 0; width: 0; min-width: 0; }
+.learn-side { flex: none; width: 42px; padding-inline: 0; }
+@media (min-width: 761px) { .learn-name, .learn-var { flex: 0 1 280px; width: auto; } }
+.learn .tree-pos { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 4px; }
+.learn-here { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.learn-here b { font-size: 1.05rem; }
+.learn .tree-eval { flex: none; min-height: 0; margin: 0; }
+.learn .bd.hypo { touch-action: auto; }
+.learn-path { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.learn-path > button { flex: none; width: 38px; min-height: 32px; padding: 0; font-size: 1.2rem; line-height: 1; }
+.learn-path .crumbs { min-width: 0; }
+.learn-out { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 10px; border-radius: 8px; background: rgba(176, 140, 247, .16); font-size: .88rem; }
+.learn-out b { color: #b08cf7; }
+.learn-out button { flex: none; min-height: 32px; padding: 2px 12px; border-color: #b08cf7; background: none; color: #b08cf7; font-weight: 600; }
+.learn .crumbs button.off, .learn.off .lm-m i { color: #b08cf7; }
+.learn.off .lm.pick { border-color: #b08cf7; }
+.learn.off .lm-p s { background: #b08cf7; }
+.learn .tree-turn { margin-bottom: 4px; font-size: .82rem; }
+.lm-n em { display: block; font-style: normal; }
+.learn-how { color: var(--muted); font-size: .8rem; }
+.learn-how summary, .learn-list summary { cursor: pointer; padding: 4px 0; }
+
+/* Telefon: pełna analiza i nauka debiutu mieszczą się na jednym ekranie. */
+.sf-flip { display: none; }
+@media (max-width: 760px) {
+  .sf-panel.full:not(.training) .sf-flip { display: block; width: 40px; height: 40px; min-height: 40px; margin-right: 6px; padding: 0; border: none; background: none; font-size: 1.1rem; }
+  .sf-panel.full .sf-ptabs button { min-height: 40px; }
+  .sf-panel.full .sf-brief { min-height: 34px; padding: 6px 4px 2px; }
+  .sf-panel.full .sf-brief .sf-verdict { font-size: .9rem; }
+  .sf-panel.full .sf-brief .b2:empty { display: none; }
+  .sf-panel.full:not(.training) .sf-side > .sf-info { margin: 6px 0; padding: 0 4px; font-size: .88rem; }
+  .sf-panel.full:not(.training) .sf-info > :is(.in-brief, .sf-now) { display: none; }
+  .sf-panel.full .sf-tryrow .best-mini { flex: 1 1 auto; min-height: 36px; padding: 2px 6px; }
+  .sf-panel.full .sf-info > .sf-end { order: -2; }
+  .sf-panel.full .sf-tryrow .sf-clk { flex: 1 0 100%; margin: 0; }
+  .sf-panel.full .sf-tryrow .clk { flex: 1; }
+  .sf-panel.full .sf-nav button { min-height: 46px; }
+  /* Ćwiczenie błędów jest w „Podsumowaniu”, nie przy pojedynczym ruchu. */
+  .sf-panel.full:not([data-ptab="sum"]) .sf-tools { display: none; }
+  .sf-panel.full .sf-tools { margin: 10px 0 0; }
+  .sf-panel.full .sf-tools [data-nav=flip] { display: none; }
+
+  .learn { gap: 6px; scroll-margin-top: calc(6px + env(safe-area-inset-top)); }
+  .learn .tree-side { position: sticky; top: env(safe-area-inset-top); z-index: 6; padding: 2px 0 4px; background: var(--bg); }
+  body:has(.learn:not(.picking))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 7; height: env(safe-area-inset-top); background: var(--bg); } /* plansza nie wchodzi pod zegar telefonu */
+  .learn .tree-side .board { width: min(100%, 40dvh); margin-inline: auto; }
+  .learn-here b { min-width: 0; font-size: 1rem; }
+  .learn .crumbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .learn .crumbs::-webkit-scrollbar { display: none; }
+  .learn .crumbs button { flex: none; }
+  .learn-moves { gap: 4px; margin-bottom: 2px; }
+  .lm { gap: 0 12px; padding: 4px 10px; }
+  .lm-e { min-height: 0; }
+  .learn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .learn-grid button { padding: 7px 10px; }
+  .learn-grid b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body:has(.learn:not(.picking)) #to-top { display: none; }
+}
+@media (max-width: 385px) { .sf-panel.full .sf-tryrow { gap: 4px; } .sf-panel.full .sf-tryrow .best-mini { padding: 2px 3px; font-size: .73rem; } }

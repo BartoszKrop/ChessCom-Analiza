@@ -131,7 +131,10 @@ await view("pojedynek", async () => { await page.fill("#rival-nick", "drugi"); a
 for (const t of ["cana", "cins", "copen", "cstats"]) await view(`porownanie-${t}`, tab(t), "#tab-content > *");
 await view("porownanie-historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("porownanie-czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
+await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
+await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("zmiana-gracza", click("#change-btn"), "#recent");
+await view("ostatnia-partia", () => page.goto(`${base}?user=smoke&latest=1`), ".sf-panel.full .board");
 
 await browser.close();
 server.close();

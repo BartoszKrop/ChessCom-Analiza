@@ -10,10 +10,10 @@
   <link rel="icon" href="icons/icon.svg?v=3" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png?v=3">
-  <link rel="stylesheet" href="css/style.css?v=152">
-  <link rel="stylesheet" href="css/pieces.css?v=152">
+  <link rel="stylesheet" href="css/style.css?v=153">
+  <link rel="stylesheet" href="css/pieces.css?v=153">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <script type="module" src="js/app.js?v=152"></script>
+  <script type="module" src="js/app.js?v=153"></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +24,7 @@
         <label>Motyw
           <select id="theme">
             <option value="chesscom">Chess.com</option>
+            <option value="own">Autorski</option>
             <option value="neon">Neon Retro</option>
             <option value="sea">Morski</option>
             <option value="dark">Ciemny</option>
@@ -141,6 +142,7 @@
 
   <div id="toast" class="toast hidden"></div>
   <footer>Dane: <a href="https://www.chess.com/news/view/published-data-api" target="_blank" rel="noopener">Chess.com API</a> · <a href="https://lichess.org/api" target="_blank" rel="noopener">Lichess API</a>
+    <div>Niezależny projekt, niepowiązany z Chess.com ani Lichess. Bierki: Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</div>
     <div class="backup">Ulubione i analizy: <button type="button" id="bk-save" class="link-btn">Zapisz kopię</button> · <button type="button" id="bk-load" class="link-btn">Wczytaj kopię</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div></footer>
 </body>
 </html>

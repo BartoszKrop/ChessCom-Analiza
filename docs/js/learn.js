@@ -1,7 +1,7 @@
 // Nauka debiutu: spis debiutów, wyszukiwarka i ruchy z bazy partii. Czyste funkcje, bez DOM.
 import { Chess } from "../vendor/chess.js";
-import { LINES, LINE_GAMES, OPENINGS } from "./lines.js?v=152";
-import { bookKey, hash } from "./bookkey.js?v=152";
+import { LINES, LINE_GAMES, OPENINGS } from "./lines.js?v=153";
+import { bookKey, hash } from "./bookkey.js?v=153";
 
 export const games = LINE_GAMES;
 const all = OPENINGS.map(([name, path, n, vars]) => {

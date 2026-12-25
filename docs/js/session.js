@@ -1,0 +1,286 @@
+// Dane gracza na ekranie: wczytanie, dociąganie nowych partii, rywal, ostatnio wyszukiwani i filtry.
+import { store, $, esc, state, toast } from "./ui.js";
+import { fetchPlayer, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
+import { addLocalTime } from "./parse.js";
+import { showResults, switchTab, renderHeader, renderResults, renderTab } from "./shell.js";
+import { ensurePlotly } from "./charts.js";
+
+export function getRecent() {
+  try { return JSON.parse(store.get("recent", "[]")) || []; } catch { return []; }
+}
+
+function saveRecent(entry) {
+  const id = (e) => [e.scope, e.user, e.plat, e.user2 || "", e.plat2 || ""].join("|").toLowerCase();
+  const list = [entry, ...getRecent().filter((e) => id(e) !== id(entry))].slice(0, 6);
+  store.set("recent", JSON.stringify(list));
+}
+
+export function renderRecent() {
+  const list = getRecent();
+  const el = $("#recent");
+  el.classList.toggle("hidden", !list.length);
+  if (!list.length) return;
+  const label = (e) => e.scope === "single" ? `${e.user} · ${e.plat === "Lichess" ? "Lichess" : "Chess.com"}`
+    : `${e.user} ${e.scope === "merge" ? "+" : "vs"} ${e.user2}`;
+  el.innerHTML = `<span class="recent-title">Ostatnio:</span>` + list.map((e, i) => `<button type="button" data-i="${i}">${esc(label(e))}</button>`).join("");
+  el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    const e = list[Number(b.dataset.i)];
+    setScope(e.scope);
+    $("#p1-nick").value = e.user; $("#p1-plat").value = e.plat;
+    if (e.user2) { $("#p2-nick").value = e.user2; $("#p2-plat").value = e.plat2; }
+    startAnalysis();
+  }));
+}
+
+function progressUI(el) {
+  const bar = el.querySelector(".bar"), label = el.querySelector("span");
+  el.classList.remove("hidden");
+  return {
+    update(done, total, text) { bar.style.width = `${total ? Math.min(100, (done / total) * 100) : 0}%`; label.textContent = text; },
+    hide() { el.classList.add("hidden"); bar.style.width = "0"; },
+  };
+}
+
+async function load(user, plat, progressEl) {
+  const p = progressEl ? progressUI(progressEl) : { update() {}, hide() {} };
+  p.update(0, 0, `Pobieranie ${user} (${plat})...`);
+  try {
+    const out = await fetchPlayer(user, plat, (d, t, txt) => p.update(d, t, txt));
+    if (!out.games.length) throw new ApiError(`Gracz ${user} nie ma partii bullet/blitz/rapid na ${plat}.`);
+    out.games.forEach(addLocalTime);
+    return out;
+  } catch (e) {
+    if (e instanceof PlayerNotFound) throw new Error(`Nie znaleziono gracza ${user} na ${plat}.`);
+    throw e;
+  } finally {
+    p.hide();
+  }
+}
+
+export const mergeGames = (...lists) => lists.flat().sort((a, b) => a.endTs - b.endTs);
+function showError(el, err) {
+  el.textContent = err ? (err.message || String(err)) : "";
+  el.classList.toggle("hidden", !err);
+}
+
+// Ustawia stan po wczytaniu gracza (a) i ewentualnie drugiego konta / rywala (b).
+function applyLoaded(a, b, [n1, p1], [n2, p2]) {
+  if (state.scope === "single") {
+    state.data = { name: a.profile.name, profile: a.profile, games: a.games, platforms: [p1], sources: [[n1, p1]] };
+    state.rival = null;
+    state.view = "my";
+  } else if (state.scope === "merge") {
+    state.data = { name: `${a.profile.name} + ${b.profile.name}`, profile: a.profile, games: mergeGames(a.games, b.games), platforms: [...new Set([p1, p2])], sources: [[n1, p1], [n2, p2]] };
+    state.rival = null;
+    state.view = "my";
+  } else {
+    state.data = { name: a.profile.name, profile: a.profile, games: a.games, platforms: [p1], sources: [[n1, p1]] };
+    state.rival = { name: b.profile.name, avatar: b.profile.avatar, user: n2, plat: p2, games: b.games };
+    state.view = "compare";
+    store.set("tab:cmp", "duel");
+  }
+  const url = new URL(location.href);
+  url.search = "";
+  url.searchParams.set("user", n1);
+  url.searchParams.set("platform", p1);
+  if (state.scope !== "single") { url.searchParams.set("user2", n2); url.searchParams.set("platform2", p2); url.searchParams.set("mode", state.scope); }
+  history.replaceState(null, "", url);
+  saveRecent({ scope: state.scope, user: n1, plat: p1, user2: state.scope === "single" ? "" : n2, plat2: p2 });
+  resetFilters();
+  showResults();
+  lastSync = Date.now();
+}
+
+// ?latest=1 w adresie: po wczytaniu od razu otwiera analizę ostatniej partii (karta w zakładce Analiza).
+function openLatest() {
+  if (!state.data?.games.length || state.view !== "my") return;
+  state.latestSession = null;
+  switchTab("ana");
+  const btn = document.querySelector("#a-list .gc-sf");
+  if (!btn) return;
+  state.nextSfFull = true;
+  state.nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
+  btn.click();
+  state.latestSession = btn.dataset.link || "x";
+}
+
+// Zamknięcie ostatniej partii albo przejście do innej zakładki = następnym razem zwykły widok (zapamiętane w przeglądarce).
+export function endLatestSession() {
+  if (!state.latestSession) return;
+  state.latestSession = null;
+  store.set("autoLatest", "0");
+  const c = document.querySelector("#auto-latest");
+  if (c) c.checked = false;
+}
+
+export async function startAnalysis(e, auto = false) {
+  e?.preventDefault();
+  const btn = $("#start-btn");
+  const n1 = $("#p1-nick").value.trim(), p1 = $("#p1-plat").value;
+  const n2 = $("#p2-nick").value.trim(), p2 = $("#p2-plat").value;
+  if (!n1 || (state.scope !== "single" && !n2)) return;
+  // Domyślnie przy wejściu do aplikacji od razu otwieramy ostatnią partię; można to wyłączyć (pole na ekranie startowym albo ?latest=0).
+  const latest = auto && (state.wantLatest || ($("#auto-latest").checked && !state.skipLatest)); // tylko przy wejściu do aplikacji, nie po ręcznym kliknięciu
+  state.wantLatest = false; state.skipLatest = false;
+  btn.disabled = true;
+  showError($("#start-error"), null);
+  ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
+  const srcs = state.scope === "single" ? [[n1, p1]] : [[n1, p1], [n2, p2]];
+  try {
+    // Gracz był już oglądany: od razu pokazujemy dane z pamięci, a nowe partie dociągamy w tle.
+    const snaps = await Promise.all(srcs.map(([u, p]) => cachedPlayer(u, p)));
+    if (snaps.every(Boolean)) {
+      snaps.forEach((x) => x.games.forEach(addLocalTime));
+      applyLoaded(snaps[0], snaps[1], [n1, p1], [n2, p2]);
+      // Ostatnia partia otwiera się od razu z pamięci; gdy sieć dowiezie jeszcze nowszą, przeskakujemy na nią.
+      if (latest) openLatest();
+      const before = state.latestSession;
+      await sync({ silent: true });
+      if (latest && state.latestSession === before && state.data.games.at(-1)?.link !== before) openLatest();
+      return;
+    }
+    const a = await load(n1, p1, $("#progress"));
+    const b = state.scope === "single" ? null : await load(n2, p2, $("#progress"));
+    applyLoaded(a, b, [n1, p1], [n2, p2]);
+    if (latest) openLatest();
+  } catch (err) {
+    showError($("#start-error"), err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Pobiera nowe partie i odświeża widok. silent: w tle, bez paska postępu i bez komunikatu „brak nowych”.
+let syncing = null; // { data, promise }: trwające pobieranie dla danego gracza
+export function sync({ silent = false } = {}) {
+  if (!state.data) return null;
+  if (syncing?.data === state.data) return syncing.promise;
+  const btn = $("#refresh-btn");
+  btn.disabled = true;
+  if (!silent) showError($("#results-error"), null);
+  const data = state.data, rival = state.rival;
+  const before = data.games.length + (rival?.games.length || 0);
+  const oldMax = dataRange()[1];
+  const prog = silent ? null : $("#progress2");
+  const promise = (async () => {
+    try {
+      const parts = [];
+      for (const [u, p] of data.sources) parts.push(await load(u, p, prog));
+      const r = rival ? (await load(rival.user, rival.plat, prog)).games : null;
+      if (state.data !== data) return; // w międzyczasie wybrano innego gracza
+      data.games = mergeGames(...parts.map((x) => x.games));
+      if (r && state.rival === rival) rival.games = r;
+      const added = data.games.length + (state.rival?.games.length || 0) - before;
+      if (added > 0 || !silent) applyNewGames(added, oldMax);
+      lastSync = Date.now();
+    } catch (err) {
+      if (state.data !== data) return;
+      if (silent) toast("Brak połączenia: pokazuję zapisane partie");
+      else showError($("#results-error"), err);
+    } finally {
+      if (syncing?.promise === promise) { syncing = null; btn.disabled = false; }
+    }
+  })();
+  syncing = { data, promise };
+  return promise;
+}
+
+export let lastSync = 0;
+
+// Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
+// Gdy ktoś właśnie ogląda partię na szachownicy albo listę partii, nie ruszamy zakładki (nowe dane pokażą się przy jej zmianie).
+function applyNewGames(added, oldMax) {
+  const preset = document.querySelector("#presets button.on");
+  if (preset) setPreset(Number(preset.dataset.days));
+  else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
+  readFilters(false);
+  const busy = $("#tab-content .sf-panel");
+  if (busy) renderHeader();
+  else renderResults();
+  if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
+  else toast("Brak nowych partii");
+}
+
+export async function loadRival(e) {
+  e.preventDefault();
+  const user = $("#rival-nick").value.trim(), plat = $("#rival-plat").value;
+  if (!user) return;
+  showError($("#results-error"), null);
+  try {
+    const r = await load(user, plat, $("#progress2"));
+    state.rival = { name: r.profile.name, avatar: r.profile.avatar, user, plat, games: r.games };
+    const url = new URL(location.href);
+    url.searchParams.set("user2", user); url.searchParams.set("platform2", plat); url.searchParams.set("mode", "compare");
+    history.replaceState(null, "", url);
+    resetFilters();
+    state.tab = "duel"; // nowy rywal: zaczynamy od pojedynku
+    renderResults();
+  } catch (err) {
+    showError($("#results-error"), err);
+  }
+}
+
+export function changePlayer() {
+  state.data = null; state.rival = null; state.tab = null;
+  history.replaceState(null, "", location.pathname);
+  $("#results").classList.add("hidden");
+  $("#start").classList.remove("hidden");
+  renderRecent();
+}
+
+function dataRange() {
+  const all = [...state.data.games, ...(state.rival?.games || [])];
+  let min = "", max = "";
+  for (const g of all) { if (!min || g.day < min) min = g.day; if (!max || g.day > max) max = g.day; }
+  return [min, max];
+}
+
+export function setPreset(days) {
+  const [min, max] = dataRange();
+  let from = min;
+  if (days > 0) {
+    const d = new Date(`${max}T12:00:00`); d.setDate(d.getDate() - days + 1);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    from = k > min ? k : min;
+  }
+  $("#f-from").value = from; $("#f-to").value = max;
+  document.querySelectorAll("#presets button").forEach((b) => b.classList.toggle("on", Number(b.dataset.days) === days));
+}
+
+function resetFilters() {
+  setPreset(0);
+  $("#f-mode").value = ""; $("#f-h1").value = 0; $("#f-h2").value = 23;
+  $("#f-white").classList.add("on"); $("#f-black").classList.add("on");
+  readFilters(false);
+}
+
+export function readFilters(render = true) {
+  const f = state.filters;
+  f.from = $("#f-from").value; f.to = $("#f-to").value; f.mode = $("#f-mode").value;
+  f.colors = [$("#f-white").classList.contains("on") && "w", $("#f-black").classList.contains("on") && "b"].filter(Boolean);
+  const h1 = Number($("#f-h1").value), h2 = Number($("#f-h2").value);
+  f.hourMin = Math.min(h1, h2); f.hourMax = Math.max(h1, h2);
+  $("#f-hours-label").textContent = `${f.hourMin}:00 – ${f.hourMax}:59`;
+
+  // Krótkie podsumowanie widoczne przy zwiniętym panelu.
+  const [min, max] = dataRange();
+  const parts = [];
+  const preset = document.querySelector("#presets button.on");
+  if (preset && preset.dataset.days !== "0") parts.push(preset.textContent);
+  else if (f.from !== min || f.to !== max) parts.push(`${f.from} – ${f.to}`);
+  if (f.mode) parts.push(f.mode);
+  if (f.colors.length === 1) parts.push(f.colors[0] === "w" ? "tylko białe" : "tylko czarne");
+  if (!f.colors.length) parts.push("brak koloru!");
+  if (f.hourMin > 0 || f.hourMax < 23) parts.push(`${f.hourMin}:00–${f.hourMax}:59`);
+  $("#filter-summary").textContent = parts.length ? `· ${parts.join(" · ")}` : "";
+  if (render) renderTab();
+}
+
+export function setScope(scope) {
+  state.scope = scope;
+  document.querySelectorAll("#scope button").forEach((b) => b.classList.toggle("on", b.dataset.scope === scope));
+  $("#p2-row").classList.toggle("hidden", scope === "single");
+  $("#p2-nick").required = scope !== "single";
+  $("#start-btn").textContent = { single: "Analizuj", merge: "Połącz i analizuj", compare: "Uruchom porównanie" }[scope];
+  if (scope === "merge") $("#p2-plat").value = $("#p1-plat").value === "Lichess" ? "Chess.com" : "Lichess";
+}

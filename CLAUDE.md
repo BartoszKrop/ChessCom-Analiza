@@ -12,7 +12,17 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 
 | Plik | Co robi |
 |---|---|
-| `app.js` | stan, filtry, wszystkie zakładki, podgląd analizy (`sfViewer`), start strony |
+| `app.js` | tylko start strony: przyciski, service worker, wykrywanie nowej wersji, adres `?user=`; nie importuj go z innych modułów |
+| `ui.js`, `charts.js` | `state`, `store`, ikony, `table`, `metric`; Plotly, paski, ranking |
+| `session.js` | wczytanie gracza i rywala, `sync`, ostatnio wyszukiwani, filtry |
+| `shell.js` | nagłówek, zakładki, `renderTab`, `switchTab`, motyw |
+| `tab-analysis.js` | zakładka „Analiza”: lista partii |
+| `analysis.js`, `viewer.js` | uruchomienie analizy partii, znaczki i opisy ruchów; podgląd i pełna analiza (`sfViewer`) |
+| `batch.js`, `training.js` | analiza wielu partii i wzorce; serie zadań z własnych błędów |
+| `tab-insights.js`, `tab-stats.js` | zakładki „Wnioski” i „Statystyki” (Ogólne, Historia, Czas) |
+| `tab-openings.js`, `opening-trainer.js` | zakładka „Debiuty” i drzewko; nauka debiutu (`learnBox`) |
+| `tab-compare.js` | zakładki porównania z rywalem |
+| `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |
 | `parse.js`, `stats.js`, `math.js`, `noise.js` | wspólny format partii, statystyki, wzory, test przypadku |
 | `engine.js` | Stockfish w workerze, ocena ruchów, motywy, zapis analiz |
@@ -24,7 +34,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `duel.js`, `duelview.js` | pojedynek: obliczenia i widok |
 | `i18n.js`, `install.js`, `polish.js`, `awake.js`, `nozoom.js`, `backup.js` | tłumaczenia debiutów, instalacja, animacje i gesty, wygaszanie ekranu, blokada przybliżania, kopia zapasowa |
 
-Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`.
+Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`.
 
 ## Każda zmiana w `docs/`
 

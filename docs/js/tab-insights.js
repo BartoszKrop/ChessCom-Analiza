@@ -1,0 +1,155 @@
+// Zakładka „Wnioski” (Skrót, Twoja gra, Wyniki) dla wybranego miesiąca.
+import { state, monthName, store, signed, metric, esc, plGames, SMALL_SAMPLE, how } from "./ui.js";
+import { renderTab, switchTab } from "./shell.js";
+import { monthSummary, prevMonth, SESSION_GAP, sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, pct, quickResigns } from "./stats.js";
+import { focusItems, MIN_GAMES } from "./focus.js";
+import { insIcon, enoughMoves, renderBatch, batchRunner } from "./batch.js";
+import { tOpening } from "./i18n.js";
+import { savedAnalysis, engine } from "./analysis.js";
+import { patterns } from "./insights.js";
+import { trainAllBox } from "./training.js";
+import { ratingBill } from "./deep.js";
+import { backupReminder } from "./backup-ui.js";
+import { sessionDrop } from "./noise.js";
+import { hbars, winRows } from "./charts.js";
+
+const INS_SUBS = [["top", "Skrót"], ["game", "Twoja gra"], ["score", "Wyniki"]];
+export function tabInsights(el, allGames) {
+  // Wnioski dotyczą jednego wybranego miesiąca; dane ogólne (all-time) są w zakładkach Statystyki i Czas.
+  const months = [...new Set(allGames.map((g) => g.month))].sort();
+  if (!months.includes(state.insMonth)) state.insMonth = months[months.length - 1];
+  const idx = months.indexOf(state.insMonth);
+  const bar = document.createElement("div");
+  bar.className = "month-pick";
+  bar.innerHTML = `<button data-d="-1" title="Poprzedni miesiąc" ${idx <= 0 ? "disabled" : ""}>‹</button>
+    <select title="Miesiąc">${months.slice().reverse().map((m) => `<option value="${m}" ${m === state.insMonth ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select>
+    <button data-d="1" title="Następny miesiąc" ${idx >= months.length - 1 ? "disabled" : ""}>›</button>`;
+  el.appendChild(bar);
+  bar.querySelector("select").addEventListener("change", (e) => { state.insMonth = e.target.value; renderTab(); });
+  bar.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.insMonth = months[idx + Number(b.dataset.d)]; renderTab(); }));
+
+  const month = state.insMonth;
+  const games = allGames.filter((g) => g.month === month);
+  const analyzable = games.filter((g) => g.link);
+  // Wszystkie widoki są w dokumencie naraz, więc przełączanie nie przerywa analizy ani nie zamyka otwartej partii.
+  const sub = INS_SUBS.some(([k]) => k === store.get("insSub", "top")) ? store.get("insSub", "top") : "top";
+  el.insertAdjacentHTML("beforeend", `<div class="seg small sub-seg">${INS_SUBS.map(([k, l]) => `<button type="button" data-ins="${k}">${l}</button>`).join("")}</div>
+    <div class="ins-run hidden"><span></span><button type="button" class="primary"></button></div><div class="ins-prog"></div>
+    ${INS_SUBS.map(([k]) => `<div data-pane="${k}"></div>`).join("")}`);
+  const seg = el.querySelector(".sub-seg"), pane = (k) => el.querySelector(`[data-pane="${k}"]`);
+  const showSub = (k) => {
+    store.set("insSub", k);
+    seg.querySelectorAll("button").forEach((b) => { const on = b.dataset.ins === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    INS_SUBS.forEach(([x]) => pane(x).classList.toggle("hidden", x !== k));
+    if (window.Plotly) pane(k).querySelectorAll(".js-plotly-plot").forEach((c) => window.Plotly.Plots.resize(c));
+  };
+  seg.addEventListener("click", (e) => { const k = e.target.closest("[data-ins]")?.dataset.ins; if (k) showSub(k); });
+  showSub(sub);
+
+  // Miesiąc w liczbach, jeden zwarty pasek nad wnioskami.
+  const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
+  const delta = (a, b, unit = "") => (prev.n ? `${signed(a - b)}${unit} vs ${monthName(prev.month).split(" ")[0]}` : "");
+  const top = pane("top"), out = pane("game"), score = pane("score");
+  top.insertAdjacentHTML("beforeend", `<div class="metrics strip">${metric("Partie", cur.n, delta(cur.n, prev.n))}${metric("Wygrane", `${cur.winPct}%`, delta(cur.winPct, prev.winPct, " pp"))}${
+    Object.entries(cur.elo).map(([m, e]) => metric(m, signed(e.change), `ranking ${e.end}`)).join("")}</div>`);
+  const [focusBox, trainBox, billBox, remind] = Array.from({ length: 4 }, () => top.appendChild(document.createElement("div")));
+  // Debiuty, kolory i sesje oceniamy na 3 miesiącach (wybrany i dwa poprzednie), żeby nie brać przypadku za słabość.
+  const since = prevMonth(prevMonth(month));
+  const wide = allGames.filter((g) => g.month >= since && g.month <= month);
+  const drawFocus = (pats) => {
+    const items = focusItems(games, pats, wide);
+    if (games.length < MIN_GAMES) { focusBox.innerHTML = `<div class="info">Wskazówki pokażę od ${MIN_GAMES} partii w miesiącu.</div>`; return; }
+    focusBox.innerHTML = `<section class="card focus"><h3>Co teraz poprawić</h3>${items.length
+      ? items.map((x, i) => `<${x.opening ? `button type="button" data-f="${i}"` : "div"} class="fc"><span class="ii">${insIcon(x.icon)}</span><span><b>${esc(x.title || `${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}`)}</b><small>${esc(x.text)}</small></span>${x.opening ? `<span class="chev" aria-hidden="true">›</span>` : ""}</${x.opening ? "button" : "div"}>`).join("")
+      : `<div class="muted">W tym miesiącu nic wyraźnie nie odstaje.</div>`}</section>`;
+    focusBox.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
+      const x = items[Number(b.dataset.f)];
+      state.anaPreset = { games: new Set(wide.filter((g) => g.group === x.opening && g.color === x.color)), label: `· ${tOpening(x.opening, state.opLang)} ${x.color === "w" ? "białymi" : "czarnymi"}, 3 miesiące do: ${monthName(month)}` };
+      switchTab("ana");
+    }));
+  };
+  // Wzorce tylko z partii już przeanalizowanych (zapis w przeglądarce).
+  // Od razu po wejściu pokazujemy z nich wnioski; `fresh`: wyniki właśnie skończonej analizy (gdyby zapis się nie udał).
+  let showTok = 0;
+  const showSaved = async (fresh = []) => {
+    const tok = ++showTok, by = new Map(fresh.map((x) => [x.game.link, x.res]));
+    const rs = (await Promise.all(analyzable.map(async (game) => ({ game, res: by.get(game.link) || await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies);
+    if (tok !== showTok || !focusBox.isConnected) return;
+    const full = rs.filter(enoughMoves), missing = analyzable.length - rs.length;
+    if (full.length >= 5) drawFocus(patterns(full));
+    drawBill(new Map(rs.map((x) => [x.game.link, x.res])));
+    // Pasek analizy widać tylko wtedy, gdy jest co analizować.
+    runBox.classList.toggle("hidden", !missing && !goBtn.dataset.running);
+    runBox.firstElementChild.textContent = rs.length ? `Przeanalizowane: ${rs.length} z ${plGames(analyzable.length).replace("partie", "partii")}` : "Po analizie Stockfishem zobaczysz też swoje błędy, wzorce i ćwiczenia.";
+    goLabel = `Przeanalizuj ${plGames(missing).replace("partia", "partię")}`;
+    if (!goBtn.dataset.running) goBtn.textContent = goLabel;
+    if (!rs.length) { out.innerHTML = `<div class="info">Ten widok wypełni się po analizie partii. Uruchomisz ją przyciskiem powyżej.</div>`; return; }
+    const [eng, prev, older] = await Promise.all([engine().catch(() => null), getPrev().catch(() => []), getOlder().catch(() => [])]);
+    if (!eng || tok !== showTok || !out.isConnected) return;
+    const paint = () => {
+      renderBatch(out, rs, eng, prev, [...older, ...rs], true);
+      trainBox.innerHTML = "";
+      trainAllBox(trainBox, full, "Ćwicz swoje błędy");
+    };
+    // Otwarta partia albo ćwiczenia: nie podmieniamy ich pod ręką.
+    if (!el.querySelector(".sf-panel") && !document.querySelector(".tr-full")) return paint();
+    prog.innerHTML = `<button type="button" class="link-btn">Pokaż nowe wnioski (${rs.length} partii)</button>`;
+    prog.firstElementChild.addEventListener("click", () => { prog.innerHTML = ""; paint(); });
+  };
+  drawFocus([]);
+  const drawBill = (by) => {
+    const b = ratingBill(games, (g) => by.get(g.link));
+    if (games.length < MIN_GAMES || !b.rows.length) { billBox.innerHTML = ""; return; }
+    billBox.innerHTML = `<details class="card focus bill"><summary><span><b>Rachunek za ranking</b><small>Ile punktów kosztowały powtarzające się powody</small></span><span class="bill-sum">ok. −${b.total} pkt</span></summary>${b.rows.map((r, i) =>
+      `<button type="button" data-b="${i}" class="fc"><span class="ii">${insIcon(r.icon)}</span><span><b>${esc(r.title)}</b><small>${plGames(r.n)}, ok. −${r.cost} pkt</small></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
+      <div class="muted fc-hint">Szacunek, nie dokładny wynik: wygrana daje Ci zwykle ${b.win} pkt, porażka zabiera ${b.loss}, a każda partia liczy się z szansą, jaką w niej miałeś.${b.analyzed < b.n ? ` Wypuszczone wygrane i poddania widać tylko w przeanalizowanych partiach (${b.analyzed} z ${b.n}).` : ""}</div></details>`;
+    billBox.querySelectorAll("[data-b]").forEach((x) => x.addEventListener("click", () => {
+      const r = b.rows[Number(x.dataset.b)];
+      state.anaPreset = { games: new Set(r.games), label: `· ${r.title.toLowerCase()}, ${monthName(month)}` };
+      switchTab("ana");
+    }));
+  };
+  drawBill(new Map());
+  backupReminder(remind);
+  // Poprzedni miesiąc: tylko partie już przeanalizowane (z zapisu w przeglądarce), do porównania trendu.
+  const getPrev = async () => {
+    const pm = prevMonth(month), out = [];
+    for (const g of allGames) if (g.month === pm && g.link) { const res = await savedAnalysis(g); if (res?.plies) out.push({ game: g, res }); }
+    return out;
+  };
+  // Ślepe plamy: do tego także zapisane analizy z 5 wcześniejszych miesięcy.
+  const getOlder = async () => {
+    let from = month;
+    for (let i = 0; i < 5; i++) from = prevMonth(from);
+    const list = allGames.filter((g) => g.month >= from && g.month < month && g.link);
+    return (await Promise.all(list.map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies);
+  };
+  const runBox = el.querySelector(".ins-run"), goBtn = runBox.querySelector("button"), prog = el.querySelector(".ins-prog");
+  let goLabel = "";
+  const runMonth = batchRunner(goBtn, prog, out, () => goLabel, showSaved);
+  goBtn.addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
+  showSaved();
+
+  // Wyniki: przy każdej części najpierw wniosek, pod nim paski.
+  const part = (title, text) => score.insertAdjacentHTML("beforeend", `<h3>${esc(title)}</h3>${text ? `<p class="lead">${text}</p>` : ""}`);
+  const op = (o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.winPct}% z ${o.n})`;
+  if (cur.best) part("Debiuty", `Najlepszy: ${op(cur.best)}${cur.worst ? `<br>Najsłabszy: ${op(cur.worst)}` : ""}`);
+
+  const drop = sessionDrop(wide, SESSION_GAP);
+  part("Kolejne partie w sesji", drop
+    ? `Od ${drop.k}. partii wygrywasz wyraźnie rzadziej: ${drop.winPct}%, wcześniej ${drop.beforePct}% (ostatnie 3 miesiące). Dobry moment na przerwę.`
+    : "Nie widać, żeby kolejne partie szły Ci gorzej.");
+  hbars(score, "", winRows(sessionIndexWin(games), SESSION_ORDER).map((x) => ({ ...x, label: `${x.label}. partia`.replace("+.", "+") })), { mid: true });
+
+  const diff = ratingDiffWin(games);
+  const weak = [DIFF_ORDER[0], DIFF_ORDER[1]].map((k) => diff.get(k)).filter(Boolean);
+  const wn = weak.reduce((s, e) => s + e.n, 0), ww = weak.reduce((s, e) => s + e.w, 0);
+  part("Siła rywala", `${wn >= SMALL_SAMPLE ? `Z rywalami słabszymi o ponad 100 pkt wygrywasz ${pct(ww, wn)}% (${plGames(wn)}).` : "Ranking rywala minus Twój."}`);
+  hbars(score, "", winRows(diff, DIFF_ORDER), { mid: true });
+
+  const qr = quickResigns(games);
+  part("Szybkie poddania", qr.n
+    ? `Przed 20. ruchem: ${qr.n}, czyli ${qr.pct}% porażek. Najczęściej: ${qr.byGroup.map((o) => `<b>${esc(tOpening(o.name, state.opLang))}</b> (${o.n})`).join(", ")}.`
+    : "Brak w tym miesiącu. Walczysz do końca 💪");
+  score.insertAdjacentHTML("beforeend", how(`Paski pokazują procent wygranych, a kreska w środku to 50%. Przygaszone paski to mniej niż ${SMALL_SAMPLE} partii, więc mogą być przypadkowe. Nowa sesja zaczyna się po przerwie dłuższej niż 2 godziny. Szybkie poddanie to także porzucona partia.`));
+}

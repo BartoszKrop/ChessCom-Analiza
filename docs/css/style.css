@@ -826,20 +826,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .learn.picking > :not(.learn-head) { display: none; }
 .learn-q { width: 100%; font-size: 1rem; }
 .learn-list { display: grid; gap: 8px; }
-.learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin-bottom: 6px; }
-.learn-grid button { display: grid; gap: 2px; padding: 9px 12px; text-align: left; }
-.learn-grid small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.learn-moves { display: grid; gap: 6px; margin-bottom: 10px; }
-.lm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 12px; text-align: left; }
-.lm.pick { border-color: var(--accent); }
-.lm-m b { font-size: 1.05rem; }
-.lm-m i { display: none; margin-left: 8px; color: var(--accent); font-size: .8rem; font-style: normal; font-weight: 600; }
-.lm.pick .lm-m i { display: inline; }
-.lm-e { min-height: 1.4em; text-align: right; }
-.lm-n { color: var(--muted); font-size: .85rem; }
-.lm-p { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-variant-numeric: tabular-nums; }
-.lm-p u { width: 64px; height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
-.lm-p s { display: block; height: 100%; background: #4a90d9; }
 
 /* Wybór figury przy promocji */
 .sf-boardwrap { position: relative; }
@@ -910,32 +896,58 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 
 /* Nauka debiutu: jeden wiersz ustawień, nazwa wariantu z oceną i ruchy do wyboru. Po wyjściu z debiutu wszystko jest fioletowe. */
 .open-train { margin-bottom: 22px; }
-.learn-top { display: flex; align-items: center; gap: 6px; }
-.learn-top > * { min-height: 38px; padding-block: 4px; }
-.learn-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: 1.4 1 0; min-width: 0; text-align: left; }
-.learn-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.learn-name span { color: var(--muted); }
-.learn-var { flex: 1 1 0; width: 0; min-width: 0; }
-.learn-side { flex: none; width: 42px; padding-inline: 0; }
-@media (min-width: 761px) { .learn-name, .learn-var { flex: 0 1 280px; width: auto; } }
+.learn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.learn-top b { min-width: 0; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learn-top button { flex: none; min-height: 36px; padding: 4px 12px; font-size: .88rem; }
+.learn-nav { display: flex; gap: 8px; margin-top: 8px; }
+.learn-nav button { flex: 1; min-height: 44px; padding-block: 4px; font-weight: 600; }
+.learn-nav [data-nav="back"] { flex: 1.5; }
+.learn-nav button:disabled { opacity: .4; cursor: default; }
+/* Kafelki debiutów: mała plansza z pozycją i nazwa. */
+.learn-list h4 { margin: 6px 0 0; }
+.ot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.ot { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 6px; text-align: center; }
+.ot b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .8rem; line-height: 1.2; }
+.ot-bd { position: relative; display: block; }
+.ot-bd .bd { pointer-events: none; }
+.ot-bd :is(.cf, .cr) { display: none; }
+.ot-bd em { position: absolute; top: 4px; right: 4px; z-index: 3; padding: 1px 7px; border-radius: 999px; background: rgba(30, 30, 30, .85); color: #fff; font-size: .72rem; font-style: normal; font-weight: 700; }
+.ot.top { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.ot.top em { background: var(--accent); }
+.learn-resume { display: flex; align-items: center; gap: 6px; text-align: left; }
+.learn-resume span { margin-left: auto; color: var(--muted); }
+/* Kafelki ruchów. Zielony: polecany, plakietka mówi, który jest najczęstszy. */
+.learn-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.learn-moves > .muted { grid-column: 1 / -1; }
+.lm { position: relative; display: grid; align-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 88px; padding: 10px 4px 5px; text-align: center; }
+.lm > b { font-size: 1.1rem; line-height: 1.2; }
+.lm-p, .lm-e { font-size: .78rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.lm-p { color: var(--muted); }
+.lm-e { min-height: 1.25em; }
+.lm small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; color: var(--muted); font-size: .68rem; line-height: 1.15; }
+.lm-tag { display: none; position: absolute; top: -7px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .64rem; font-style: normal; font-weight: 700; line-height: 1.5; }
+.lm.pick .lm-tag, .lm.most .lm-tag { display: block; }
+.lm.most { border-color: #4a90d9; }
+.lm.most .lm-tag { background: #4a90d9; }
+.lm.pick { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+.lm.pick .lm-tag { background: var(--accent); }
+.learn-vars > .ot-grid { margin: 6px 0 10px; }
 .learn .tree-pos { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 4px; }
 .learn-here { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .learn-here b { font-size: 1.05rem; }
 .learn .tree-eval { flex: none; min-height: 0; margin: 0; }
-.learn .bd.hypo { touch-action: auto; }
-.learn-path { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.learn-path > button { flex: none; width: 38px; min-height: 32px; padding: 0; font-size: 1.2rem; line-height: 1; }
-.learn-path .crumbs { min-width: 0; }
+.learn .tree-side .bd .sq:has(.pc) { touch-action: none; }
+.learn .tree-side .bd.hypo { touch-action: auto; }
 .learn-out { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 10px; border-radius: 8px; background: rgba(176, 140, 247, .16); font-size: .88rem; }
 .learn-out b { color: #b08cf7; }
 .learn-out button { flex: none; min-height: 32px; padding: 2px 12px; border-color: #b08cf7; background: none; color: #b08cf7; font-weight: 600; }
-.learn .crumbs button.off, .learn.off .lm-m i { color: #b08cf7; }
-.learn.off .lm.pick { border-color: #b08cf7; }
-.learn.off .lm-p s { background: #b08cf7; }
+.learn .crumbs button.off { color: #b08cf7; }
+.learn.off .lm.pick { border-color: #b08cf7; background: rgba(176, 140, 247, .16); }
+.learn.off .lm.pick .lm-tag { background: #8a5fe0; }
 .learn .tree-turn { margin-bottom: 4px; font-size: .82rem; }
-.lm-n em { display: block; font-style: normal; }
 .learn-how { color: var(--muted); font-size: .8rem; }
-.learn-how summary, .learn-list summary { cursor: pointer; padding: 4px 0; }
+.learn-vars { font-size: .9rem; }
+.learn-how summary, .learn-vars summary { cursor: pointer; padding: 4px 0; }
 
 /* Telefon: pełna analiza i nauka debiutu mieszczą się na jednym ekranie. */
 .sf-flip { display: none; }
@@ -960,17 +972,17 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .learn { gap: 6px; scroll-margin-top: calc(6px + env(safe-area-inset-top)); }
   .learn .tree-side { position: sticky; top: env(safe-area-inset-top); z-index: 6; padding: 2px 0 4px; background: var(--bg); }
   body:has(.learn:not(.picking))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 7; height: env(safe-area-inset-top); background: var(--bg); } /* plansza nie wchodzi pod zegar telefonu */
-  .learn .tree-side .board { width: min(100%, 40dvh); margin-inline: auto; }
+  .learn .tree-side .board { width: min(100%, 36dvh); margin-inline: auto; }
   .learn-here b { min-width: 0; font-size: 1rem; }
   .learn .crumbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .learn .crumbs::-webkit-scrollbar { display: none; }
   .learn .crumbs button { flex: none; }
-  .learn-moves { gap: 4px; margin-bottom: 2px; }
-  .lm { gap: 0 12px; padding: 4px 10px; }
-  .lm-e { min-height: 0; }
-  .learn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .learn-grid button { padding: 7px 10px; }
-  .learn-grid b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  body:has(.learn:not(.picking)) #to-top { display: none; }
+  .learn-moves { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 6px; margin: 8px 0 4px; }
+  .lm { min-height: 82px; padding: 9px 2px 4px; }
+  .learn-nav { margin-top: 5px; }
+  .learn-nav button { min-height: 42px; }
+  .ot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ot { padding: 5px; }
+      body:has(.learn:not(.picking)) #to-top { display: none; }
 }
 @media (max-width: 385px) { .sf-panel.full .sf-tryrow { gap: 4px; } .sf-panel.full .sf-tryrow .best-mini { padding: 2px 3px; font-size: .73rem; } }

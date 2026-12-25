@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=147";
-import { pickPromotion, renderBoard } from "./board.js?v=147";
-import { patterns } from "./insights.js?v=147";
-import { focusItems, MIN_GAMES } from "./focus.js?v=147";
-import { sharedLines, pickLines, habit } from "./plan.js?v=147";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=147";
-import { tabDuel } from "./duelview.js?v=147";
-import { sessionDrop } from "./noise.js?v=147";
-import { keepAwake } from "./awake.js?v=147";
-import { analysisKey, isStale } from "./rules.js?v=147";
-import { makeBackup, mergeBackup } from "./backup.js?v=147";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=147";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=147";
-import { initInstallPrompt } from "./install.js?v=147";
-import { disablePageZoom } from "./nozoom.js?v=147";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=147";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=147";
-import { tOpening, tReason } from "./i18n.js?v=147";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=148";
+import { pickPromotion, renderBoard } from "./board.js?v=148";
+import { patterns } from "./insights.js?v=148";
+import { focusItems, MIN_GAMES } from "./focus.js?v=148";
+import { sharedLines, pickLines, habit } from "./plan.js?v=148";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=148";
+import { tabDuel } from "./duelview.js?v=148";
+import { sessionDrop } from "./noise.js?v=148";
+import { keepAwake } from "./awake.js?v=148";
+import { analysisKey, isStale } from "./rules.js?v=148";
+import { makeBackup, mergeBackup } from "./backup.js?v=148";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=148";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=148";
+import { initInstallPrompt } from "./install.js?v=148";
+import { disablePageZoom } from "./nozoom.js?v=148";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=148";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=148";
+import { tOpening, tReason } from "./i18n.js?v=148";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=147";
+} from "./stats.js?v=148";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -985,6 +985,7 @@ function learnBox(el, games) {
     <div class="tree learn">
       <div class="learn-head"></div>
       <div class="tree-side"><div class="board"></div>
+        <div class="learn-nav"><button type="button" data-nav="back"><span aria-hidden="true">◀</span> Cofnij ruch</button><button type="button" data-act="list">Inny debiut</button></div>
       </div>
       <div class="tree-main"></div>
     </div>`);
@@ -999,27 +1000,55 @@ function learnBox(el, games) {
   const go = (path) => { t.path = path; sel = null; save(); draw(); };
   const step = (san) => { if (t.path.length < LEARN_PLIES) go([...t.path, san]); };
 
-  // ----- wybór debiutu
+  const phone = () => matchMedia("(max-width: 760px)").matches;
+  const toTop = () => { if (phone()) box.scrollIntoView({ block: "start" }); }; // cała nauka mieści się wtedy na ekranie
+
+  // ----- wybór debiutu: kafelki z pozycją, od najczęściej granych
+  const fens = new Map(); // „e4 e5 Nf3” -> FEN do miniatury
+  const fenOf = (path) => {
+    const key = path.join(" ");
+    if (!fens.has(key)) { const c = new Chess(); for (const m of path) c.move(m); fens.set(key, c.fen()); }
+    return fens.get(key);
+  };
+  // n: ile razy grasz ten debiut, top: najczęstszy, resume: powrót do przerwanej nauki
+  const tile = (o, { v = null, color = o.side, n = 0, top = false, resume = false } = {}) => {
+    const path = resume ? t.path : v ? v.path : o.path;
+    return `<button type="button" class="ot${top ? " top" : ""}" ${resume ? "data-resume" : `data-o="${esc(o.name)}"`} data-side="${color}"${v ? ` data-v="${esc(v.path.join(" "))}"` : ""} title="${esc(fmtPath(path))}">
+      <span class="ot-bd" data-fen="${esc(fenOf(path))}" data-flip="${color}">${n ? `<em>${top ? "★ " : ""}${n}×</em>` : ""}</span>
+      <b>${esc(v ? v.name : trName(o.name))}</b></button>`;
+  };
+  const minis = (el) => el.querySelectorAll(".ot-bd").forEach((x) => {
+    const d = document.createElement("span");
+    renderBoard(d, { fen: x.dataset.fen, flip: x.dataset.flip === "b" });
+    x.prepend(d.firstElementChild);
+  });
   const picker = () => {
     tok++;
     box.classList.add("picking");
+    // Debiut może być Twój albo rywala: kolor bierzemy ten, którym częściej go grasz.
     const counted = new Map();
-    for (const g of games) { const o = L.byGroup(g.group); if (o) counted.set(o, (counted.get(o) || 0) + 1); }
-    const own = [...counted].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([o]) => o);
+    for (const g of games) { const o = L.byGroup(g.group); if (!o) continue; const c = counted.get(o) || { w: 0, b: 0 }; c[g.color]++; counted.set(o, c); }
+    const own = [...counted].map(([o, c]) => ({ o, n: c.w + c.b, color: c.w === c.b ? o.side : c.w > c.b ? "w" : "b" })).sort((a, b) => b.n - a.n).slice(0, 6);
+    const saved = t && L.get(t.name) && Array.isArray(t.path) ? L.get(t.name) : null;
+    let more = false;
     head.innerHTML = `<input type="search" class="learn-q" placeholder="Szukaj, np. Caro-Kann albo London" aria-label="Szukaj debiutu" autocomplete="off"><div class="learn-list"></div>`;
     const list = head.querySelector(".learn-list"), q = head.querySelector("input");
-    const btn = (o, v = null) => `<button type="button" data-o="${esc(o.name)}"${v ? ` data-v="${esc(v.path.join(" "))}"` : ""}><b>${esc(trName(o.name))}${v ? `: ${esc(v.name)}` : ""}</b><small>${esc(fmtPath(v ? v.path : o.path))}</small></button>`;
     const fill = () => {
       const text = q.value.trim();
       if (text) {
         const r = L.search(text, trName);
-        list.innerHTML = r.length ? `<div class="learn-grid">${r.map((x) => btn(x.opening, x.variant)).join("")}</div>` : `<div class="info">Nie znam takiego debiutu. Spróbuj angielskiej nazwy.</div>`;
-        return;
+        list.innerHTML = r.length ? `<div class="ot-grid">${r.map((x) => tile(x.opening, { v: x.variant })).join("")}</div>` : `<div class="info">Nie znam takiego debiutu. Spróbuj angielskiej nazwy.</div>`;
+      } else {
+        const pop = L.popular(more ? 24 : 6, own.map((x) => x.o));
+        list.innerHTML = `${saved ? `<button type="button" class="learn-resume" data-resume>Wróć do: <b>${esc(trName(saved.name))}</b> <span aria-hidden="true">›</span></button>` : ""}
+          ${own.length ? `<h4>Grasz najczęściej</h4><div class="ot-grid">${own.map((x, i) => tile(x.o, { n: x.n, top: !i, color: x.color })).join("")}</div>` : ""}
+          <h4>Popularne</h4><div class="ot-grid">${pop.map((o) => tile(o)).join("")}</div>
+          ${more ? "" : `<button type="button" class="learn-more" data-act="more">Pokaż więcej debiutów</button>`}`;
       }
-      list.innerHTML = `${own.length ? `<div class="muted">Grasz najczęściej</div><div class="learn-grid">${own.map((o) => btn(o)).join("")}</div>` : ""}
-        <details${own.length ? "" : " open"}><summary class="muted">Popularne debiuty</summary><div class="learn-grid">${L.popular(12, own).map((o) => btn(o)).join("")}</div></details>`;
+      minis(list);
     };
     q.addEventListener("input", fill);
+    list.addEventListener("click", (e) => { if (e.target.closest('[data-act="more"]')) { more = true; fill(); } });
     fill();
   };
 
@@ -1042,11 +1071,13 @@ function learnBox(el, games) {
   };
   const drawRows = () => {
     const my = mine();
-    main.querySelector(".learn-moves").innerHTML = rows.map((r) => `<button type="button" class="lm" data-mv="${esc(r.move)}">
-        <span class="lm-m"><b>${esc(r.move)}</b><i>${r.engine ? "najlepszy" : my ? "polecany" : "najczęstszy"}</i></span>
+    const most = rows.reduce((a, r) => (r.n > (a?.n || 0) ? r : a), null)?.move;
+    main.querySelector(".learn-moves").innerHTML = rows.map((r) => `<button type="button" class="lm${r.move === most ? " most" : ""}" data-mv="${esc(r.move)}"${r.own ? ` title="Twoje partie: ${r.own.n}, wygrane ${r.own.winPct}%"` : ""}>
+        <i class="lm-tag">${r.move === most ? "najczęstszy" : r.engine ? "najlepszy" : my ? "polecany" : ""}</i>
+        <b>${esc(r.move)}</b>
+        <span class="lm-p">${r.share == null ? "" : `${r.share < 1 ? "&lt;1" : r.share}% gra`}</span>
         <span class="lm-e" data-ev="${esc(r.move)}">${r.white == null ? "" : evalText((t.color === "w" ? 1 : -1) * r.white)}</span>
-        <span class="lm-n">${r.name ? esc(r.name) : r.theory || out ? "" : r.engine ? "propozycja silnika" : "poza teorią"}${r.own ? `<em>Twoje partie: ${r.own.n}, wygrane ${r.own.winPct}%</em>` : ""}</span>
-        <span class="lm-p">${r.share == null ? "" : `<u><s style="width:${r.share}%"></s></u>${r.share < 1 ? "&lt;1" : r.share}%`}</span>
+        <small>${r.name ? esc(r.name) : r.theory || r.engine ? "" : "poza teorią"}</small>
       </button>`).join("");
     setPick(pick);
   };
@@ -1120,17 +1151,23 @@ function learnBox(el, games) {
     box.classList.toggle("off", !!out);
 
     const num = (i) => `${Math.floor(i / 2) + 1}${i % 2 ? "…" : "."} ${t.path[i]}`;
-    head.innerHTML = `<div class="learn-top"><button type="button" class="learn-name" data-act="change" title="Zmień debiut"><b>${esc(trName(o.name))}</b><span aria-hidden="true">▾</span></button>
-      ${o.variants.length ? `<select class="learn-var" aria-label="Przejdź do wariantu"><option value="">Wariant…</option>${o.variants.map((v) => `<option value="${esc(v.path.join(" "))}">${esc(v.name)}</option>`).join("")}</select>` : ""}
-      <button type="button" class="learn-side" data-c="${t.color === "w" ? "b" : "w"}" aria-label="Grasz ${t.color === "w" ? "białymi" : "czarnymi"}, zmień kolor" title="Grasz ${t.color === "w" ? "białymi" : "czarnymi"}, zmień kolor">${t.color === "w" ? "⚪" : "⚫"}</button></div>`;
+    const side = t.color === "w" ? "białymi" : "czarnymi";
+    head.innerHTML = `<div class="learn-top"><b>${esc(trName(o.name))}</b><button type="button" data-c="${t.color === "w" ? "b" : "w"}" title="Zmień kolor">${t.color === "w" ? "⚪" : "⚫"} Grasz ${side}</button></div>`;
     main.innerHTML = `<div class="tree-pos">
         <div class="learn-here"><b>${esc(here.startsWith(`${o.name}: `) ? here.slice(o.name.length + 2) : here || trName(o.name))}</b><span class="tree-eval" title="Ocena pozycji z Twojej strony"></span></div>
         ${out ? `<div class="learn-out"><span><b>${out.end ? "Koniec teorii" : "Wyjście z debiutu"}</b>: ${esc(num(out.at))}${out.end ? "" : `<span class="out-cost"></span>`}</span><button type="button" data-d="${out.at}">Wróć</button></div>` : ""}
-        <div class="learn-path"><button type="button" data-nav="back" aria-label="Cofnij ruch" title="Cofnij ruch"${t.path.length ? "" : " disabled"}>‹</button><div class="crumbs"><button data-d="0">Start</button>${t.path.map((m, i) => `<button data-d="${i + 1}"${out && i >= out.at ? ` class="off"` : ""}>${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div></div></div>
-      <div class="tree-turn muted">${chess.isGameOver() ? "Koniec partii" : `${my ? "Twój ruch" : "Ruch rywala"}: wybierz z listy albo zagraj na planszy`}</div>
+        <div class="crumbs"><button data-d="0">Start</button>${t.path.map((m, i) => `<button data-d="${i + 1}"${out && i >= out.at ? ` class="off"` : ""}>${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div></div>
+      <div class="tree-turn"><b>${chess.isGameOver() ? "Koniec partii" : my ? "Twój ruch" : "Ruch rywala"}</b>${chess.isGameOver() ? "" : ` <span class="muted">wybierz kafelek albo zagraj na planszy</span>`}</div>
       <div class="learn-moves"></div>
+      ${o.variants.length ? `<details class="learn-vars"><summary>Warianty tego debiutu (${o.variants.length})</summary></details>` : ""}
       <details class="learn-how"><summary>Skąd te liczby?</summary>Procent mówi, jak często gra się ten ruch (${Math.round(L.games / 1000)} tys. partii graczy z Lichess, styczeń 2013). Ocena jest z Twojej strony.</details>`;
     const crumbs = main.querySelector(".crumbs");
+    box.querySelector('[data-nav="back"]').disabled = !t.path.length;
+    main.querySelector(".learn-vars")?.addEventListener("toggle", (e) => {
+      if (e.target.querySelector(".ot-grid")) return;
+      e.target.insertAdjacentHTML("beforeend", `<div class="ot-grid">${o.variants.map((v) => tile(o, { v, color: t.color })).join("")}</div>`);
+      minis(e.target);
+    });
     crumbs.scrollLeft = crumbs.scrollWidth; // na telefonie ruchy są w jednym wierszu: widać ostatni
     drawRows(); drawBoard(); rate();
   };
@@ -1140,31 +1177,55 @@ function learnBox(el, games) {
     const b = e.target.closest("button");
     if (b?.dataset.o) {
       const o = L.get(b.dataset.o);
-      t = { name: o.name, color: o.side, path: b.dataset.v ? b.dataset.v.split(" ") : o.path };
+      t = { name: o.name, color: b.dataset.side, path: b.dataset.v ? b.dataset.v.split(" ") : o.path };
       go(t.path);
-      if (matchMedia("(max-width: 760px)").matches) box.scrollIntoView({ block: "start" }); // cała nauka mieści się wtedy na ekranie
-      return;
+      return toTop();
     }
-    if (b?.dataset.act) return picker();
+    if (b && "resume" in b.dataset) { go(t.path); return toTop(); }
+    if (b?.dataset.act === "list") { picker(); return toTop(); }
+    if (b?.dataset.act) return;
     if (b?.dataset.c) { t.color = b.dataset.c; return go(t.path); }
     if (b?.dataset.d) return go(t.path.slice(0, Number(b.dataset.d)));
     if (b?.dataset.mv) return step(b.dataset.mv);
     if (b?.dataset.nav) return go(t.path.slice(0, -1));
-    const sq = e.target.closest(".sq")?.dataset.sq;
-    if (!sq || box.classList.contains("picking")) return;
+    const sq = e.target.closest(".board .sq")?.dataset.sq;
+    if (!sq || dragged || box.classList.contains("picking")) return;
     const hit = sel && legal.find((m) => m.from === sel && m.to === sq && (!m.promotion || m.promotion === "q"));
     if (hit) return step(hit.san);
     sel = sel !== sq && legal.some((m) => m.from === sq) ? sq : null;
     drawBoard(true);
   });
-  box.addEventListener("change", (e) => { if (e.target.matches(".learn-var") && e.target.value) go(e.target.value.split(" ")); });
+  // Figurę można też przeciągnąć, tak jak w analizie.
+  let grab = null, dragged = false;
+  board.addEventListener("pointerdown", (e) => {
+    dragged = false;
+    const pc = e.target.closest(".pc"), from = pc?.closest(".sq").dataset.sq;
+    if (e.isPrimary && from && legal.some((m) => m.from === from)) grab = { pc, from, x: e.clientX, y: e.clientY };
+  });
+  board.addEventListener("pointermove", (e) => {
+    if (!grab || (!dragged && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 6)) return;
+    if (!dragged) { dragged = true; board.setPointerCapture(e.pointerId); }
+    grab.pc.style.cssText = `animation:none;z-index:30;transform:translate(${e.clientX - grab.x}px,${e.clientY - grab.y}px) scale(1.15)`;
+  });
+  const drop = (e) => {
+    const g = grab;
+    grab = null;
+    if (!g || !dragged) return;
+    const to = e.type === "pointerup" && document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.matches(".learn .board .sq"))?.dataset.sq;
+    const hit = legal.find((m) => m.from === g.from && m.to === to && (!m.promotion || m.promotion === "q"));
+    if (hit) return step(hit.san);
+    sel = null;
+    drawBoard(true);
+  };
+  board.addEventListener("pointerup", drop);
+  board.addEventListener("pointercancel", drop);
 
   box.classList.add("picking");
   head.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=147"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=148"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
-    if (t && L.get(t.name) && Array.isArray(t.path)) { save(); draw(); } else picker();
+    picker();
   }).catch(() => { head.innerHTML = ""; info(head, "Nie udało się wczytać bazy debiutów. Odśwież stronę i spróbuj ponownie."); });
 }
 
@@ -1307,7 +1368,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=147");
+    engineMod = await import("./engine.js?v=148");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;

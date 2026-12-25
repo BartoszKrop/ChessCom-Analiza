@@ -1,27 +1,27 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=151";
-import { pickPromotion, renderBoard } from "./board.js?v=151";
-import { patterns } from "./insights.js?v=151";
-import { focusItems, MIN_GAMES } from "./focus.js?v=151";
-import { sharedLines, pickLines, habit } from "./plan.js?v=151";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=151";
-import { tabDuel } from "./duelview.js?v=151";
-import { sessionDrop } from "./noise.js?v=151";
-import { keepAwake } from "./awake.js?v=151";
-import { analysisKey, isStale } from "./rules.js?v=151";
-import { makeBackup, mergeBackup } from "./backup.js?v=151";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=151";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=151";
-import { initInstallPrompt } from "./install.js?v=151";
-import { disablePageZoom } from "./nozoom.js?v=151";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=151";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=151";
-import { tOpening, tReason } from "./i18n.js?v=151";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=152";
+import { pickPromotion, renderBoard } from "./board.js?v=152";
+import { patterns } from "./insights.js?v=152";
+import { focusItems, MIN_GAMES } from "./focus.js?v=152";
+import { sharedLines, pickLines, habit } from "./plan.js?v=152";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=152";
+import { tabDuel } from "./duelview.js?v=152";
+import { sessionDrop } from "./noise.js?v=152";
+import { keepAwake } from "./awake.js?v=152";
+import { analysisKey, isStale } from "./rules.js?v=152";
+import { makeBackup, mergeBackup } from "./backup.js?v=152";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=152";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=152";
+import { initInstallPrompt } from "./install.js?v=152";
+import { disablePageZoom } from "./nozoom.js?v=152";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=152";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=152";
+import { tOpening, tReason } from "./i18n.js?v=152";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=151";
+} from "./stats.js?v=152";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1245,7 +1245,7 @@ function learnBox(el, games) {
   part("title").addEventListener("change", (e) => { t.variant = e.target.value || null; start(); });
 
   listEl.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=151"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=152"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     picker();
@@ -1391,7 +1391,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=151");
+    engineMod = await import("./engine.js?v=152");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;
@@ -1602,11 +1602,11 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   let drag = null; // trwające przeciąganie figury (patrz niżej)
 
   panel.innerHTML = `
-    <div class="sf-fullhead"><b>📊 Pełna analiza</b>${favBtn(g, "fav-head")}<button data-nav="flip" class="sf-flip" aria-label="Obróć planszę">⇅</button><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
+    <div class="sf-fullhead"><b class="ttl">📊 Pełna analiza</b><div class="sf-headclk"></div>${favBtn(g, "fav-head")}<button data-nav="flip" class="sf-flip" aria-label="Obróć planszę">⇅</button><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
     <div class="sf-main">
       <div class="sf-boardcol">
         <div class="sf-boardwrap"><div class="evalbar"><div class="fill"></div><span></span></div><div class="board"></div></div>
-        <div class="sf-ptabs" role="tablist" aria-label="Widok analizy">${[["move", "Ruch"], ["chart", "Wykres"], ["list", "Lista ruchów"], ["sum", "Podsumowanie"]].map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}">${l}</button>`).join("")}</div>
+        <div class="sf-ptabs" role="tablist" aria-label="Widok analizy">${[["move", "Ruch"], ["list", "Lista ruchów"], ["sum", "Podsumowanie"]].map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}">${l}</button>`).join("")}</div>
         <div class="sf-brief" aria-live="polite"></div>
         <div class="sf-nav">
           <button data-nav="first" aria-label="Początek">⏮</button><button data-nav="prev" class="big" aria-label="Poprzedni ruch">◀</button>
@@ -1650,12 +1650,14 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   const mySign = g.color === "b" ? -1 : 1; // oś pokazuje przewagę Twojej strony
   const y = r.evals.map((v) => Math.max(-6, Math.min(6, (mySign * v) / 100)));
   const marks = r.plies.map((p, i) => ({ p, i })).filter(({ p }) => p.mine && ["brilliant", "great", "best", "mistake", "miss", "blunder", "mate"].includes(p.kind));
-  const cursor = () => [{ type: "line", x0: cur / 2, x1: cur / 2, yref: "paper", y0: 0, y1: 1, line: { color: css("--muted"), width: 1, dash: "dot" } }];
+  // Telefon: wykres to niski pasek nad szachownicą, bez osi i z mniejszymi kropkami.
+  const strip = window.matchMedia("(max-width: 760px)").matches;
+  const cursor = () => [{ type: "line", x0: cur / 2, x1: cur / 2, yref: "paper", y0: 0, y1: 1, line: strip ? { color: css("--text"), width: 1.5 } : { color: css("--muted"), width: 1, dash: "dot" } }];
   plot(chart, [
     { type: "scatter", mode: "lines", x: y.map((_, i) => i / 2), y, fill: "tozeroy", line: { color: css("--accent"), width: 1.5 }, fillcolor: "rgba(129,182,76,.22)", hovertemplate: "ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
-    { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
+    { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11) - (strip ? 3 : 0)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
     { type: "scatter", mode: "lines+markers", x: [], y: [], line: { color: "#b08cf7", width: 2.5, dash: "dot" }, marker: { size: 6, color: "#b08cf7" }, hovertemplate: "hipoteza, ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
-  ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " " }, xaxis: { fixedrange: true, ticks: "", nticks: 8 }, margin: { l: 26, r: 8, t: 8, b: 20 } })
+  ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " ", showticklabels: !strip, showgrid: !strip }, xaxis: { fixedrange: true, ticks: "", nticks: 8, showticklabels: !strip, ...(strip ? { range: [0, N / 2] } : {}) }, margin: strip ? { l: 6, r: 6, t: 3, b: 3 } : { l: 26, r: 8, t: 8, b: 20 } })
     .then(() => {
       chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2)));
       if (chart.layout) window.Plotly.relayout(chart, { shapes: cursor() }); // wykres rysuje się dopiero, gdy jest widoczny: ruch mógł się już zmienić
@@ -1677,7 +1679,6 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     panel.querySelectorAll("[data-ptab]").forEach((b) => { b.classList.toggle("on", b.dataset.ptab === k); b.setAttribute("aria-selected", String(b.dataset.ptab === k)); });
     if (!panel.classList.contains("full")) return;
     panel.scrollTop = 0;
-    if (k === "chart" && chart.layout && chart.offsetWidth) window.Plotly.Plots.resize(chart);
     if (k === "list") showCurrent();
   }
   // Lista ruchów przewija się sama do bieżącego ruchu.
@@ -1919,7 +1920,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   }
 
   // Zegary obu stron w aktualnej pozycji (z komentarzy [%clk] albo zegarów Lichess) i czas ostatniego ruchu.
-  const hasClocks = r.plies.some((p) => p.clk != null);
+  const hasClocks = r.plies.some((p) => p.clk != null), headClk = panel.querySelector(".sf-headclk");
   function clockHtml(k) {
     if (!hasClocks) return "";
     let w = null, b = null;
@@ -1940,6 +1941,8 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     if (drag?.active) { drag.pending = true; return; }
     if (vr) return updateVar();
     setNavMode(false); syncHypoChart();
+    headClk.innerHTML = clockHtml(cur); // telefon: zegary są w nagłówku, na komputerze obok przycisków
+    panel.classList.toggle("has-clk", !!headClk.querySelector(".clk"));
     const last = cur ? r.plies[cur - 1] : null;
     // Zielona strzałka: ruch właśnie zagrany. Niebieska: ruch, który należało zagrać zamiast niego (z pozycji przed nim).
     const arrows = [];

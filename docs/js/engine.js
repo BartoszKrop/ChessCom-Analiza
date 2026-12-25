@@ -3,11 +3,11 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=153";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=153";
-import { bookKey, hash } from "./bookkey.js?v=153";
-import { winChance, plyAccuracy } from "./math.js?v=153";
-import { RULES, analysisKey, isStale } from "./rules.js?v=153";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=154";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=154";
+import { bookKey, hash } from "./bookkey.js?v=154";
+import { winChance, plyAccuracy } from "./math.js?v=154";
+import { RULES, analysisKey, isStale } from "./rules.js?v=154";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -21,7 +21,7 @@ export let engineThreads = 1;
 export const defaultDepth = () => ANALYSIS_DEPTH;
 export const deepDepth = () => DEEP_DEPTH;
 
-export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=153";
+export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=154";
 
 // Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
 // Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,
@@ -109,12 +109,13 @@ export function moveLoss(evBefore, evAfter, isBest) {
   return { winBefore, winAfter, cpLoss, drop };
 }
 
-// Ćwiczenie błędów: czy inny ruch niż wskazany przez silnik jest praktycznie równie dobry (oceny z perspektywy grającego)?
-// Poniżej 2 pkt szansy wygranej, bez dużej straty w centypionach i bez wypuszczenia mata.
-export function isGoodAlt(evBefore, evAfter) {
-  const { winBefore, winAfter, cpLoss } = moveLoss(evBefore, evAfter, false);
-  return cpLoss === 0 && winBefore - winAfter < 2;
+// Ćwiczenie błędów: ocena ruchu innego niż wskazany przez silnik, w tej samej skali co analiza partii (oceny z perspektywy grającego).
+export function altKind(evBefore, evAfter) {
+  const { drop, cpLoss } = moveLoss(evBefore, evAfter, false);
+  return classify(drop, cpLoss) || (drop < 2 ? "excellent" : "good");
 }
+// Czy taki ruch jest praktycznie równie dobry: strata poniżej 2 pkt szansy wygranej i bez wypuszczenia mata.
+export const isGoodAlt = (evBefore, evAfter) => altKind(evBefore, evAfter) === "excellent";
 
 // Baza debiutów (Lichess, CC0): ruch jest „książkowy”, gdy pozycja po nim jest w bazie, a partia nie wyszła jeszcze z teorii.
 let bookSet = null, bookNamed = null;

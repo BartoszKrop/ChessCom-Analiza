@@ -1,28 +1,28 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=153";
-import { pickPromotion, renderBoard } from "./board.js?v=153";
-import { patterns } from "./insights.js?v=153";
-import { focusItems, MIN_GAMES } from "./focus.js?v=153";
-import { sharedLines, pickLines, habit } from "./plan.js?v=153";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=153";
-import { tabDuel } from "./duelview.js?v=153";
-import { sessionDrop } from "./noise.js?v=153";
-import { keepAwake } from "./awake.js?v=153";
-import { analysisKey, isStale } from "./rules.js?v=153";
-import { marksFor } from "./marks.js?v=153";
-import { makeBackup, mergeBackup } from "./backup.js?v=153";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=153";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=153";
-import { initInstallPrompt } from "./install.js?v=153";
-import { disablePageZoom } from "./nozoom.js?v=153";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=153";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=153";
-import { tOpening, tReason } from "./i18n.js?v=153";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=154";
+import { pickPromotion, renderBoard } from "./board.js?v=154";
+import { patterns } from "./insights.js?v=154";
+import { focusItems, MIN_GAMES } from "./focus.js?v=154";
+import { sharedLines, pickLines, habit } from "./plan.js?v=154";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=154";
+import { tabDuel } from "./duelview.js?v=154";
+import { sessionDrop } from "./noise.js?v=154";
+import { keepAwake } from "./awake.js?v=154";
+import { analysisKey, isStale } from "./rules.js?v=154";
+import { marksFor } from "./marks.js?v=154";
+import { makeBackup, mergeBackup } from "./backup.js?v=154";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=154";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=154";
+import { initInstallPrompt } from "./install.js?v=154";
+import { disablePageZoom } from "./nozoom.js?v=154";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=154";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=154";
+import { tOpening, tReason } from "./i18n.js?v=154";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=153";
+} from "./stats.js?v=154";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -753,7 +753,7 @@ function tabInsights(el, allGames) {
       trainAllBox(trainBox, full, "Ćwicz swoje błędy");
     };
     // Otwarta partia albo ćwiczenia: nie podmieniamy ich pod ręką.
-    if (!el.querySelector(".sf-panel")) return paint();
+    if (!el.querySelector(".sf-panel") && !document.querySelector(".tr-full")) return paint();
     prog.innerHTML = `<button type="button" class="link-btn">Pokaż nowe wnioski (${rs.length} partii)</button>`;
     prog.firstElementChild.addEventListener("click", () => { prog.innerHTML = ""; paint(); });
   };
@@ -1247,7 +1247,7 @@ function learnBox(el, games) {
   part("title").addEventListener("change", (e) => { t.variant = e.target.value || null; start(); });
 
   listEl.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=153"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=154"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     picker();
@@ -1393,7 +1393,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=153");
+    engineMod = await import("./engine.js?v=154");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;
@@ -2060,7 +2060,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   }
   boardEl.addEventListener("pointerdown", (e) => {
     endDrag();
-    if (panel.classList.contains("training") || e.button > 0) { downSq = null; return; }
+    if (e.button > 0) { downSq = null; return; }
     downSq = sqOf(e.clientX, e.clientY);
     if (!downSq) return;
     const c = new Chess(curFen()), pc = c.get(downSq);
@@ -2076,7 +2076,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   boardEl.addEventListener("pointerup", (e) => {
     const wasDrag = drag?.moved ? drag : null; // bez przesunięcia to zwykłe kliknięcie (zaznaczenie figury)
     endDrag();
-    if (!downSq || panel.classList.contains("training")) return;
+    if (!downSq) return;
     const from = downSq, to = sqOf(e.clientX, e.clientY);
     downSq = null;
     const c = new Chess(curFen());
@@ -2126,7 +2126,11 @@ function sfViewer(panel, g, r, eng, onDeeper) {
     else if (nav === "last") go(N);
     else if (nav === "flip") { flip = !flip; update(); }
     else if (nav === "full") toggleFull();
-    else if (nav === "train") { vr = null; startTrainer(panel, trainingItems(r).map((x) => ({ ...x, r, g, flip })), { onExit: () => update(), check: checkAlt, onResult: saveResult, explain: whyFull }); panel.scrollTop = 0; }
+    else if (nav === "train") {
+      const items = trainingItems(r).map((x) => ({ ...x, r, g, flip }));
+      if (!items.length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
+      startTrainer(items, { onExit: () => {}, check: checkAlt, onResult: saveResult, explain: whyFull, mark: trainMark });
+    }
     else if (nav === "err" && bad.length) { setTab("move"); go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1); }
   });
   panel.querySelectorAll(".sf-source [data-level]").forEach((b) => b.addEventListener("click", () => {
@@ -2155,7 +2159,6 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   });
   panel.tabIndex = 0;
   panel.addEventListener("keydown", (e) => {
-    if (panel.classList.contains("training")) return;
     if (vr) {
       if (e.key === "p" || e.key === "P") showHint();
       else if (e.key === "h" || e.key === "H") { vr = null; update(); }
@@ -2173,7 +2176,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   });
   // Przesunięcie palcem po planszy zmienia ruch tylko w zwykłym podglądzie (nie w ćwiczeniach, hipotezie ani przy ciągnięciu figury).
   let tx = null;
-  boardEl.addEventListener("touchstart", (e) => { tx = drag || vr || panel.classList.contains("training") ? null : e.touches[0].clientX; }, { passive: true });
+  boardEl.addEventListener("touchstart", (e) => { tx = drag || vr ? null : e.touches[0].clientX; }, { passive: true });
   boardEl.addEventListener("touchend", (e) => {
     if (tx === null) return;
     const dx = e.changedTouches[0].clientX - tx;
@@ -2487,11 +2490,13 @@ function gamesTable(out, rs) {
   { onRow: (row) => openSfPanel(wrap, row.g) });
 }
 
+const trainMark = (kind, cls = "") => ({ html: badge(kind, cls), name: KIND[kind].name, color: KIND[kind].color });
 // Ćwiczenie błędów: ocena ruchu innego niż wskazany przez silnik i zapis postępów.
 async function checkAlt(x, fenAfter) {
   const eng = await engine(), sign = x.i % 2 === 0 ? 1 : -1;
   const e = await eng.evalFen(fenAfter, Math.max(12, Math.min(16, x.r.depth || 12)));
-  return { ok: eng.isGoodAlt(sign * x.r.evals[x.i], sign * e.white), reply: e.pv[0] || null };
+  const kind = eng.altKind(sign * x.r.evals[x.i], sign * e.white);
+  return { ok: kind === "excellent", kind, reply: e.pv[0] || null };
 }
 let progressCache = null; // zapis trzymamy też w pamięci: działa bez IndexedDB i nie gubi szybkich zapisów
 const loadProgress = async () => (progressCache ||= (await cacheGet(PROGRESS_KEY).catch(() => null)) || {});
@@ -2525,11 +2530,9 @@ async function trainAllBox(out, rs, title = "") {
     }));
   };
   const series = () => {
-    box.innerHTML = `<div class="sf-panel card"><div class="sf-main"><div class="sf-boardcol"><div class="sf-boardwrap"><div class="board"></div></div></div><div class="sf-side"><div class="sf-info"></div></div></div></div>`;
-    startTrainer(box.firstElementChild, pickSeries(items, prog), {
-      many: true, explain: whyFull, check: checkAlt, onResult: saveResult, onExit: idle, onNext: series, hasNext: () => progressStats(items, prog).todo > 0,
+    startTrainer(pickSeries(items, prog), {
+      many: true, explain: whyFull, mark: trainMark, check: checkAlt, onResult: saveResult, onExit: idle, onNext: series, hasNext: () => progressStats(items, prog).todo > 0,
     });
-    box.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   idle();
 }
@@ -2916,7 +2919,7 @@ async function init() {
       const html = await (await fetch("index.html", { cache: "no-store" })).text();
       const v = (html.match(/app\.js\?v=(\d+)/) || [])[1];
       if (v && v !== loadedVer) {
-        if (document.querySelector(".sf-panel.full")) toast("Jest nowa wersja aplikacji. Zamknij analizę i odśwież stronę.");
+        if (document.querySelector(".sf-panel.full, .tr-full")) toast("Jest nowa wersja aplikacji. Zamknij to okno i odśwież stronę.");
         else location.reload();
       }
     } catch { /* offline */ }

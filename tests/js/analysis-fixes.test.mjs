@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildResult, isGoodAlt, plyAccuracy } from "../../docs/js/engine.js";
+import { altKind, buildResult, isGoodAlt, plyAccuracy } from "../../docs/js/engine.js";
 import { incFromPgn, moveTimesFromPgn, moveTimesFromLichess } from "../../docs/js/parse.js";
 import { RULES, isStale } from "../../docs/js/rules.js";
 
@@ -26,6 +26,15 @@ test("isGoodAlt: prawie tak samo dobry ruch tak, wyraźnie gorszy albo wypuszczo
   assert.equal(isGoodAlt(30, -40), false);
   assert.equal(isGoodAlt(9970, 900), false);
   assert.equal(isGoodAlt(9970, 9950), true);
+});
+
+test("altKind: ruch w zadaniu ma ocenę w skali analizy", () => {
+  assert.equal(altKind(30, 20), "excellent");
+  assert.equal(altKind(30, -10), "good");
+  assert.equal(altKind(30, -60), "inaccuracy");
+  assert.equal(altKind(30, -120), "mistake");
+  assert.equal(altKind(30, -400), "blunder");
+  assert.equal(altKind(-20, -20), "excellent");
 });
 
 test("tempo gry: czasy ruchów z dodatkiem za ruch (Chess.com i Lichess)", () => {

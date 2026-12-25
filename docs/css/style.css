@@ -901,7 +901,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .learn-top button { flex: none; min-height: 36px; padding: 4px 12px; font-size: .88rem; }
 .learn-nav { display: flex; gap: 8px; margin-top: 8px; }
 .learn-nav button { flex: 1; min-height: 44px; padding-block: 4px; font-weight: 600; }
-.learn-nav [data-nav="back"] { flex: 1.5; }
 .learn-nav button:disabled { opacity: .4; cursor: default; }
 /* Kafelki debiutów: mała plansza z pozycją i nazwa. */
 .learn-list h4 { margin: 6px 0 0; }
@@ -941,6 +940,19 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .learn-out { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 10px; border-radius: 8px; background: rgba(176, 140, 247, .16); font-size: .88rem; }
 .learn-out b { color: #b08cf7; }
 .learn-out button { flex: none; min-height: 32px; padding: 2px 12px; border-color: #b08cf7; background: none; color: #b08cf7; font-weight: 600; }
+.learn-out.other { background: rgba(224, 72, 61, .15); }
+.learn-out.other b { color: #f0776d; }
+.learn-out.other button { border-color: #f0776d; color: #f0776d; }
+/* Trening: komunikat o ruchu pod planszą */
+.tr-msg { display: grid; gap: 2px; margin-bottom: 6px; padding: 9px 12px; border-radius: 10px; background: var(--card); font-size: .9rem; }
+.tr-msg span { color: var(--muted); }
+.tr-msg.good { display: block; background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.tr-msg.good span { display: block; }
+.tr-msg.good button { width: 100%; margin-top: 8px; }
+.tr-msg.bad { background: rgba(224, 72, 61, .18); }
+.tr-msg.bad b { color: #f0776d; }
+.tr-path { min-height: 28px; gap: 4px 12px; color: var(--muted); }
+.tr-path span { flex: none; white-space: nowrap; }
 .learn .crumbs button.off { color: #b08cf7; }
 .learn.off .lm.pick { border-color: #b08cf7; background: rgba(176, 140, 247, .16); }
 .learn.off .lm.pick .lm-tag { background: #8a5fe0; }

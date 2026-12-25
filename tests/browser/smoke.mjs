@@ -1,0 +1,139 @@
+// Test strony w prawdziwej przeglądarce, bez sieci: zmyślone partie zamiast API Chess.com, przejście po wszystkich widokach.
+// Uruchomienie: node tests/browser/smoke.mjs [--shots KATALOG] [--desktop] [--theme own]
+// Sprawdza, czy nic nie rzuca błędów i czy każdy widok coś pokazuje; --shots zapisuje zrzut każdego widoku.
+// Wymaga pakietu playwright (w środowisku Claude jest zainstalowany globalnie). Nie działa w CI.
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync } from "node:fs";
+import { Chess } from "../../docs/vendor/chess.js";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? "" : process.argv[i + 1] || ""; };
+const shots = arg("--shots"), desktop = process.argv.includes("--desktop"), theme = arg("--theme");
+const DOCS = new URL("../../docs/", import.meta.url);
+const MIME = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", svg: "image/svg+xml", png: "image/png", webmanifest: "application/manifest+json" };
+
+// ----- zmyślone partie: kilka krótkich zapisów z błędami, rozłożonych na 3 ostatnie miesiące
+const LINES = [
+  "e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#",
+  "e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#",
+  "d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8 e4 N5f6 f3 c5 dxc5 Nxc5 Bc4 Ke7",
+  "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Be7 Qd2 O-O O-O-O Nbd7 g4 b5 g5 b4 Ne2 Ne8 f4 a5",
+  "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2 Ngf6 Nd6#",
+];
+const MONTH = 30 * 86400, NOW = Math.floor(Date.now() / 1000) - 3600;
+const pgnOf = (line, inc) => {
+  const c = new Chess();
+  let out = "", t = [180, 180];
+  line.split(" ").forEach((m, i) => {
+    const san = c.move(m).san;
+    t[i % 2] -= 2 + ((i * 7) % 11);
+    out += `${i % 2 ? `${(i >> 1) + 1}...` : `${(i >> 1) + 1}.`} ${san} {[%clk 0:0${Math.floor(t[i % 2] / 60)}:${String(t[i % 2] % 60).padStart(2, "0")}]} `;
+  });
+  return { pgn: out, inc };
+};
+export const makeGames = (user, n, shift = 0) => Array.from({ length: n }, (_, i) => {
+  const line = LINES[(i + shift) % LINES.length], meWhite = i % 2 === 0;
+  const mate = line.endsWith("#"), whiteWon = mate || i % 3 === 0;
+  const me = { username: user, rating: 1400 + ((i * 13) % 90), result: "" }, opp = { username: `rywal${i % 6}`, rating: 1380 + ((i * 29) % 160), result: "" };
+  const [w, b] = meWhite ? [me, opp] : [opp, me];
+  [w.result, b.result] = whiteWon ? ["win", mate ? "checkmated" : "resigned"] : ["resigned", "win"];
+  const { pgn } = pgnOf(line);
+  const name = ["Italian Game", "Philidor Defense", "Queens Gambit Declined", "Sicilian Defense Najdorf Variation", "Caro Kann Defense"][(i + shift) % LINES.length];
+  return {
+    url: `https://www.chess.com/game/live/${user}${i}`, end_time: NOW - Math.floor((n - 1 - i) * (3 * MONTH / n)), rules: "chess",
+    time_class: ["blitz", "rapid", "bullet"][i % 3], time_control: "180", white: w, black: b,
+    pgn: `[Event "Live Chess"]\n[TimeControl "180"]\n[ECOUrl "https://www.chess.com/openings/${name.replaceAll(" ", "-")}"]\n\n${pgn}${whiteWon ? "1-0" : "0-1"}`,
+  };
+});
+
+// ----- strona i odpowiedzi API
+const server = createServer((req, res) => {
+  const path = new URL(req.url, "http://x").pathname;
+  try {
+    const body = readFileSync(new URL(`.${path === "/" ? "/index.html" : path}`, DOCS));
+    res.writeHead(200, { "Content-Type": MIME[path === "/" ? "html" : path.split(".").pop()] || "application/octet-stream" }).end(body);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
+await context.addInitScript((t) => { if (t) localStorage.setItem("theme", t); localStorage.setItem("sfLevel", "fast"); localStorage.setItem("installDismissed", "1"); }, theme);
+await context.route(/https:\/\//, (route) => {
+  const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
+  if (!m) return route.abort();
+  const user = m[1], games = makeGames(user, user === "drugi" ? 20 : 45, user === "drugi" ? 2 : 0);
+  if (user === "drugi") games.slice(-4).forEach((g, i) => { (g.white.username === "drugi" ? g.black : g.white).username = "smoke"; g.url += `h${i}`; });
+  const ym = (g) => new Date(g.end_time * 1000).toISOString().slice(0, 7).replace("-", "/");
+  const json = !m[2] ? { username: user } : m[3] === "archives"
+    ? { archives: [...new Set(games.map(ym))].map((x) => `https://api.chess.com/pub/player/${user}/games/${x}`) }
+    : { games: games.filter((g) => ym(g) === m[3]) };
+  return route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+});
+
+const page = await context.newPage();
+page.setDefaultTimeout(8000);
+const errors = [];
+let step = "start";
+page.on("pageerror", (e) => errors.push(`[${step}] ${e.stack || e.message}`));
+page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`[${step}] ${m.text()}`); });
+page.on("response", (r) => { if (r.status() === 404) errors.push(`[${step}] 404 ${r.url()}`); });
+page.on("request", (r) => { if (/127\.0\.0\.1:\d+\/js\/.*\.js$/.test(r.url())) errors.push(`[${step}] moduł bez ?v= (node tools/bump.mjs): ${r.url()}`); });
+if (shots) mkdirSync(shots, { recursive: true });
+
+// Jeden krok: działanie, potem element, który musi się pojawić z treścią.
+let n = 0;
+async function view(name, act, sel) {
+  step = name;
+  try {
+    await act();
+    const box = page.locator(sel).first();
+    await box.waitFor({ state: "visible" });
+    if (!(await box.innerHTML()).trim()) errors.push(`[${name}] pusto: ${sel}`);
+    await page.waitForTimeout(shots ? 700 : 150);
+    if (shots) await page.screenshot({ path: `${shots}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: !(await page.locator("body.noscroll").count()) });
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    errors.push(`[${name}] ${e.message.split("\n")[0]}`);
+    console.log(`BŁĄD ${name}`);
+  }
+}
+const click = (sel) => () => page.locator(sel).first().click();
+const tab = (t) => click(`#tabs [data-tab="${t}"]`);
+
+await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
+await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
+await view("analiza-partii", click(".gc-sf"), ".sf-panel .sf-main");
+await view("pelna-analiza", click('.sf-panel .sf-fullbtn'), ".sf-panel.full .sf-main");
+await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
+await view("zamkniecie-pelnej", click('.sf-panel.full .sf-fullhead [data-nav="full"]'), "#a-list .game-card");
+await view("analiza-zbiorcza", async () => {
+  await click(".sf-batch summary")(); await page.selectOption("#b-n", "10"); await click("#b-go")();
+  await page.locator("#b-out .train-all").waitFor({ timeout: 180000 });
+}, "#b-out");
+await view("zadania", click("#b-out .train-all"), ".tr-full .tr-board .board");
+await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-note");
+await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
+await view("statystyki", tab("stats"), "#tab-content .sub-seg");
+await view("historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
+await view("czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
+await view("wnioski-skrot", tab("ins"), '[data-pane="top"] .focus');
+await view("wnioski-gra", click('[data-ins="game"]'), '[data-pane="game"]');
+await view("wnioski-wyniki", click('[data-ins="score"]'), '[data-pane="score"]');
+await view("nauka-lista", tab("open"), ".learn-pick .ot");
+await view("nauka-gra", click(".learn-pick .ot"), ".learn-play .board");
+await view("nauka-powrot", click('.learn-play [data-act="list"]'), ".learn-pick .ot");
+await view("drzewko", click('#tab-content [data-v="mine"]'), ".open-train .board");
+await view("rywal-formularz", click('#view [data-view="compare"]'), "#rival-form");
+await view("pojedynek", async () => { await page.fill("#rival-nick", "drugi"); await page.click("#rival-form .primary"); }, "#tab-content > *");
+for (const t of ["cana", "cins", "copen", "cstats"]) await view(`porownanie-${t}`, tab(t), "#tab-content > *");
+await view("porownanie-historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
+await view("porownanie-czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
+await view("zmiana-gracza", click("#change-btn"), "#recent");
+
+await browser.close();
+server.close();
+console.log(errors.length ? `\n${errors.length} błędów:\n${errors.join("\n")}` : "\nBez błędów.");
+process.exit(errors.length ? 1 : 0);

@@ -1,6 +1,6 @@
 // Kopia zapasowa: ulubione partie i analizy Stockfisha do pliku i z powrotem (np. przeniesienie z telefonu na komputer).
-import { analysisKey } from "./rules.js?v=154";
-import { PROGRESS_KEY, mergeProgress } from "./progress.js?v=154";
+import { analysisKey } from "./rules.js";
+import { PROGRESS_KEY, mergeProgress } from "./progress.js";
 
 const PREFIX = analysisKey("");
 

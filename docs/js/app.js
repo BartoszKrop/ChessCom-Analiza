@@ -1,28 +1,28 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=154";
-import { pickPromotion, renderBoard } from "./board.js?v=154";
-import { patterns } from "./insights.js?v=154";
-import { focusItems, MIN_GAMES } from "./focus.js?v=154";
-import { sharedLines, pickLines, habit } from "./plan.js?v=154";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=154";
-import { tabDuel } from "./duelview.js?v=154";
-import { sessionDrop } from "./noise.js?v=154";
-import { keepAwake } from "./awake.js?v=154";
-import { analysisKey, isStale } from "./rules.js?v=154";
-import { marksFor } from "./marks.js?v=154";
-import { makeBackup, mergeBackup } from "./backup.js?v=154";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=154";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=154";
-import { initInstallPrompt } from "./install.js?v=154";
-import { disablePageZoom } from "./nozoom.js?v=154";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=154";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=154";
-import { tOpening, tReason } from "./i18n.js?v=154";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js";
+import { pickPromotion, renderBoard } from "./board.js";
+import { patterns } from "./insights.js";
+import { focusItems, MIN_GAMES } from "./focus.js";
+import { sharedLines, pickLines, habit } from "./plan.js";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js";
+import { tabDuel } from "./duelview.js";
+import { sessionDrop } from "./noise.js";
+import { keepAwake } from "./awake.js";
+import { analysisKey, isStale } from "./rules.js";
+import { marksFor } from "./marks.js";
+import { makeBackup, mergeBackup } from "./backup.js";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js";
+import { initInstallPrompt } from "./install.js";
+import { disablePageZoom } from "./nozoom.js";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js";
+import { tOpening, tReason } from "./i18n.js";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=154";
+} from "./stats.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -386,7 +386,8 @@ async function startAnalysis(e, auto = false) {
   const n2 = $("#p2-nick").value.trim(), p2 = $("#p2-plat").value;
   if (!n1 || (state.scope !== "single" && !n2)) return;
   // Domyślnie przy wejściu do aplikacji od razu otwieramy ostatnią partię; można to wyłączyć (pole na ekranie startowym albo ?latest=0).
-  const latest = auto && (wantLatest || ($("#auto-latest").checked && !skipLatest)); // tylko przy wejściu do aplikacji, nie po ręcznym kliknięciu wantLatest = false; skipLatest = false;
+  const latest = auto && (wantLatest || ($("#auto-latest").checked && !skipLatest)); // tylko przy wejściu do aplikacji, nie po ręcznym kliknięciu
+  wantLatest = false; skipLatest = false;
   btn.disabled = true;
   showError($("#start-error"), null);
   ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
@@ -1247,7 +1248,7 @@ function learnBox(el, games) {
   part("title").addEventListener("change", (e) => { t.variant = e.target.value || null; start(); });
 
   listEl.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=154"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     picker();
@@ -1393,7 +1394,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=154");
+    engineMod = await import("./engine.js");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;

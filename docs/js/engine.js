@@ -3,11 +3,11 @@
 // Pliki silnika leżą w docs/vendor/stockfish (GPLv3, https://github.com/nmrugg/stockfish.js).
 
 import { Chess } from "../vendor/chess.js";
-import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=149";
-import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=149";
-import { bookKey, hash } from "./bookkey.js?v=149";
-import { winChance, plyAccuracy } from "./math.js?v=149";
-import { RULES, analysisKey, isStale } from "./rules.js?v=149";
+import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js?v=150";
+import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js?v=150";
+import { bookKey, hash } from "./bookkey.js?v=150";
+import { winChance, plyAccuracy } from "./math.js?v=150";
+import { RULES, analysisKey, isStale } from "./rules.js?v=150";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
 
@@ -21,7 +21,7 @@ export let engineThreads = 1;
 export const defaultDepth = () => ANALYSIS_DEPTH;
 export const deepDepth = () => DEEP_DEPTH;
 
-export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=149";
+export { winChance, moveAccuracy, plyAccuracy } from "./math.js?v=150";
 
 // Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
 // Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,

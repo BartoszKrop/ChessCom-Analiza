@@ -74,6 +74,7 @@ test("follow: inna kolejność jest dobra, inny debiut nie", () => {
   assert.equal(fol("Italian Game", "d4").ok, false);
   assert.equal(fol("Italian Game", "e4 e5 Nf3 Nc6 Bc4 h6").reached, true);
   assert.equal(fol("Caro-Kann Defense", "e4 e5").ok, false);
+  assert.equal(fol("Slav Defense", "d4 d5 c4 dxc4").ok, false); // to już Queen's Gambit Accepted
   assert.equal(fol("Queen's Pawn Game", "d4 d5 Nf3 Nf6 Bf4", "London System").reached, true);
   assert.equal(fol("Queen's Pawn Game", "d4 d5 Bf4", "London System").ok, true);
   assert.equal(fol("Queen's Pawn Game", "e4", "London System").ok, false);

@@ -1,7 +1,7 @@
 // Nauka debiutu: spis debiutów, wyszukiwarka i ruchy z bazy partii. Czyste funkcje, bez DOM.
 import { Chess } from "../vendor/chess.js";
-import { LINES, LINE_GAMES, OPENINGS } from "./lines.js?v=149";
-import { bookKey, hash } from "./bookkey.js?v=149";
+import { LINES, LINE_GAMES, OPENINGS } from "./lines.js?v=150";
+import { bookKey, hash } from "./bookkey.js?v=150";
 
 export const games = LINE_GAMES;
 const all = OPENINGS.map(([name, path, n, vars]) => {
@@ -115,10 +115,10 @@ export function follow({ opening, variant = null, path, namedAt }) {
   }
   const starts = (a, b) => a.every((m, i) => m === b[i]);
   const on = (next) => ({ ok: true, reached: false, next });
-  for (const v of one ? [one] : opening.variants) {
-    if (path.length < v.path.length && starts(path, v.path) && (one || !starts(path, base))) return on(v.path[path.length]);
-    const rest = path.slice(baseAt);
-    if (one && baseAt >= 0 && starts(base, v.path) && base.length + rest.length < v.path.length && starts([...base, ...rest], v.path)) return on(v.path[base.length + rest.length]);
+  if (one) {
+    if (path.length < one.path.length && starts(path, one.path)) return on(one.path[path.length]);
+    const moved = baseAt < 0 ? null : [...base, ...path.slice(baseAt)]; // do debiutu inną kolejnością, dalej linią wariantu
+    if (moved && starts(base, one.path) && moved.length < one.path.length && starts(moved, one.path)) return on(one.path[moved.length]);
   }
   const toBase = baseAt < 0 && route(path, base);
   if (toBase?.length) return on(toBase[0]);

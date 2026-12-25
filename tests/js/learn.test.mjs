@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "../../docs/vendor/chess.js";
-import { get, byGroup, search, movesAt, options, recommend, popular } from "../../docs/js/learn.js";
+import { get, byGroup, search, movesAt, options, recommend, popular, route, follow } from "../../docs/js/learn.js";
 import { OPENINGS } from "../../docs/js/lines.js";
 import { inBook, namedAt } from "../../docs/js/engine.js";
 import { tOpening } from "../../docs/js/i18n.js";
@@ -51,4 +51,32 @@ test("options: u siebie polecany jest najczęstszy ruch z teorii, poza bazą lis
   assert.equal(recommend([], true), null);
   assert.deepEqual(at(["a4", "h5", "Ra3", "Rh6", "Rh3", "Ra6"], true, ""), []);
   assert.equal(movesAt("8/8/8/8/8/8/8/K1k5 w - - 0 1"), null);
+});
+
+const fol = (name, moves, variant = null) => follow({ opening: get(name), variant, path: moves ? moves.split(" ") : [], namedAt });
+
+test("follow: każdy debiut i wariant prowadzi do siebie od pierwszego ruchu", () => {
+  for (const [name, path, , vars] of OPENINGS) for (const [v, p] of [[null, path], ...vars]) {
+    const moves = p.split(" ");
+    for (let i = 0; i <= moves.length; i++) {
+      const r = follow({ opening: get(name), variant: v, path: moves.slice(0, i), namedAt });
+      assert.ok(r.ok, `${name} / ${v}: ${moves.slice(0, i).join(" ")}`);
+      if (i === moves.length) assert.ok(r.reached, `${name} / ${v}`);
+    }
+  }
+});
+
+test("follow: inna kolejność jest dobra, inny debiut nie", () => {
+  assert.equal(fol("Italian Game", "").next, "e4");
+  assert.equal(fol("Italian Game", "e4 e5 Bc4").ok, true);
+  assert.equal(fol("Italian Game", "e4 e5 Bc4 Nc6 Nf3").reached, true);
+  assert.equal(fol("Italian Game", "e4 e5 Nf3 Nc6 Bb5").ok, false);
+  assert.equal(fol("Italian Game", "d4").ok, false);
+  assert.equal(fol("Italian Game", "e4 e5 Nf3 Nc6 Bc4 h6").reached, true);
+  assert.equal(fol("Caro-Kann Defense", "e4 e5").ok, false);
+  assert.equal(fol("Queen's Pawn Game", "d4 d5 Nf3 Nf6 Bf4", "London System").reached, true);
+  assert.equal(fol("Queen's Pawn Game", "d4 d5 Bf4", "London System").ok, true);
+  assert.equal(fol("Queen's Pawn Game", "e4", "London System").ok, false);
+  assert.deepEqual(route(["Nf3"], ["d4", "d5", "Nf3"]), ["d5", "d4"]);
+  assert.equal(route(["e4"], ["d4", "d5"]), null);
 });

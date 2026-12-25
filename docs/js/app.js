@@ -1,27 +1,28 @@
 import { Chess } from "../vendor/chess.js";
-import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=152";
-import { pickPromotion, renderBoard } from "./board.js?v=152";
-import { patterns } from "./insights.js?v=152";
-import { focusItems, MIN_GAMES } from "./focus.js?v=152";
-import { sharedLines, pickLines, habit } from "./plan.js?v=152";
-import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=152";
-import { tabDuel } from "./duelview.js?v=152";
-import { sessionDrop } from "./noise.js?v=152";
-import { keepAwake } from "./awake.js?v=152";
-import { analysisKey, isStale } from "./rules.js?v=152";
-import { makeBackup, mergeBackup } from "./backup.js?v=152";
-import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=152";
-import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=152";
-import { initInstallPrompt } from "./install.js?v=152";
-import { disablePageZoom } from "./nozoom.js?v=152";
-import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=152";
-import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=152";
-import { tOpening, tReason } from "./i18n.js?v=152";
+import { fetchPlayer, cachedPlayer, importToLichess, PlayerNotFound, ApiError, cacheGet, cacheSet, cacheDel, cacheEntries, cacheCount, keepStorage } from "./api.js?v=153";
+import { pickPromotion, renderBoard } from "./board.js?v=153";
+import { patterns } from "./insights.js?v=153";
+import { focusItems, MIN_GAMES } from "./focus.js?v=153";
+import { sharedLines, pickLines, habit } from "./plan.js?v=153";
+import { blindSpots, thinking, ratingBill, versusRivals } from "./deep.js?v=153";
+import { tabDuel } from "./duelview.js?v=153";
+import { sessionDrop } from "./noise.js?v=153";
+import { keepAwake } from "./awake.js?v=153";
+import { analysisKey, isStale } from "./rules.js?v=153";
+import { marksFor } from "./marks.js?v=153";
+import { makeBackup, mergeBackup } from "./backup.js?v=153";
+import { punishLine, startTrainer, trainingItems, motifGroups } from "./trainer.js?v=153";
+import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js?v=153";
+import { initInstallPrompt } from "./install.js?v=153";
+import { disablePageZoom } from "./nozoom.js?v=153";
+import { countUp, enter, initSwipeTabs, initToTop } from "./polish.js?v=153";
+import { addLocalTime, DAYS, MODES, sanMoves } from "./parse.js?v=153";
+import { tOpening, tReason } from "./i18n.js?v=153";
 import {
   LENGTH_BINS, lengthBin, pct, filterGames, counts, groupWin, eloSummary, eloChange, totalHours,
   mostCommon, movePace, streakEffect, openingTable, reasonShares, dayHourGrid, monthGrid,
   sessionIndexWin, SESSION_ORDER, SESSION_GAP, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, monthSummary, prevMonth, openingTree,
-} from "./stats.js?v=152";
+} from "./stats.js?v=153";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -139,6 +140,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   store.set("theme", theme);
+  ({ kind: KIND, icon: KIND_ICON } = marksFor(theme));
   if (state.data) renderTab();
 }
 
@@ -226,7 +228,7 @@ function table(parent, cols, rows, { scroll = false, onRow = null } = {}) {
   let sortKey = null, asc = false;
   const draw = () => {
     const data = sortKey ? [...rows].sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : -1) * (asc ? 1 : -1)) : rows;
-    wrap.innerHTML = `<table><thead><tr>${cols.map((c) => `<th class="${c.num ? "num" : ""} ${c.nowrap ? "nowrap" : ""}" data-k="${c.key}">${esc(c.label)}</th>`).join("")}</tr></thead>
+    wrap.innerHTML = `<table><thead><tr>${cols.map((c) => `<th class="${c.num ? "num" : ""} ${c.nowrap ? "nowrap" : ""}" data-k="${c.key}">${c.labelHtml || esc(c.label)}</th>`).join("")}</tr></thead>
       <tbody>${data.map((r, i) => `<tr data-i="${i}" class="${onRow ? "clickable" : ""}">${cols.map((c) => `<td class="${c.num ? "num" : ""} ${c.nowrap ? "nowrap" : ""}">${c.html ? c.html(r) : esc(c.fmt ? c.fmt(r[c.key]) : r[c.key])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     if (onRow) wrap.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", () => onRow(data[Number(tr.dataset.i)])));
     wrap.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
@@ -908,8 +910,8 @@ function openingTreeBox(el, games) {
         const cell = [...main.querySelectorAll("[data-ev]")].find((x) => x.dataset.ev === r.move);
         // Strata względem najlepszego ruchu liczona w szansie wygranej tego, kto się rusza.
         const mover = whiteTurn ? 1 : -1, lossPts = r.move === now.san ? 0 : eng.winChance(mover * now.white) - eng.winChance(mover * e.white);
-        const mark = lossPts >= 20 ? "??" : lossPts >= 10 ? "?" : lossPts >= 5 ? "?!" : "";
-        if (cell) cell.innerHTML = `${evalText(sg * e.white)}${mark ? ` <span class="${myTurn ? "bad" : "good"}">${mark}</span>` : ""}`;
+        const mark = lossPts >= 20 ? "blunder" : lossPts >= 10 ? "mistake" : lossPts >= 5 ? "inaccuracy" : "";
+        if (cell) cell.innerHTML = `${evalText(sg * e.white)}${mark ? ` <span class="${myTurn ? "bad" : "good"}">${markHtml(mark)}</span>` : ""}`;
       }
     } catch { if (live()) head.innerHTML = ""; }
   };
@@ -1245,7 +1247,7 @@ function learnBox(el, games) {
   part("title").addEventListener("change", (e) => { t.variant = e.target.value || null; start(); });
 
   listEl.innerHTML = `<div class="muted">Wczytuję bazę debiutów…</div>`;
-  Promise.all([import("./learn.js?v=152"), engine()]).then(([l, e]) => {
+  Promise.all([import("./learn.js?v=153"), engine()]).then(([l, e]) => {
     if (!box.isConnected) return;
     L = l; eng = e;
     picker();
@@ -1391,7 +1393,7 @@ function tabOpen(el, games) {
 let engineMod = null;
 async function engine() {
   if (!engineMod) {
-    engineMod = await import("./engine.js?v=152");
+    engineMod = await import("./engine.js?v=153");
     engineMod.useCache(cacheGet, cacheSet, cacheDel);
   }
   return engineMod;
@@ -1402,37 +1404,18 @@ async function savedAnalysis(g) {
   const r = await cacheGet(sfKey(g));
   return isStale(r, g) ? (await engine()).cachedAnalysis(g) : r;
 }
-// Kategorie ruchów jak na Chess.com: znaczek, nazwa i kolor.
-const KIND = {
-  brilliant: { mark: "!!", name: "Genialny ruch", short: "Genialne", color: "#1baca6", list: true },
-  great: { mark: "!", name: "Świetny ruch", short: "Świetne", color: "#5c8bb0", list: true },
-  best: { mark: "★", name: "Najlepszy ruch", short: "Najlepsze", color: "#81b64c", list: true },
-  excellent: { mark: "✓✓", name: "Znakomity ruch", short: "Znakomite", color: "#96bc4b", list: true },
-  good: { mark: "✓", name: "Dobry ruch", short: "Dobre", color: "#97af8b", list: true },
-  book: { mark: "📖", name: "Ruch książkowy", short: "Książkowe", color: "#a88865", list: true },
-  inaccuracy: { mark: "?!", name: "Niedokładność", short: "Niedokładności", color: "#e6b800", list: true, err: true },
-  mistake: { mark: "?", name: "Błąd", short: "Błędy", color: "#e58f2a", list: true, err: true },
-  miss: { mark: "✕", name: "Przeoczenie", short: "Przeoczenia", color: "#ff7769", list: true, err: true },
-  blunder: { mark: "??", name: "Błąd rażący", short: "Błędy rażące", color: "#ca3431", list: true, err: true },
-  mate: { mark: "♚", name: "Przeoczony mat", short: "Przeoczone maty", color: "#b0003a", list: true, err: true },
-};
-// Własne ikony SVG zamiast emoji (te same na każdym systemie).
-const SVG = (d, fill) => `<svg viewBox="0 0 16 16" aria-hidden="true" ${fill ? 'fill="#fff"' : 'fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
-const KIND_ICON = {
-  best: SVG('<path d="M8 1.4l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.2 4 13.5l.9-4.4L1.6 6l4.5-.5z"/>', true),
-  excellent: SVG('<path d="M2.5 7h2.6v6.5H2.5zM6.2 7l2-4.1c1-.2 1.9.7 1.6 1.7L9.3 7h3.5c.9 0 1.5.8 1.3 1.6l-1.1 3.9c-.2.7-.8 1-1.4 1H6.2z"/>', true),
-  good: SVG('<path d="M3 8.5l3.2 3.2L13 4.8"/>'),
-  mate: SVG('<path d="M7.2.6h1.6v1.7h1.7v1.6H8.8v1.7H7.2V3.9H5.5V2.3h1.7z"/><path d="M2 7.2c1.5-1.2 3.7-.8 6 1.1 2.3-1.9 4.5-2.3 6-1.1l-1.4 6.2H3.4z"/><path d="M3 14h10v1.4H3z"/>', true),
-  miss: SVG('<path d="M4 4l8 8M12 4l-8 8"/>'),
-  book: SVG('<path d="M8 4C6.6 3 4.6 2.7 2.5 3v9.5c2.1-.3 4.1 0 5.5 1 1.4-1 3.4-1.3 5.5-1V3C11.4 2.7 9.4 3 8 4zM8 4v9.5"/>'),
-};
-const badge = (kind, cls = "") => `<span class="bdg ${cls}${KIND_ICON[kind] ? " ico" : ""}" style="--bc:${KIND[kind].color}" title="${KIND[kind].name}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
+// Znaczki, nazwy i kolory ocen: zestaw zależy od motywu (marks.js), podmienia go applyTheme.
+let { kind: KIND, icon: KIND_ICON } = marksFor("");
+const badge = (kind, cls = "") => `<span class="bdg ${cls}${KIND_ICON[kind] ? " ico" : ""}${KIND[kind].err ? " err" : ""}" style="--bc:${KIND[kind].color}" title="${KIND[kind].name}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
+// Skrót oceny w tekście i nagłówkach: zwykle zapis szachowy (??), w motywie Autorski ten sam znaczek co na planszy.
+const ownMarks = () => KIND_ICON === marksFor("own").icon;
+const markHtml = (kind) => (ownMarks() ? badge(kind, "sm") : KIND[kind].mark);
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
 const ALT_COLOR = {
   brilliant: "#8f6bf5", great: "#a07cf6", best: "#b08cf7", excellent: "#c09df5", good: "#cdb0f2", book: "#cdb0f2",
   inaccuracy: "#f2a6d4", mistake: "#ee86c2", miss: "#e864ac", blunder: "#d93d92",
 };
-const altBadge = (kind, cls = "") => `<span class="bdg alt ${cls}${KIND_ICON[kind] ? " ico" : ""}" style="--bc:${ALT_COLOR[kind]}" title="Twój pomysł: ${KIND[kind].name.toLowerCase()}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
+const altBadge = (kind, cls = "") => `<span class="bdg alt ${cls}${KIND_ICON[kind] ? " ico" : ""}${KIND[kind].err ? " err" : ""}" style="--bc:${ALT_COLOR[kind]}" title="Twój pomysł: ${KIND[kind].name.toLowerCase()}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
 const SUG_ARROW = "#e0903a"; // strzałka podpowiedzianego ruchu rywala
 const ALT_ARROW = "#a07cf6";
 // Powód błędu (z engine.explainMove) po polsku.
@@ -1654,7 +1637,7 @@ function sfViewer(panel, g, r, eng, onDeeper) {
   const strip = window.matchMedia("(max-width: 760px)").matches;
   const cursor = () => [{ type: "line", x0: cur / 2, x1: cur / 2, yref: "paper", y0: 0, y1: 1, line: strip ? { color: css("--text"), width: 1.5 } : { color: css("--muted"), width: 1, dash: "dot" } }];
   plot(chart, [
-    { type: "scatter", mode: "lines", x: y.map((_, i) => i / 2), y, fill: "tozeroy", line: { color: css("--accent"), width: 1.5 }, fillcolor: "rgba(129,182,76,.22)", hovertemplate: "ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
+    { type: "scatter", mode: "lines", x: y.map((_, i) => i / 2), y, fill: "tozeroy", line: { color: css("--accent"), width: 1.5 }, fillcolor: css("--chart-fill"), hovertemplate: "ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
     { type: "scatter", mode: "markers", x: marks.map(({ i }) => (i + 1) / 2), y: marks.map(({ i }) => y[i + 1]), cliponaxis: false, marker: { color: marks.map(({ p }) => KIND[p.kind].color), size: marks.map(({ p }) => (p.kind === "best" ? 8 : 11) - (strip ? 3 : 0)), line: { color: "#fff", width: 1 } }, text: marks.map(({ p, i }) => moveLabel(p, i) + KIND[p.kind].mark), hovertemplate: "%{text}<extra></extra>" },
     { type: "scatter", mode: "lines+markers", x: [], y: [], line: { color: "#b08cf7", width: 2.5, dash: "dot" }, marker: { size: 6, color: "#b08cf7" }, hovertemplate: "hipoteza, ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
   ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " ", showticklabels: !strip, showgrid: !strip }, xaxis: { fixedrange: true, ticks: "", nticks: 8, showticklabels: !strip, ...(strip ? { range: [0, N / 2] } : {}) }, margin: strip ? { l: 6, r: 6, t: 3, b: 3 } : { l: 26, r: 8, t: 8, b: 20 } })
@@ -2389,7 +2372,7 @@ function bPass(x) {
 function renderBatch(out, results, eng, prevResults = [], spotResults = results, month = false) {
   out.innerHTML = "";
   const modes = [...new Set(results.map((x) => x.game.mode).filter(Boolean))];
-  const chips = [["b:brilliant", "!!", "Tylko partie z Twoim genialnym ruchem (!!)"], ["b:blunder", "??", "Tylko partie z Twoim błędem rażącym (??)"],
+  const chips = [["b:brilliant", markHtml("brilliant"), `Tylko partie z oceną Twojego ruchu: ${KIND.brilliant.name}`], ["b:blunder", markHtml("blunder"), `Tylko partie z oceną Twojego ruchu: ${KIND.blunder.name}`],
     ["r:W", "W", "Wygrane"], ["r:D", "R", "Remisy"], ["r:L", "P", "Porażki"], ["c:w", "⚪", "Grane białymi"], ["c:b", "⚫", "Grane czarnymi"],
     ...(modes.length > 1 ? modes.map((m) => [`m:${m}`, m, `Tempo: ${m}`]) : [])];
   const isOn = (k) => { const [t, v] = k.split(":"); return t === "b" ? bFilter[v] : bFilter[{ r: "res", c: "color", m: "mode" }[t]].has(v); };
@@ -2400,7 +2383,7 @@ function renderBatch(out, results, eng, prevResults = [], spotResults = results,
   const draw = () => {
     const on = chips.filter(([k]) => isOn(k)).length;
     bar.querySelector("summary span").textContent = on ? `Filtr partii (${on})` : "Filtr partii";
-    bar.lastElementChild.innerHTML = chips.map(([k, l, t]) => `<button type="button" data-k="${esc(k)}" title="${esc(t)}" class="${isOn(k) ? "on" : ""}" aria-pressed="${isOn(k)}">${esc(l)}</button>`).join("");
+    bar.lastElementChild.innerHTML = chips.map(([k, l, t]) => `<button type="button" data-k="${esc(k)}" title="${esc(t)}" class="${isOn(k) ? "on" : ""}" aria-pressed="${isOn(k)}" aria-label="${esc(t)}">${k.startsWith("b:") ? l : esc(l)}</button>`).join("");
   };
   const paint = () => {
     const keep = results.filter(bPass), n = results.length;
@@ -2466,9 +2449,9 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   out.insertAdjacentHTML("beforeend", `<h3>Fazy partii: Ty i rywale</h3><p class="lead">${gaps.length ? `W tych samych partiach ${gaps.join(", ")}.` : "W żadnej fazie nie odstajesz wyraźnie od rywali z tych samych partii."}</p>`);
   table(out, [
     { key: "f", label: "Faza" }, { key: "a", label: "Ty", num: true, fmt: (v) => `${v}%` }, { key: "o", label: "Rywale", num: true, fmt: (v) => (v == null ? "–" : `${v}%`) },
-    ...["blunder", "mistake", "inaccuracy"].map((kind) => ({ key: kind, label: KIND[kind].mark, num: true, fmt: (v) => String(v).replace(".", ",") })),
+    ...["blunder", "mistake", "inaccuracy"].map((kind) => ({ key: kind, labelHtml: markHtml(kind), num: true, fmt: (v) => String(v).replace(".", ",") })),
   ], phases.map(([k, l], i) => ({ f: l, a: phAcc[i], o: vs[k] ? Math.round(vs[k].opp * 10) / 10 : null, blunder: per100(k, "blunder"), mistake: per100(k, "mistake"), inaccuracy: per100(k, "inaccuracy") })));
-  out.insertAdjacentHTML("beforeend", how(`${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark} to błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut to ruchy 1–12, a końcówka: najwyżej 6 figur na planszy.`, "Co znaczą kolumny"));
+  out.insertAdjacentHTML("beforeend", how(`${ownMarks() ? "Trzy ostatnie kolumny" : `${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark}`} to błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut to ruchy 1–12, a końcówka: najwyżej 6 figur na planszy.`, "Co znaczą kolumny"));
 
   const allPats = (l) => [...patterns(l), ...thinking(l), ...openingRows(l)];
   const spots = blindSpots(spotResults.filter(enoughMoves));
@@ -2499,7 +2482,7 @@ function gamesTable(out, rs) {
   out.appendChild(wrap);
   table(wrap, [
     { key: "day", label: "Data", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}` }, { key: "opp", label: "Rywal", fmt: (v) => shortName(v, 14) }, { key: "res", label: "Wynik" },
-    { key: "acc", label: "Celność", num: true, fmt: (v) => `${v}%` }, { key: "bl", label: "??", num: true },
+    { key: "acc", label: "Celność", num: true, fmt: (v) => `${v}%` }, { key: "bl", labelHtml: markHtml("blunder"), num: true },
   ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: bigErrors(x.res), g: x.game })),
   { onRow: (row) => openSfPanel(wrap, row.g) });
 }
@@ -2557,7 +2540,7 @@ function markSf(link, res) {
   document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => {
     const acc = Math.round(res.accuracy), n = bigErrors(res); // błędy rażące razem z przeoczonymi matami
     b.classList.add("done");
-    b.innerHTML = n ? `<b>${acc}%</b> · <b class="gc-err">${n} ??</b>` : `Celność <b>${acc}%</b>`;
+    b.innerHTML = n ? `<b>${acc}%</b> · <b class="gc-err">${n} ${markHtml("blunder")}</b>` : `Celność <b>${acc}%</b>`;
     b.title = `Celność ${acc}%, błędy rażące: ${n}`;
     b.setAttribute("aria-label", b.title);
   });
@@ -2575,7 +2558,7 @@ function tabAnalysis(el, games) {
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
-    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">Z ruchem !!</option><option value="great">Z ruchem !</option><option value="blunder">Z błędem rażącym ??</option></select></label>
+    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">${ownMarks() ? KIND.brilliant.name : "Z ruchem !!"}</option><option value="great">${ownMarks() ? KIND.great.name : "Z ruchem !"}</option><option value="blunder">${ownMarks() ? KIND.blunder.name : "Z błędem rażącym ??"}</option></select></label>
   </div></div>
   <div class="gp-count"><span id="a-count" class="muted"></span><button type="button" id="a-clear" class="link-btn hidden">Wyczyść filtry</button></div>
   <div id="a-list" class="game-list"></div>

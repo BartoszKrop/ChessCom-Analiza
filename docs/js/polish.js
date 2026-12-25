@@ -32,7 +32,7 @@ export function enter(el) {
 export function initSwipeTabs() {
   const area = document.getElementById("tab-content");
   let x0 = null, y0 = 0, t0 = 0;
-  const blocked = (t) => t instanceof Element && !!t.closest(".chart, .js-plotly-plot, .board, .sf-panel, .table-wrap, .learn .crumbs, input, select, textarea, .game-list .sf-main");
+  const blocked = (t) => t instanceof Element && !!t.closest(".chart, .js-plotly-plot, .board, .sf-panel, .table-wrap, .learn-play, input, select, textarea, .game-list .sf-main");
   area.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1 || blocked(e.target)) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();

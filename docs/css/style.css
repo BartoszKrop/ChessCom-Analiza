@@ -821,12 +821,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .race td.first { background: color-mix(in srgb, var(--p1) 16%, transparent); }
 .race td.first.opp { background: color-mix(in srgb, var(--p2) 16%, transparent); }
 
-/* Nauka wybranego debiutu */
-.learn-head { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.learn.picking > :not(.learn-head) { display: none; }
-.learn-q { width: 100%; font-size: 1rem; }
-.learn-list { display: grid; gap: 8px; }
-
 /* Wybór figury przy promocji */
 .sf-boardwrap { position: relative; }
 .promo.bd { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; grid-template: none; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .45); border-radius: 4px; }
@@ -894,14 +888,11 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 
 .gc-sf .gc-err { color: var(--loss); }
 
-/* Nauka debiutu: jeden wiersz ustawień, nazwa wariantu z oceną i ruchy do wyboru. Po wyjściu z debiutu wszystko jest fioletowe. */
+/* Trening debiutu: wybór (kafelki) i gra (plansza jak w zwykłej partii). */
+.learn.picking .learn-play, .learn:not(.picking) .learn-pick { display: none; }
+.learn-pick, .learn-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.learn-q { width: 100%; font-size: 1rem; }
 .open-train { margin-bottom: 22px; }
-.learn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.learn-top b { min-width: 0; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.learn-top button { flex: none; min-height: 36px; padding: 4px 12px; font-size: .88rem; }
-.learn-nav { display: flex; gap: 8px; margin-top: 8px; }
-.learn-nav button { flex: 1; min-height: 44px; padding-block: 4px; font-weight: 600; }
-.learn-nav button:disabled { opacity: .4; cursor: default; }
 /* Kafelki debiutów: mała plansza z pozycją i nazwa. */
 .learn-list h4 { margin: 6px 0 0; }
 .ot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
@@ -915,51 +906,42 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .ot.top em { background: var(--accent); }
 .learn-resume { display: flex; align-items: center; gap: 6px; text-align: left; }
 .learn-resume span { margin-left: auto; color: var(--muted); }
-/* Kafelki ruchów. Zielony: polecany, plakietka mówi, który jest najczęstszy. */
-.learn-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 8px 0 10px; }
-.learn-moves > .muted { grid-column: 1 / -1; }
-.lm { position: relative; display: grid; align-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 88px; padding: 10px 4px 5px; text-align: center; }
-.lm > b { font-size: 1.1rem; line-height: 1.2; }
-.lm-p, .lm-e { font-size: .78rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.lm-p { color: var(--muted); }
-.lm-e { min-height: 1.25em; }
-.lm small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; color: var(--muted); font-size: .68rem; line-height: 1.15; }
-.lm-tag { display: none; position: absolute; top: -7px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .64rem; font-style: normal; font-weight: 700; line-height: 1.5; }
-.lm.pick .lm-tag, .lm.most .lm-tag { display: block; }
-.lm.most { border-color: #4a90d9; }
-.lm.most .lm-tag { background: #4a90d9; }
-.lm.pick { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
-.lm.pick .lm-tag { background: var(--accent); }
-.learn-vars > .ot-grid { margin: 6px 0 10px; }
-.learn .tree-pos { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 4px; }
-.learn-here { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.learn-here b { font-size: 1.05rem; }
-.learn .tree-eval { flex: none; min-height: 0; margin: 0; }
-.learn .tree-side .bd .sq:has(.pc) { touch-action: none; }
-.learn .tree-side .bd.hypo { touch-action: auto; }
-.learn-out { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 10px; border-radius: 8px; background: rgba(176, 140, 247, .16); font-size: .88rem; }
-.learn-out b { color: #b08cf7; }
-.learn-out button { flex: none; min-height: 32px; padding: 2px 12px; border-color: #b08cf7; background: none; color: #b08cf7; font-weight: 600; }
-.learn-out.other { background: rgba(224, 72, 61, .15); }
-.learn-out.other b { color: #f0776d; }
-.learn-out.other button { border-color: #f0776d; color: #f0776d; }
-/* Trening: komunikat o ruchu pod planszą */
-.tr-msg { display: grid; gap: 2px; margin-bottom: 6px; padding: 9px 12px; border-radius: 10px; background: var(--card); font-size: .9rem; }
-.tr-msg span { color: var(--muted); }
-.tr-msg.good { display: block; background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
-.tr-msg.good span { display: block; }
-.tr-msg.good button { width: 100%; margin-top: 8px; }
-.tr-msg.bad { background: rgba(224, 72, 61, .18); }
-.tr-msg.bad b { color: #f0776d; }
-.tr-path { min-height: 28px; gap: 4px 12px; color: var(--muted); }
-.tr-path span { flex: none; white-space: nowrap; }
-.learn .crumbs button.off { color: #b08cf7; }
-.learn.off .lm.pick { border-color: #b08cf7; background: rgba(176, 140, 247, .16); }
-.learn.off .lm.pick .lm-tag { background: #8a5fe0; }
-.learn .tree-turn { margin-bottom: 4px; font-size: .82rem; }
-.learn-how { color: var(--muted); font-size: .8rem; }
-.learn-vars { font-size: .9rem; }
-.learn-how summary, .learn-vars summary { cursor: pointer; padding: 4px 0; }
+.learn-play { display: grid; grid-template: "head head" auto "path path" auto "board coach" auto "board hints" auto "board bar" 1fr / minmax(0, 440px) minmax(0, 360px); gap: 8px 20px; }
+.learn-play > .board { grid-area: board; }
+.learn-play .bd, .learn-play .bd .pc { touch-action: none; -webkit-touch-callout: none; }
+.learn-play .bd .sq { cursor: pointer; }
+.lp-head { grid-area: head; display: flex; align-items: center; gap: 6px; }
+.lp-head > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: none; background: none; }
+.lp-head i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); background: #fff; }
+.lp-head .b i { background: #111; }
+.lp-title { flex: 1; min-width: 0; text-align: center; line-height: 1.25; }
+.lp-title > b { display: block; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-title label { position: relative; display: inline-block; max-width: 100%; color: var(--muted); font-size: .85rem; }
+.lp-title label span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-title select { position: absolute; inset: -4px 0; width: 100%; height: calc(100% + 8px); min-height: 0; opacity: 0; cursor: pointer; }
+.lp-path { grid-area: path; display: flex; gap: 10px; height: 24px; align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: .85rem; color: var(--muted); }
+.lp-path::-webkit-scrollbar { display: none; }
+.lp-path i { font-style: normal; opacity: .6; }
+.lp-path .on { color: var(--text); font-weight: 600; }
+.lp-coach { grid-area: coach; }
+.lp-msg { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 62px; padding: 9px 12px; border-radius: 12px; background: var(--card); }
+.lp-msg > i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--accent); font-style: normal; font-weight: 700; color: #fff; }
+.lp-msg > div { flex: 1; min-width: 0; }
+.lp-msg b { display: block; }
+.lp-msg span { display: block; color: var(--muted); font-size: .85rem; line-height: 1.3; }
+.lp-msg.good > i { background: var(--accent); }
+.lp-msg.bad { background: color-mix(in srgb, #e0483d 20%, var(--card)); }
+.lp-msg.bad > i { border-color: #e0483d; background: #e0483d; }
+.lp-msg button { flex: none; min-height: 36px; padding: 4px 12px; font-size: .85rem; background: none; }
+.lp-hints { grid-area: hints; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 54px; }
+.lp-hints button { display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 54px; padding: 4px; border-radius: 12px; }
+.lp-hints button b { font-size: 1.05rem; line-height: 1.2; }
+.lp-hints button small { color: var(--muted); font-size: .78rem; }
+.lp-hints button.top { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.lp-bar { grid-area: bar; align-self: start; display: flex; gap: 4px; }
+.lp-bar button { flex: 1; display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 2px; border: none; background: none; color: var(--muted); font-size: .78rem; }
+.lp-bar button.on { color: var(--accent); }
+.lp-bar button:disabled { opacity: .35; cursor: default; }
 
 /* Telefon: pełna analiza i nauka debiutu mieszczą się na jednym ekranie. */
 .sf-flip { display: none; }
@@ -981,20 +963,11 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full .sf-tools { margin: 10px 0 0; }
   .sf-panel.full .sf-tools [data-nav=flip] { display: none; }
 
-  .learn { gap: 6px; scroll-margin-top: calc(6px + env(safe-area-inset-top)); }
-  .learn .tree-side { position: sticky; top: env(safe-area-inset-top); z-index: 6; padding: 2px 0 4px; background: var(--bg); }
-  body:has(.learn:not(.picking))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 7; height: env(safe-area-inset-top); background: var(--bg); } /* plansza nie wchodzi pod zegar telefonu */
-  .learn .tree-side .board { width: min(100%, 36dvh); margin-inline: auto; }
-  .learn-here b { min-width: 0; font-size: 1rem; }
-  .learn .crumbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .learn .crumbs::-webkit-scrollbar { display: none; }
-  .learn .crumbs button { flex: none; }
-  .learn-moves { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 6px; margin: 8px 0 4px; }
-  .lm { min-height: 82px; padding: 9px 2px 4px; }
-  .learn-nav { margin-top: 5px; }
-  .learn-nav button { min-height: 42px; }
+  .learn-play { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)); background: var(--bg); overflow: hidden; }
+  .learn-play > .board { flex: none; align-self: center; width: min(100%, calc(100dvh - 306px - max(6px, env(safe-area-inset-top)) - max(6px, env(safe-area-inset-bottom)))); }
+  .lp-path { flex: none; padding: 0 4px; }
+  .lp-bar { margin-top: auto; align-self: stretch; padding-top: 4px; border-top: 1px solid var(--grid); }
   .ot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ot { padding: 5px; }
-      body:has(.learn:not(.picking)) #to-top { display: none; }
-}
+    }
 @media (max-width: 385px) { .sf-panel.full .sf-tryrow { gap: 4px; } .sf-panel.full .sf-tryrow .best-mini { padding: 2px 3px; font-size: .73rem; } }

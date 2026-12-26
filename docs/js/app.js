@@ -1,6 +1,6 @@
 // Start strony: podpięcie przycisków, service worker, wykrywanie nowej wersji, parametry z adresu.
 // Tego pliku nie importuj z innych modułów (bez mapy importów wczytałby się drugi raz).
-import { isNarrow, $, store, state, toast } from "./ui.js";
+import { isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
 import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
@@ -43,6 +43,11 @@ async function init() {
     $(s).addEventListener("input", () => { $("#f-hours-label").textContent = `${Math.min($("#f-h1").value, $("#f-h2").value)}:00 – ${Math.max($("#f-h1").value, $("#f-h2").value)}:59`; });
     $(s).addEventListener("change", () => readFilters());
   });
+  // Telefon: otwarte filtry to arkusz od dołu; strona pod nim się nie przewija.
+  const filters = $("#filters"), closeFilters = () => { filters.open = false; };
+  filters.addEventListener("toggle", () => document.body.classList.toggle("sheet-open", filters.open && bottomNav()));
+  $("#f-done").addEventListener("click", closeFilters);
+  filters.querySelector(".filters-back").addEventListener("click", closeFilters);
   document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { setPreset(Number(b.dataset.days)); readFilters(); }));
   $("#share-btn").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("Link skopiowany"); }

@@ -144,6 +144,14 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 16p
 .recent button { min-height: 32px; padding: 4px 10px; font-size: .85rem; border-radius: 999px; }
 
 .filter-summary { font-weight: 400; color: var(--muted); font-size: .85rem; }
+.filters-back, #f-done { display: none; }
+@media (max-width: 760px) {
+  body.sheet-open { overflow: hidden; }
+  .filters[open] .filters-back { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, .55); }
+  .filters[open] .filters-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 80dvh; overflow: auto; padding: 4px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); animation: sheetUp .22s cubic-bezier(.2, .7, .2, 1); }
+  .filters[open] #f-done { display: block; width: 100%; margin-top: 14px; min-height: 48px; position: sticky; bottom: 0; }
+}
+@keyframes sheetUp { from { transform: translateY(100%); } }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .presets button { min-height: 34px; padding: 4px 12px; font-size: .9rem; border-radius: 999px; }
 .presets button.on { background: var(--accent); color: #fff; border-color: transparent; }

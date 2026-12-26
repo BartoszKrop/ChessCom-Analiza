@@ -1,7 +1,8 @@
 // Dane gracza na ekranie: wczytanie, dociąganie nowych partii, rywal, ostatnio wyszukiwani i filtry.
-import { store, $, esc, state, toast } from "./ui.js";
+import { store, $, esc, state, toast, plGames } from "./ui.js";
 import { fetchPlayer, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
+import { filterGames } from "./stats.js";
 import { showResults, switchTab, renderResults, renderTab } from "./shell.js";
 
 export function getRecent() {
@@ -268,6 +269,8 @@ export function readFilters(render = true) {
   if (!f.colors.length) parts.push("brak koloru!");
   if (f.hourMin > 0 || f.hourMax < 23) parts.push(`${f.hourMin}:00–${f.hourMax}:59`);
   $("#filter-summary").textContent = parts.length ? `· ${parts.join(" · ")}` : "";
+  const n = filterGames(state.data.games, f).length;
+  $("#f-done").textContent = n ? `Pokaż ${plGames(n)}` : "Brak partii dla tych filtrów";
   if (render) renderTab();
 }
 

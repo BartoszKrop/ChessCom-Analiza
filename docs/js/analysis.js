@@ -105,6 +105,7 @@ function grow(panel, anchor) {
 
 // Usunięcie okna bez animacji (także przerwanie trwającego liczenia).
 function removePanel(panel) {
+  if (panel.dataset.link.startsWith("share:")) document.dispatchEvent(new Event("zamknieta-partia"));
   panel._dismiss = null;
   panel._run = (panel._run || 0) + 1;
   if (panel.querySelector(".progress")) engineMod?.cancelAnalysis();

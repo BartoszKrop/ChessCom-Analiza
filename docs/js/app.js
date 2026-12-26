@@ -4,6 +4,8 @@ import { isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
 import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
+import { openSfPanel } from "./analysis.js";
+import { decodeShare, SHARE_PREFIX } from "./share.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
@@ -14,6 +16,25 @@ let wasNarrow = isNarrow();
 window.addEventListener("resize", () => {
   if (isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); renderTab(); }
 });
+
+// Link do jednej partii (#partia=…): otwiera się sama analiza, bez wczytywania czyjegokolwiek konta.
+async function openShared() {
+  if (!location.hash.startsWith(SHARE_PREFIX)) return false;
+  try {
+    const { game, ply } = await decodeShare(location.hash.slice(SHARE_PREFIX.length));
+    state.nextSfPly = ply;
+    openSfPanel(null, game);
+  } catch {
+    toast("Ten link do partii jest uszkodzony.");
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  return true;
+}
+// Po zamknięciu partii z linku adres wraca do zwykłego (odświeżenie nie otwiera jej znowu).
+document.addEventListener("zamknieta-partia", () => setTimeout(() => {
+  if (location.hash.startsWith(SHARE_PREFIX)) history.replaceState(null, "", location.pathname + location.search);
+}, 300));
+window.addEventListener("hashchange", openShared);
 
 async function init() {
   initBackup();
@@ -95,6 +116,8 @@ async function init() {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
   setTimeout(checkVersion, 4000);
   ["#f-white", "#f-black"].forEach((s) => $(s).addEventListener("click", () => { $(s).classList.toggle("on"); readFilters(); }));
+
+  if (await openShared()) return;
 
   // Link z nickiem (?user=...&platform=...) od razu uruchamia analizę i działa jako zakładka.
   const q = new URLSearchParams(location.search);

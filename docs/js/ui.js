@@ -29,6 +29,7 @@ const UI_ICONS = {
   powrot: '<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',
   obroc: '<path d="M8 4v16M8 4 4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"/>',
   zamknij: '<path d="M6 6l12 12M18 6 6 18"/>',
+  udostepnij: '<path d="M12 15V3M12 3 8 7M12 3l4 4M6 11H5v10h14V11h-1"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   pawn: '<circle cx="12" cy="7" r="3.5"/><path d="M9 10.5h6M10.5 10.5c0 3-1 5-3 7h9c-2-2-3-4-3-7M6 20.5h12"/>',
   knight: '<path d="M7 21h11M9 21c0-5 1-7 3-9-3 0-5-2-5-4l4-5 1 2 4 2v5c0 4 2 5 2 9"/>',

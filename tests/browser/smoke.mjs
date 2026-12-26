@@ -154,6 +154,20 @@ await view("pojedynek", async () => { await page.fill("#rival-nick", "drugi"); a
 for (const t of ["cana", "cins", "copen", "cstats"]) await view(`porownanie-${t}`, tab(t), "#tab-content > *");
 await view("porownanie-historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("porownanie-czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
+await view("link-do-ruchu", async () => {
+  const { encodeShare } = await import("../../docs/js/share.js");
+  const code = await encodeShare({ color: "w", result: "W", opp: "kolega", pgn: "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#", platform: "Chess.com", mode: "Blitz" }, "autor", 5);
+  const other = await context.browser().newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const p = await other.newPage();
+  p.on("pageerror", (e) => errors.push(`[link-do-ruchu] ${e.message}`));
+  await p.goto(`${base}#partia=${code}`);
+  await p.locator(".sf-panel.full .sf-main").waitFor({ timeout: 60000 });
+  if (!(await p.locator(".sf-panel").innerText()).includes("kolega")) errors.push("[link-do-ruchu] brak nicku rywala");
+  if (shots) await p.screenshot({ path: `${shots}/link-do-ruchu.png` });
+  await p.locator(".sf-panel .sf-fullhead .sf-close").click();
+  await p.locator("#start-form").waitFor();
+  await other.close();
+}, "#tab-content");
 await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("zmiana-gracza", click("#change-btn"), "#recent");

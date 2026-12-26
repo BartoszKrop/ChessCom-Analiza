@@ -576,7 +576,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg) !impo
 
 .fav-btn { background: none; border: 0; padding: 0 6px 0 0; min-height: 0; font-size: 1.25rem; line-height: 1; color: var(--muted, #888); cursor: pointer; vertical-align: middle; }
 .fav-btn.on { color: #f5b301; }
-.fav-btn.fav-head { margin-left: auto; margin-right: 8px; padding: 0 6px; }
+.fav-btn.fav-head { flex: none; width: 40px; height: 40px; margin-left: auto; padding: 0; }
 
 /* Zakładki: ikona + nazwa. Na telefonie pasek na dole ekranu, wszystkie widoczne naraz. */
 #view button { display: inline-flex; align-items: center; gap: 8px; }
@@ -676,7 +676,8 @@ svg.ui { vertical-align: -.18em; }
 .os-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .os-list small { color: var(--muted); }
 .os-full { width: 100%; margin-top: 14px; min-height: 46px; }
-.game-card .fav-btn { flex: none; width: 34px; height: 40px; padding: 0; }
+.game-card .fav-btn { flex: none; width: 40px; height: 40px; padding: 0; }
+.sf-source .sf-redo { min-height: 40px; }
 
 /* Drzewko debiutów z szachownicą */
 .tree { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }

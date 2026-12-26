@@ -28,33 +28,41 @@ const classic = {
   },
 };
 
-// Własny zestaw. Strzałki w górę: im więcej, tym lepszy ruch; w dół: im więcej, tym większa strata.
-// Najlepszy ruch to trafiony środek tarczy, zmarnowana szansa to strzał obok niej.
+// Własny zestaw: słupki od kreski równowagi. Nad kreską zysk, pod kreską strata, a ich liczba mówi, jak duże.
+// Pusty słupek to zysk, którego nie wzięto. Kształt znaczka (strzałka w górę albo w dół) jest w css/own.css.
+const BARS = {
+  1: '<path d="M6.4 6.4h3.2V12H6.4z"/>',
+  2: '<path d="M4 7.6h3.2V12H4zM8.8 3.6H12V12H8.8z"/>',
+  3: '<path d="M2.2 8.6h3V12h-3zM6.5 5.4h3V12h-3zM10.8 2h3v10h-3z"/>',
+};
+const gain = (n) => SVG(`${BARS[n]}<path d="M1 12.6h14v1.8H1z"/>`, true);
+const lost = (n) => SVG(`<g transform="matrix(1 0 0 -1 0 16)">${BARS[n]}<path d="M1 12.6h14v1.8H1z"/></g>`, true);
+
 const own = {
   kind: {
-    brilliant: { mark: "◆", name: "Perełka", short: "Perełki", color: "#c9971c", list: true },
-    great: { mark: "⚿", name: "Kluczowy ruch", short: "Kluczowe", color: "#5568d8", list: true },
-    best: { mark: "◉", name: "W punkt", short: "W punkt", color: "#2f86d1", list: true },
-    excellent: { mark: "↑↑", name: "Mocny ruch", short: "Mocne", color: "#3f9bb5", list: true },
-    good: { mark: "↑", name: "Solidny ruch", short: "Solidne", color: "#6d94a6", list: true },
-    book: { mark: "§", name: "Teoria", short: "Teoria", color: "#7f8596", list: true },
-    inaccuracy: { mark: "↓", name: "Niedokładność", short: "Niedokładności", color: "#c98468", list: true, err: true },
-    mistake: { mark: "↓↓", name: "Błąd", short: "Błędy", color: "#dc6547", list: true, err: true },
-    miss: { mark: "◎", name: "Zmarnowana szansa", short: "Zmarnowane szanse", color: "#b9608f", list: true, err: true },
-    blunder: { mark: "↓↓↓", name: "Błąd rażący", short: "Błędy rażące", color: "#c22f4e", list: true, err: true },
-    mate: { mark: "♚", name: "Przeoczony mat", short: "Przeoczone maty", color: "#8c1d45", list: true, err: true },
+    brilliant: { mark: "✺", name: "Błysk", short: "Błyski", color: "#8f5600", list: true },
+    great: { mark: "⚿", name: "Kluczowy ruch", short: "Kluczowe", color: "#0a6c74", list: true },
+    best: { mark: "▲▲▲", name: "W punkt", short: "W punkt", color: "#1d3bbd", list: true },
+    excellent: { mark: "▲▲", name: "Mocny ruch", short: "Mocne", color: "#2b67a8", list: true },
+    good: { mark: "▲", name: "Solidny ruch", short: "Solidne", color: "#4f6590", list: true },
+    book: { mark: "§", name: "Teoria", short: "Teoria", color: "#625c80", list: true },
+    inaccuracy: { mark: "▼", name: "Nieścisłość", short: "Nieścisłości", color: "#9c3d69", list: true, err: true },
+    mistake: { mark: "▼▼", name: "Pomyłka", short: "Pomyłki", color: "#bc1a48", list: true, err: true },
+    miss: { mark: "△", name: "Zmarnowana szansa", short: "Zmarnowane szanse", color: "#a8450a", list: true, err: true },
+    blunder: { mark: "▼▼▼", name: "Gruby błąd", short: "Grube błędy", color: "#8a0c38", list: true, err: true },
+    mate: { mark: "♚", name: "Przegapiony mat", short: "Przegapione maty", color: "#4a0a28", list: true, err: true },
   },
   icon: {
-    brilliant: SVG('<path d="M4.6 2.6h6.8L14.4 6.4 8 14 1.6 6.4z"/><path d="M1.6 6.4h12.8" stroke-width="1.6"/>'),
-    great: SVG('<circle cx="5" cy="8" r="3"/><path d="M8 8h6.4v3M11.4 8v2.4"/>'),
-    best: SVG('<circle cx="8" cy="8" r="5.8" stroke-width="2"/><circle cx="8" cy="8" r="1.5" fill="#fff"/>'),
-    excellent: SVG('<path d="M3.4 7.8L8 3.4l4.6 4.4M3.4 12.8L8 8.4l4.6 4.4"/>'),
-    good: SVG('<path d="M3 10.4L8 5.6l5 4.8"/>'),
-    book: SVG('<path d="M4.2 2.4h7.6v11.2L8 10.4l-3.8 3.2z"/>'),
-    inaccuracy: SVG('<path d="M3 5.6l5 4.8 5-4.8"/>'),
-    mistake: SVG('<path d="M3.4 3.2L8 7.6l4.6-4.4M3.4 8.2L8 12.6l4.6-4.4"/>'),
-    miss: SVG('<circle cx="6.6" cy="9.4" r="4.6" stroke-width="2"/><circle cx="13.2" cy="2.8" r="1.2" fill="#fff" stroke-width="1.4"/>'),
-    blunder: SVG('<path d="M3.4 1.6L8 5.6l4.6-4M3.4 6L8 10l4.6-4M3.4 10.4l4.6 4 4.6-4" stroke-width="2"/>'),
+    brilliant: SVG('<path d="M8 1.4v3.4M8 11.2v3.4M1.4 8h3.4M11.2 8h3.4M3.3 3.3l2.4 2.4M10.3 10.3l2.4 2.4M12.7 3.3l-2.4 2.4M5.7 10.3l-2.4 2.4" stroke-width="2"/>'),
+    great: SVG('<circle cx="5" cy="8" r="3.1"/><path d="M8.2 8h6.2v3.2M11.6 8v2.4"/>'),
+    best: gain(3),
+    excellent: gain(2),
+    good: gain(1),
+    book: SVG('<path d="M4 2.2h8v11.4L8 10.4l-4 3.2z"/>'),
+    inaccuracy: lost(1),
+    mistake: lost(2),
+    miss: SVG('<path d="M5.2 2.8h5.6v7.4H5.2zM2 13.6h12" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter"/>'),
+    blunder: lost(3),
     mate: KING,
   },
 };

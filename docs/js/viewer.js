@@ -93,7 +93,6 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
       </div>
       <div class="sf-side">
         <div class="sf-info"></div>
-        <div class="sf-acc">Celność: <b>Ty ${r.accuracy}%</b> · rywal ${r.accuracyOpp}%</div>
         ${summaryTable(r)}
         <div class="sf-movelist"></div>
       </div>

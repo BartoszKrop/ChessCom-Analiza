@@ -938,9 +938,9 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .lp-bar button:disabled { opacity: .35; cursor: default; }
 
 /* Telefon: pełna analiza i nauka debiutu mieszczą się na jednym ekranie. */
-.sf-flip, .sf-headclk { display: none; }
+.sf-flip, .sf-headclk, .sf-sites { display: none; }
 @media (max-width: 760px) {
-  .sf-panel.full:not(.training) .sf-flip { display: block; width: 40px; height: 40px; min-height: 40px; margin-right: 6px; padding: 0; border: none; background: none; font-size: 1.1rem; }
+  .sf-panel.full:not(.training) .sf-flip { display: block; flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; border: none; background: none; font-size: 1.1rem; }
   .sf-panel.full .sf-ptabs button { min-height: 40px; }
   .sf-panel.full .sf-brief { min-height: 34px; padding: 6px 4px 2px; }
   .sf-panel.full .sf-brief .sf-verdict { font-size: .9rem; }
@@ -953,8 +953,18 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   /* Zegary zamiast tytułu w nagłówku, żeby nie zajmowały osobnej linijki. */
   .sf-panel.full .sf-tryrow .sf-clk { display: none; }
   .sf-panel.full.has-clk:not(.training) .sf-fullhead .ttl { display: none; }
-  .sf-panel.full:not(.training) .sf-headclk { display: block; margin-right: auto; min-width: 0; }
+  .sf-panel.full:not(.training) .sf-headclk { display: block; flex: 1; min-width: 0; margin-right: 4px; }
   .sf-headclk .sf-clk { display: flex; gap: 6px; margin: 0; }
+  /* Zegar w dwóch wierszach (nazwa i czas ruchu, pod nimi zegar), żeby nie wchodził na przyciski. */
+  .sf-headclk .sf-clk .clk { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; gap: 0 4px; flex: 0 1 96px; min-width: 0; overflow: hidden; padding: 2px 7px 6px; line-height: 1.15; font-size: .68rem; white-space: nowrap; }
+  .sf-headclk .sf-clk .clk span { overflow: hidden; text-overflow: ellipsis; }
+  .sf-headclk .sf-clk .clk b { grid-area: 2 / 1 / auto / -1; font-size: .95rem; }
+  .sf-panel.full .sf-fullhead > :is(.fav-btn, .gc-ico, .sf-close) { flex: none; width: 40px; min-width: 40px; }
+  .sf-panel.full:not(.training) .sf-fullhead > .gc-ico:not(.sf-share) { display: none; } /* linki do serwisów są w „Podsumowaniu” */
+  .sf-panel.full .sf-sites { display: flex; margin-left: auto; }
+  /* Bez widma suwaka przy prawej krawędzi. */
+  .sf-panel.full, .sf-panel.full * { scrollbar-width: none; }
+  .sf-panel.full::-webkit-scrollbar, .sf-panel.full *::-webkit-scrollbar { display: none; }
   .sf-panel.full .sf-nav button { min-height: 46px; }
   /* Ćwiczenie błędów jest w „Podsumowaniu”, nie przy pojedynczym ruchu. */
   .sf-panel.full:not([data-ptab="sum"]) .sf-tools { display: none; }

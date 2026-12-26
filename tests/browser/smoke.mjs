@@ -181,6 +181,28 @@ await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download
 await view("zmiana-gracza", click("#change-btn"), "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=smoke&latest=1`), ".sf-panel.full .board");
 
+if (!desktop) await view("naglowek-analizy", async () => {
+  // Nic w nagłówku pełnej analizy nie może na siebie nachodzić, także na wąskim telefonie.
+  for (const width of [360, 393]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator('.sf-panel [data-nav="next"]').click();
+    const bad = await page.evaluate(() => {
+      document.documentElement.removeAttribute("data-theme"); // motyw domyślny
+      // Najdłuższy wariant: przy zegarze jest też czas ostatniego ruchu.
+      const clk = document.querySelector(".sf-headclk .clk:last-child");
+      if (clk && !clk.querySelector("em")) clk.querySelector("b").insertAdjacentHTML("afterend", "<em>−12,9 s</em>");
+      const box = [...document.querySelectorAll(".sf-panel.full .sf-fullhead .clk, .sf-panel.full .sf-fullhead button, .sf-panel.full .sf-fullhead a")]
+        .map((e) => e.getBoundingClientRect()).filter((r) => r.width).sort((a, b) => a.left - b.left);
+      return box.some((r, i) => r.right > innerWidth + 0.5 || (i && r.left < box[i - 1].right - 0.5));
+    });
+    if (bad) errors.push(`[naglowek-analizy] elementy nachodzą na siebie przy ${width} px`);
+    if (shots) await page.screenshot({ path: `${shots}/naglowek-${width}.png` });
+  }
+  await page.locator('.sf-panel [data-ptab="sum"]').click();
+  if (!(await page.locator(".sf-panel .sf-sites .gc-ico").first().isVisible())) errors.push("[naglowek-analizy] brak linków do serwisów w podsumowaniu");
+  if (shots) await page.screenshot({ path: `${shots}/naglowek-podsumowanie.png` });
+}, ".sf-panel.full .board");
+
 await browser.close();
 server.close();
 console.log(errors.length ? `\n${errors.length} błędów:\n${errors.join("\n")}` : "\nBez błędów.");

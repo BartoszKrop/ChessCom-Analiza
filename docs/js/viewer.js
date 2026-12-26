@@ -118,7 +118,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
           <button data-nav="next" class="big" aria-label="Następny ruch">${uiIcon("dalej", 24)}</button><button data-nav="last" aria-label="Koniec">${uiIcon("koniec")}</button>
         </div>
         <div class="sf-tools">
-          ${g.shared ? "" : `<button data-nav="train" class="train-btn" title="Znajdź właściwy ruch w swoich błędach">${uiIcon("cel", 18)} Ćwicz błędy</button>`}<button data-nav="err" class="err-btn">Następny błąd ›</button><button data-nav="flip" aria-label="Obróć planszę (R)" title="Obróć planszę (R)">${uiIcon("obroc")}</button>
+          ${g.shared ? "" : `<button data-nav="train" class="train-btn" title="Znajdź właściwy ruch w swoich błędach">${uiIcon("cel", 18)} Ćwicz błędy</button>`}<button data-nav="err" class="err-btn">Następny błąd ›</button><button data-nav="flip" aria-label="Obróć planszę (R)" title="Obróć planszę (R)">${uiIcon("obroc")}</button><span class="sf-sites">${siteLinks(g)}</span>
         </div>
       </div>
       <div class="sf-side">
@@ -158,6 +158,8 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     { type: "scatter", mode: "lines+markers", x: [], y: [], line: { color: "#b08cf7", width: 2.5, dash: "dot" }, marker: { size: 6, color: "#b08cf7" }, hovertemplate: "hipoteza, ruch %{x:.1f}: %{y:+.1f}<extra></extra>" },
   ], { showlegend: false, hovermode: "x", dragmode: false, shapes: cursor(), font: { size: 10 }, yaxis: { range: [-7, 7], zeroline: true, fixedrange: true, dtick: 3, ticksuffix: " ", showticklabels: !strip, showgrid: !strip }, xaxis: { fixedrange: true, ticks: "", nticks: 8, showticklabels: !strip, ...(strip ? { range: [0, N / 2] } : {}) }, margin: strip ? { l: 6, r: 6, t: 3, b: 3 } : { l: 26, r: 8, t: 8, b: 20 } })
     .then(() => {
+      // Telefon: dymki zasłaniały pasek i nachodziły na siebie, a ruch i tak jest opisany pod planszą.
+      if (strip && chart.layout) window.Plotly.restyle(chart, { hoverinfo: "none", hovertemplate: null });
       chart.on?.("plotly_click", (ev) => go(Math.round(ev.points[0].x * 2)));
       if (chart.layout) window.Plotly.relayout(chart, { shapes: cursor() }); // wykres rysuje się dopiero, gdy jest widoczny: ruch mógł się już zmienić
     });

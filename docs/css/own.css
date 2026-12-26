@@ -1,0 +1,363 @@
+/* Motyw Autorski: „Blankiet”.
+   Wzorzec to papierowy zapis partii z turnieju: niebieski długopis, bloczek z perforacją i kopie w trzech kolorach.
+   Biała kopia to treść, żółty zakreślacz mówi „tu jesteś” albo „zrób to teraz”, różowa kopia to strata.
+   Szachownica jest kreskowana jak diagram w książce. Tylko czcionki systemowe, wczytuje się po style.css i pieces.css. */
+
+[data-theme="own"] {
+  color-scheme: light;
+  --bg: #dfe4f1; --card: #fcfdff; --text: #141c4f; --muted: #4a5280; --grid: #b9c2de; --border: #b9c2de;
+  --accent: #1d3bbd; --win: #1d3bbd; --draw: #596085; --loss: #bd1a57; --p1: #1d3bbd; --p2: #bd1a57;
+  --mistake: #bc1a48; --inacc: #cf7ba0; --sq-light: #f8faff; --sq-dark: #b3bfe8; --chart-fill: rgba(29, 59, 189, .16);
+  --tusz: #141c4f;        /* tusz: pasek u góry, obrysy */
+  --na-tuszu: #c6cef0;    /* spokojny tekst na tuszu */
+  --zolty: #ffd93b; --zolty-blady: #fff4bf;
+  --roz: #fbd5e1; --blekit: #dbe3fb;
+  --kreska: #7f8bbb;      /* obrys pól i przycisków */
+  --szraf: #8c9cd6;       /* kreskowanie ciemnych pól */
+  --druk: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
+  --gora: calc(60px + env(safe-area-inset-top)); /* wysokość paska u góry */
+}
+
+/* ---------- pismo: nagłówki, liczby i przyciski wąskim drukiem, zdania czcionką systemu ---------- */
+[data-theme="own"] :is(h1, h2, h3, h4, th, .value, .avatar-ph, .tr-title b, .lp-title > b, .duel-score b, .os-score b, .tr-ring b, .gc-name, .mvgrid .no, .hb b, .race tbody th) { font-family: var(--druk); letter-spacing: .005em; }
+[data-theme="own"] :is(.tabs button, .seg button, .presets button, .toggle, button.primary, .open-analysis, .gc-sf, .sf-ptabs button, .tr-bar button, .lp-bar button, .tree-nav button, .sf-tools button, .sf-levels button, .more, .os-full) { font-family: var(--druk); font-size: 1.06rem; font-weight: 600; }
+[data-theme="own"] h3 { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
+[data-theme="own"] h4 { font-size: 1.12rem; }
+[data-theme="own"] .hero h2 { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+
+/* ---------- góra strony: pasek tuszu oderwany od bloczka wzdłuż perforacji ---------- */
+[data-theme="own"] body { background: radial-gradient(circle, var(--bg) 0 2.6px, transparent 3.1px) 0 calc(var(--gora) - 5px) / 13px 10px repeat-x, linear-gradient(var(--tusz), var(--tusz)) 0 0 / 100% var(--gora) no-repeat, var(--bg); }
+[data-theme="own"] .topbar { height: var(--gora); padding-bottom: 10px; margin-bottom: 14px; }
+[data-theme="own"] .brand { color: #fff; }
+[data-theme="own"] .brand .mark { stroke: var(--tusz); }
+[data-theme="own"] .brand h1 { font-size: 1.55rem; font-weight: 700; }
+[data-theme="own"] .settings summary { color: var(--na-tuszu); }
+[data-theme="own"] .settings summary:hover, [data-theme="own"] .settings[open] summary { color: var(--tusz); background: var(--zolty); }
+[data-theme="own"] .topbar :focus-visible { outline-color: var(--zolty); }
+[data-theme="own"] .settings-body { z-index: 46; border-color: var(--tusz); box-shadow: 0 10px 24px rgba(20, 28, 79, .22); }
+
+/* ---------- kartki, pola i przyciski: proste rogi i cienki obrys jak w druku ---------- */
+[data-theme="own"] :is(.card, .chart, .callout, .info, .error, .hbars, .metrics.strip, .sf-kindhelp, .settings-body, .toast, .tr-msg, .lp-msg, .tr-board, .tr-board .bd, .promo > div, .promo button, .open-analysis, .sf-mate, .sf-end, .progress, .ot, .duel-matches button, .os-list button, .profile img, .avatar-ph, .duel-face, .gc-name, .gc-sf, .gp-toggle) { border-radius: 3px; }
+[data-theme="own"] :is(#install-banner, #rival-change, #to-top, #start-btn) { border-radius: 3px; }
+[data-theme="own"] :is(input, select, button) { border-color: var(--kreska); border-radius: 3px; }
+[data-theme="own"] :is(input, select) { background-color: var(--card); }
+[data-theme="own"] ::placeholder { color: var(--muted); opacity: 1; }
+[data-theme="own"] :is(input[type="checkbox"], input[type="range"]) { accent-color: var(--accent); }
+[data-theme="own"] .card { box-shadow: none; }
+[data-theme="own"] .chart { border: 1px solid var(--grid); }
+[data-theme="own"] .callout { background: var(--zolty-blady); border: 1px solid #dcc25a; }
+[data-theme="own"] .info { border: 1px solid var(--grid); }
+[data-theme="own"] .info.small { border: none; }
+[data-theme="own"] .error { background: var(--roz); }
+[data-theme="own"] :is(.progress, .wdl, .hb-t, .duel-bar, .duel-tug, .istack, .ins-row .ib > span) { border-radius: 0; box-shadow: inset 0 0 0 1px var(--grid); }
+[data-theme="own"] .progress { background: var(--card); }
+[data-theme="own"] .progress .bar { background: var(--zolty); opacity: 1; }
+[data-theme="own"] .duel-tug i, [data-theme="own"] .duel-row.opp .duel-tug i { border-radius: 0; }
+[data-theme="own"] .toast { background: var(--tusz); color: #fff; }
+[data-theme="own"] .settings summary, [data-theme="own"] .icon-btn, [data-theme="own"] .sf-close { border-radius: 3px; }
+[data-theme="own"] .icon-btn { color: var(--text); }
+[data-theme="own"] .icon-btn:hover { background: var(--zolty); }
+
+/* Żółty zakreślacz: główny przycisk i to, co wybrane. */
+[data-theme="own"] :is(button.primary, .open-analysis, .seg button.on, .toggle.on, .presets button.on, .sf-levels button.on, .bf-bar button.on, .start-card .seg button.on, .gp-toggle b, .gp-toggle.on, .ot.top em, .sf-tools [data-nav="full"].on), [data-theme="own"] #view button.on { background: var(--zolty); color: var(--tusz); border-color: var(--tusz); }
+[data-theme="own"] :is(button.primary, .open-analysis) { border: 1.5px solid var(--tusz); font-size: 1.15rem; font-weight: 700; }
+[data-theme="own"] .start-card #start-btn { min-height: 52px; font-size: 1.3rem; }
+[data-theme="own"] button.primary:active { background: #f2c51c; }
+[data-theme="own"] .month-pick :is(button, select) { min-height: 40px; }
+[data-theme="own"] .month-pick button { min-width: 40px; }
+[data-theme="own"] .presets button, [data-theme="own"] .recent button, [data-theme="own"] .seg.small button { min-height: 40px; border-radius: 3px; }
+[data-theme="own"] #to-top { background: var(--zolty); color: var(--tusz); border: 1.5px solid var(--tusz); box-shadow: none; }
+[data-theme="own"] .toggle .gc-color, [data-theme="own"] .gc-color { border-color: var(--tusz); }
+[data-theme="own"] .gc-color.w { background: #fff; }
+[data-theme="own"] .gc-color.b { background: var(--tusz); }
+@media (hover: hover) {
+  [data-theme="own"] .metric:hover { transform: none; box-shadow: none; }
+  [data-theme="own"] button:not(.on, .primary, .icon-btn, .link-btn, .gc-name, .fav-btn, .gc-ico, .fc, .duel-row, .big, .best-mini, [data-mv]):hover { background-color: var(--zolty-blady); }
+}
+
+/* Przełączniki: przedziały jednego pola, bez wyspy w tle. */
+[data-theme="own"] #view, [data-theme="own"] .start-card .seg { gap: 0; padding: 0; background: var(--card); border: 1px solid var(--tusz); border-radius: 3px; overflow: hidden; }
+[data-theme="own"] #view button, [data-theme="own"] .start-card .seg button { min-height: 44px; border-radius: 0; color: var(--text); box-shadow: none; }
+[data-theme="own"] #view button + button, [data-theme="own"] .start-card .seg button + button { border-left: 1px solid var(--tusz); }
+
+/* ---------- start ---------- */
+/* Nad kartką jeden rząd szachownicy w tym samym kreskowaniu co plansza. */
+[data-theme="own"] .start-card { position: relative; padding-top: 62px; border-color: var(--tusz); overflow: hidden; }
+[data-theme="own"] .start-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 38px; border-bottom: 1px solid var(--tusz); background: repeating-linear-gradient(90deg, transparent 0 12.5%, var(--sq-light) 12.5% 25%), repeating-linear-gradient(135deg, var(--szraf) 0 1.3px, var(--sq-dark) 1.3px 5.5px); }
+[data-theme="own"] .hero, [data-theme="own"] .start-card .hint { text-align: left; }
+[data-theme="own"] .feats, [data-theme="own"] .start-card .recent { justify-content: flex-start; }
+[data-theme="own"] .start-card .row > select { border-radius: 3px 0 0 3px; }
+[data-theme="own"] .start-card .row > input { border-radius: 0 3px 3px 0; }
+
+/* ---------- gracz i liczby: rubryki nagłówka blankietu ---------- */
+[data-theme="own"] .avatar-ph { background: var(--card); border: 1px solid var(--tusz); font-size: 1.7rem; }
+[data-theme="own"] .profile img { border: 1px solid var(--tusz); }
+[data-theme="own"] .profile h2 { font-size: 1.75rem; line-height: 1.05; }
+[data-theme="own"] .metrics { gap: 1px; padding: 1px; }
+[data-theme="own"] .metric { border: none; border-radius: 0; outline: 1px solid var(--grid); }
+[data-theme="own"] .metric .value { font-size: 1.95rem; line-height: 1.1; font-weight: 600; }
+[data-theme="own"] .metrics.strip { padding: 12px 0; }
+[data-theme="own"] .strip .metric { outline: none; }
+[data-theme="own"] .strip .value { font-size: 1.6rem; }
+@media (max-width: 640px) {
+  [data-theme="own"] .metric .value { font-size: 1.6rem; }
+  [data-theme="own"] #elo-cards { gap: 1px; }
+  [data-theme="own"] #elo-cards .value { font-size: 1.32rem; }
+  [data-theme="own"] .strip .value { font-size: 1.35rem; }
+}
+
+/* ---------- zakładki: słowo zaznaczone zakreślaczem ---------- */
+[data-theme="own"] :is(.tabs, .sf-ptabs) button { color: var(--muted); border-color: transparent; border-radius: 0; }
+[data-theme="own"] :is(.tabs, .sf-ptabs) button.on { color: var(--text); font-weight: 700; border-bottom-color: transparent; }
+[data-theme="own"] .tabs button.on .ui { color: inherit; }
+[data-theme="own"] .tabs .badge { background: var(--loss); border-radius: 3px; font-family: var(--druk); font-size: .78rem; }
+@keyframes zakreslenie { from { background-size: 0 100%; } }
+[data-theme="own"] .sf-ptabs button.on { background: linear-gradient(transparent calc(50% - 2px), var(--zolty) calc(50% - 2px) calc(50% + 9px), transparent calc(50% + 9px)) 50% 0 / 100% 100% no-repeat; animation: zakreslenie .22s ease-out; }
+@media (min-width: 761px) {
+  [data-theme="own"] .tabs { gap: 2px 10px; border-bottom-color: var(--tusz); }
+  [data-theme="own"] .tabs button.on { background: linear-gradient(transparent calc(50% - 2px), var(--zolty) calc(50% - 2px) calc(50% + 9px), transparent calc(50% + 9px)) 0 0 / 100% 100% no-repeat; animation: zakreslenie .22s ease-out; }
+}
+@media (max-width: 760px) {
+  [data-theme="own"] .tabs { background: var(--tusz); border-top: none; }
+  [data-theme="own"] .tabs button { gap: 2px; font-size: .92rem; font-weight: 500; color: var(--na-tuszu); }
+  [data-theme="own"] .tabs button.on { color: #fff; font-weight: 600; }
+  [data-theme="own"] .tabs button .ui { box-sizing: content-box; padding: 3px 11px; border-radius: 3px; }
+  [data-theme="own"] .tabs button.on .ui { color: var(--tusz); background: linear-gradient(var(--zolty), var(--zolty)) 0 0 / 100% 100% no-repeat; animation: zakreslenie .2s ease-out; }
+  [data-theme="own"] .tabs button:hover { background: none; }
+  [data-theme="own"] .tabs button:focus-visible { outline-color: var(--zolty); outline-offset: -3px; }
+}
+
+/* ---------- lista partii: linie zapisu, wynik jak w tabeli turniejowej (1, ½, 0) ---------- */
+[data-theme="own"] .game-list { gap: 0; background: var(--card); border: 1px solid var(--tusz); border-radius: 3px; overflow: hidden; }
+[data-theme="own"] .game-card { min-height: 64px; padding-left: 0; background: none; border: none; border-radius: 0; border-top: 1px solid var(--grid); transition: background-color .12s; }
+[data-theme="own"] .game-card:first-child { border-top-color: transparent; }
+@media (hover: hover) { [data-theme="own"] .game-card:hover { background: var(--zolty-blady); } }
+[data-theme="own"] .game-card:active { transform: none; background: var(--zolty-blady); }
+[data-theme="own"] .gc-res { display: flex; align-items: center; justify-content: center; align-self: stretch; width: 44px; height: auto; margin: -7px 0; border-radius: 0; font-size: 0; border-right: 1px solid var(--grid); }
+[data-theme="own"] .gc-res::before { content: "½"; font-family: var(--druk); font-size: 1.7rem; font-weight: 600; line-height: 1; }
+[data-theme="own"] .game-card .gc-res { background: none; color: var(--text); }
+[data-theme="own"] .game-card.win .gc-res { color: #fff; background: var(--accent); }
+[data-theme="own"] .game-card.win .gc-res::before { content: "1"; }
+[data-theme="own"] .game-card.loss .gc-res { color: var(--loss); background: var(--roz); }
+[data-theme="own"] .game-card.loss .gc-res::before { content: "0"; }
+[data-theme="own"] .gc-name { font-size: 1.22rem; font-weight: 600; text-decoration-color: var(--kreska); }
+[data-theme="own"] .gc-sf { background: var(--card); border: 1px solid var(--accent); color: var(--accent); }
+[data-theme="own"] .gc-sf.done { background: none; border-color: transparent; color: var(--text); }
+[data-theme="own"] .game-card.fresh { animation: swiezaKartka 2s ease 4s both; box-shadow: none; background: var(--zolty-blady); }
+@keyframes swiezaKartka { to { background: transparent; } }
+[data-theme="own"] .gc-new { border-radius: 2px; text-transform: none; color: var(--tusz); background: var(--zolty); font-size: .74rem; }
+[data-theme="own"] .fav-btn.on { color: var(--zolty); -webkit-text-stroke: 1.2px var(--tusz); }
+
+/* ---------- tabele ---------- */
+[data-theme="own"] .table-wrap, [data-theme="own"] table { border-radius: 0; }
+[data-theme="own"] .table-wrap { border: 1px solid var(--grid); }
+[data-theme="own"] th { font-size: 1rem; color: var(--text); }
+[data-theme="own"] thead th { border-bottom: 1.5px solid var(--tusz); }
+[data-theme="own"] :is(tr.clickable, .sf-sum tr.kr):hover td, [data-theme="own"] .sf-sum tr.kr.on td { background: var(--zolty-blady); }
+
+/* ---------- arkusze: kartka wyrwana z bloczka, u góry ślad po perforacji ---------- */
+[data-theme="own"] .os-back { background: rgba(20, 28, 79, .55); }
+[data-theme="own"] .os { padding-top: 14px; border-radius: 0; -webkit-mask: radial-gradient(circle at 50% 0, transparent 3.6px, #000 4.1px) 0 0 / 13px 100% repeat-x; mask: radial-gradient(circle at 50% 0, transparent 3.6px, #000 4.1px) 0 0 / 13px 100% repeat-x; }
+[data-theme="own"] .os-score { border: 1px solid var(--grid); }
+[data-theme="own"] .os-score > * { width: 100%; text-align: center; }
+[data-theme="own"] .os-score > :nth-child(n+3) { border-left: 1px solid var(--grid); }
+[data-theme="own"] .os-score b { padding-top: 6px; font-size: 2.2rem; line-height: 1; }
+[data-theme="own"] .os-score span { padding-bottom: 6px; }
+[data-theme="own"] .os-list { gap: 0; border: 1px solid var(--grid); }
+[data-theme="own"] .os-list button { min-height: 44px; background: none; border: none; border-radius: 0; }
+[data-theme="own"] .os-list button + button { border-top: 1px solid var(--grid); }
+@media (max-width: 760px) {
+  [data-theme="own"] .filters[open] .filters-back { background: rgba(20, 28, 79, .55); }
+  [data-theme="own"] .filters[open] .filters-sheet { padding-top: 12px; border-radius: 0; -webkit-mask: radial-gradient(circle at 50% 0, transparent 3.6px, #000 4.1px) 0 0 / 13px 100% repeat-x; mask: radial-gradient(circle at 50% 0, transparent 3.6px, #000 4.1px) 0 0 / 13px 100% repeat-x; }
+}
+
+/* ---------- szachownica: diagram z książki, ciemne pola kreskowane ---------- */
+[data-theme="own"] .bd { border-radius: 0; box-shadow: 0 0 0 1.5px var(--tusz); }
+[data-theme="own"] .bd .sq.d { background: repeating-linear-gradient(135deg, var(--szraf) 0 .36cqw, var(--sq-dark) .36cqw 1.5cqw); }
+[data-theme="own"] .ot-bd .bd .sq.d, [data-theme="own"] .tr-msg .bd .sq.d { background: #a6b3e1; }
+[data-theme="own"] .bd .sq :is(.cf, .cr) { color: var(--tusz); font-family: var(--druk); font-size: 11px; font-weight: 600; }
+[data-theme="own"] .bd .sq.hl::after { background: var(--hl, var(--zolty)); opacity: .42; }
+[data-theme="own"] .bd .sq.hl:not([style])::after { opacity: .75; }
+[data-theme="own"] .bd .sq.sel::before, [data-theme="own"] .bd .sq.drag-from::before { background: var(--zolty); opacity: .85; }
+[data-theme="own"] .bd .sq.tgt::before { background: var(--tusz); opacity: .55; }
+[data-theme="own"] .bd .sq.drag-over::after { box-shadow: inset 0 0 0 .6cqw var(--tusz); }
+[data-theme="own"] .bd.hypo { --sq-light: #faf7ff; --sq-dark: #d3c8ea; --szraf: #b3a2da; outline-color: #6a3fc9; }
+[data-theme="own"] .promo.bd { box-shadow: none; background: rgba(20, 28, 79, .5); }
+[data-theme="own"] .promo > div { background: var(--card); border: 1.5px solid var(--tusz); }
+[data-theme="own"] .promo button { background: var(--blekit); }
+[data-theme="own"] .sf-boardend { border-radius: 3px; font-family: var(--druk); font-size: 1.1rem; backdrop-filter: none; box-shadow: 0 0 0 1.5px #fff; }
+[data-theme="own"] .bd-var { border-radius: 3px; background: var(--tusz); }
+[data-theme="own"] .bd-var button { border-radius: 3px; }
+
+/* Strzałki i ich legenda: kolory z JS przemalowane na tusz (zagrany) i turkus (najlepszy). */
+[data-theme="own"] .arrows g[fill="#3aa655"] { fill: #141c4f; stroke: #141c4f; }
+[data-theme="own"] .arrows g[fill="#4a90d9"] { fill: #00808a; stroke: #00808a; }
+[data-theme="own"] .legend i[style*="#3aa655"] { background: #141c4f !important; }
+[data-theme="own"] .legend i[style*="#4a90d9"] { background: #00808a !important; }
+[data-theme="own"] .legend i { border-radius: 0; }
+[data-theme="own"] .hint-mv { border-color: #00737c; color: #00737c; }
+[data-theme="own"] .bd .sq.tr-hint::before { box-shadow: inset 0 0 0 .7cqw #00808a; background: rgba(0, 128, 138, .3); animation-name: wskazowka; }
+@keyframes wskazowka { 50% { background: rgba(0, 128, 138, .6); } }
+[data-theme="own"] .arrows g[fill="#5fae2e"] { fill: #1d3bbd; stroke: #1d3bbd; }
+[data-theme="own"] .arrows g[fill="#3b8ee0"] { fill: #00808a; stroke: #00808a; }
+[data-theme="own"] .arrows g[fill="#f0932b"] { fill: #a8450a; stroke: #a8450a; }
+[data-theme="own"] .arrows g[fill="#b565e0"] { fill: #7a4a9e; stroke: #7a4a9e; }
+[data-theme="own"] [style*="--hc:#5fae2e"] { --hc: #1d3bbd !important; }
+[data-theme="own"] [style*="--hc:#3b8ee0"] { --hc: #00808a !important; }
+[data-theme="own"] [style*="--hc:#f0932b"] { --hc: #a8450a !important; }
+[data-theme="own"] [style*="--hc:#b565e0"] { --hc: #7a4a9e !important; }
+
+/* Pasek oceny */
+[data-theme="own"] .evalbar { background: var(--tusz); border-radius: 0; box-shadow: 0 0 0 1.5px var(--tusz); }
+[data-theme="own"] .evalbar .fill { background: #fff; }
+[data-theme="own"] .evalbar span { font-family: var(--druk); font-size: 11.5px; letter-spacing: 0; }
+[data-theme="own"] .evalbar span.w { color: var(--tusz); }
+[data-theme="own"] .evalbar span.b { color: #fff; }
+
+/* ---------- znaczki ocen: dobry ruch to strzałka w górę, błąd w dół; liczbę słupków rysuje marks.js ---------- */
+[data-theme="own"] .bdg { min-width: 1.5em; height: 1.7em; padding: .28em .2em 0; border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 26%, 100% 100%, 0 100%, 0 26%); }
+[data-theme="own"] .bdg.err { padding: 0 .2em .28em; clip-path: polygon(0 0, 100% 0, 100% 74%, 50% 100%, 0 74%); }
+[data-theme="own"] .bdg.ico:not(.board) { width: 1.5em; padding-left: 0; padding-right: 0; }
+[data-theme="own"] .bdg.sm { font-size: .72rem; margin-left: 4px; }
+[data-theme="own"] .bd .sq .bdg.board { top: 3%; right: 3%; width: 42%; height: 48%; padding: 6% 0 0; box-shadow: none; animation: stempel .2s ease-out .08s both; }
+[data-theme="own"] .bd .sq .bdg.board.err { padding: 0 0 6%; }
+[data-theme="own"] .bdg.ico.board svg { width: 74%; height: auto; }
+@keyframes stempel { from { transform: scale(1.9); opacity: 0; } }
+[data-theme="own"] .tr-msg > i > .bdg.bdg.bdg { width: 36px; height: 42px; }
+
+/* ---------- pełna analiza ---------- */
+/* Nagłówek w tuszu na całą szerokość; border-image maluje poza ramką i nie rozpycha strony. */
+[data-theme="own"] .sf-panel.full .sf-fullhead { color: #fff; background: var(--tusz); box-shadow: none; border-image: linear-gradient(var(--tusz), var(--tusz)) fill 0 / 0 / 12px 100vmax 0; margin-bottom: 14px; }
+[data-theme="own"] .sf-fullhead .ttl { font-family: var(--druk); font-size: 1.3rem; }
+[data-theme="own"] .sf-panel.full .sf-fullhead button { color: #fff; background: none; border: none; }
+[data-theme="own"] .sf-panel.full .sf-fullhead .fav-btn { -webkit-text-stroke: 0; }
+[data-theme="own"] .sf-panel.full .sf-fullhead .fav-btn.on { color: var(--zolty); }
+[data-theme="own"] .sf-fullhead a { color: #fff; }
+[data-theme="own"] .sf-fullhead :focus-visible { outline-color: var(--zolty); }
+[data-theme="own"] .sf-info { background: var(--card); border: 1px solid var(--grid); border-radius: 3px; }
+[data-theme="own"] .sf-kindhelp { background: var(--zolty-blady); }
+[data-theme="own"] .sf-sum td, [data-theme="own"] .sf-sum th { font-size: .95rem; }
+[data-theme="own"] .sf-mate { background: var(--loss); box-shadow: none; }
+[data-theme="own"] .sf-end { border: none; background: var(--blekit); }
+[data-theme="own"] .sf-end.L, [data-theme="own"] .sf-endchip.L { background: var(--roz); }
+[data-theme="own"] .sf-endchip { margin: 8px; border-radius: 3px; }
+[data-theme="own"] .best-mini, [data-theme="own"] .hint-mv, [data-theme="own"] .var-mv { border-radius: 3px; }
+[data-theme="own"] .best-mini.alt { border-color: #6a3fc9; color: #5c33b8; }
+[data-theme="own"] .alt-head b { color: #5c33b8; }
+[data-theme="own"] .var-mv.own { border-color: #6a3fc9; }
+[data-theme="own"] .var-mv.on, [data-theme="own"] .var-mv.own.on { background: #6a3fc9; color: #fff; }
+[data-theme="own"] :is(.best-mini.threat, .hint-mv.sug) { border-color: #b35a00; color: #8a4500; }
+[data-theme="own"] .sf-clk .clk { border-radius: 0; background: none; box-shadow: inset 0 0 0 1px var(--grid); }
+[data-theme="own"] .sf-headclk .clk { box-shadow: inset 0 0 0 1px #5a66a8; }
+[data-theme="own"] .sf-headclk .clk, [data-theme="own"] .sf-headclk .clk em { color: var(--na-tuszu); }
+[data-theme="own"] .sf-headclk .clk b { color: #fff; font-family: var(--druk); font-size: 1.1rem; }
+[data-theme="own"] .sf-headclk .clk { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 4px; padding: 2px 7px 5px; line-height: 1.15; font-size: .68rem; white-space: nowrap; }
+[data-theme="own"] .sf-headclk .clk b { grid-area: 2 / 1 / auto / -1; }
+[data-theme="own"] .sf-headclk .clk i { background: #3b478c; }
+[data-theme="own"] .sf-headclk .clk u { background: var(--zolty); }
+[data-theme="own"] .sf-headclk .clk.opp u { background: var(--na-tuszu); }
+[data-theme="own"] .sf-headclk .clk.low b { color: #ffb3ca; }
+[data-theme="own"] .sf-headclk .clk.low u { background: #ff8fb1; }
+
+/* Lista ruchów wygląda jak rubryki zapisu: numer, białe, czarne. */
+[data-theme="own"] .sf-movelist { background: var(--card); border: 1px solid var(--grid); }
+[data-theme="own"] .mvgrid { grid-template-columns: 2.8em 1fr 1fr; gap: 0; font-size: 1rem; }
+[data-theme="own"] .mvgrid > :not(.sf-endchip) { border-bottom: 1px solid var(--grid); }
+[data-theme="own"] .mvgrid .no { padding: 6px 8px 6px 0; border-right: 1px solid var(--grid); }
+[data-theme="own"] .mv { min-height: 34px; border-radius: 0; font-weight: 600; }
+[data-theme="own"] .mv.opp { font-weight: 400; color: var(--text); }
+[data-theme="own"] .mv.on { background: var(--zolty); color: var(--tusz); }
+[data-theme="own"] .mv.kh { border-radius: 0; }
+
+/* Przewijanie: jedno pole z czterema przedziałami, następny i poprzedni ruch w tuszu. */
+[data-theme="own"] .sf-nav { gap: 0; }
+[data-theme="own"] .sf-nav button { border-color: var(--tusz); border-radius: 0; }
+[data-theme="own"] .sf-nav button + button { margin-left: -1px; }
+[data-theme="own"] .sf-nav button:first-child { border-radius: 3px 0 0 3px; }
+[data-theme="own"] .sf-nav button:last-child { border-radius: 0 3px 3px 0; }
+[data-theme="own"] .sf-nav button.big { color: #fff; background: var(--tusz); }
+[data-theme="own"] .sf-nav button.big + .big { border-left-color: #7480bd; }
+[data-theme="own"] .sf-nav button.big:active { background: var(--accent); }
+[data-theme="own"] .sf-nav button.dim { opacity: 1; color: #8a93bd; }
+[data-theme="own"] .sf-nav button.big.dim { color: #6f7ab3; }
+[data-theme="own"] .sf-levels { border-radius: 3px; }
+
+@media (max-width: 760px) {
+  [data-theme="own"] .sf-panel.full .sf-fullhead { margin: 0; border-image-outset: 0 100vmax 0; }
+  [data-theme="own"] .sf-panel.full > .sf-evalchart { border-top: none; box-shadow: 0 6px 0 var(--bg); }
+  [data-theme="own"] .sf-panel.full .sf-ptabs button { font-size: 1.06rem; }
+  [data-theme="own"] .sf-panel.full:not(.training) .sf-side > .sf-info { background: none; border: none; }
+  [data-theme="own"] .sf-panel.full .sf-nav { border-top: none; }
+}
+
+/* ---------- zadania na pełnym ekranie ---------- */
+[data-theme="own"] .tr-full { background: linear-gradient(var(--tusz), var(--tusz)) 0 0 / 100% calc(max(8px, env(safe-area-inset-top)) + 50px) no-repeat, var(--bg); gap: 12px; }
+[data-theme="own"] .tr-head :is(b, button) { color: #fff; }
+[data-theme="own"] .tr-head button:hover { background: none; }
+[data-theme="own"] .tr-title b { font-size: 1.35rem; }
+[data-theme="own"] .tr-title span { color: var(--na-tuszu); }
+[data-theme="own"] .tr-segs { margin-top: 2px; }
+[data-theme="own"] .tr-segs i { height: 9px; border-radius: 0; background: var(--card); box-shadow: 0 0 0 1px var(--kreska); }
+[data-theme="own"] .tr-segs .ok { background: var(--win); }
+[data-theme="own"] .tr-segs .part { background: var(--draw); }
+[data-theme="own"] .tr-segs .fail { background: var(--loss); }
+[data-theme="own"] .tr-segs .cur { box-shadow: 0 0 0 1.5px var(--tusz); }
+[data-theme="own"] .tr-segs .cur:not(.ok, .part, .fail) { background: var(--zolty); }
+[data-theme="own"] .tr-msg { border: 1px solid var(--grid); }
+[data-theme="own"] .tr-msg b { font-family: var(--druk); font-size: 1.25rem; }
+[data-theme="own"] .tr-msg > i { border-radius: 0; }
+[data-theme="own"] .tr-msg.ask > i { background: var(--blekit); }
+[data-theme="own"] .tr-msg.good { background: var(--blekit); border-color: var(--accent); }
+[data-theme="own"] .tr-msg.bad { background: var(--roz); border-color: var(--loss); }
+[data-theme="own"] .tr-board { box-shadow: none; }
+[data-theme="own"] .tr-bar button { border-radius: 3px; font-size: 1.2rem; border-color: var(--tusz); }
+[data-theme="own"] .tr-ring { background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--card) 0); box-shadow: 0 0 0 1px var(--kreska); }
+[data-theme="own"] .tr-ring > div { background: var(--bg); box-shadow: 0 0 0 1px var(--kreska); }
+[data-theme="own"] .tr-ring b { font-size: 4.2rem; }
+
+/* ---------- nauka debiutu ---------- */
+[data-theme="own"] .ot { background: var(--card); border-color: var(--grid); }
+[data-theme="own"] .ot b { font-family: var(--druk); font-size: 1rem; font-weight: 600; line-height: 1.1; }
+[data-theme="own"] .ot.top { background: var(--zolty-blady); border-color: var(--tusz); }
+[data-theme="own"] .ot-bd em { border-radius: 0; top: 0; right: 0; background: var(--tusz); font-family: var(--druk); font-size: .85rem; }
+[data-theme="own"] .lp-title > b { font-size: 1.3rem; }
+[data-theme="own"] .lp-msg { border: 1px solid var(--grid); }
+[data-theme="own"] .lp-msg b { font-family: var(--druk); font-size: 1.2rem; line-height: 1.15; }
+[data-theme="own"] .lp-msg > i { border-radius: 3px; }
+[data-theme="own"] .lp-msg:not(.good, .bad) > i { background: var(--zolty); border: 1.5px solid var(--tusz); color: var(--tusz); }
+[data-theme="own"] .lp-head i { border-color: var(--kreska); }
+[data-theme="own"] .lp-msg.bad { background: var(--roz); border-color: var(--loss); }
+[data-theme="own"] .lp-msg.bad > i { border-color: var(--loss); background: var(--loss); }
+[data-theme="own"] .lp-hints button { border-radius: 3px; }
+[data-theme="own"] .lp-hints button b { font-family: var(--druk); font-size: 1.25rem; }
+[data-theme="own"] .lp-hints button[data-mv] { border-color: var(--hc, var(--grid)); background: var(--card); }
+[data-theme="own"] .lp-hints button[data-mv].top { border-color: var(--hc, var(--grid)); background: var(--blekit); }
+[data-theme="own"] .lp-bar button.on { color: var(--accent); }
+@media (max-width: 760px) {
+  [data-theme="own"] .learn-play { background: linear-gradient(var(--tusz), var(--tusz)) 0 0 / 100% calc(max(6px, env(safe-area-inset-top)) + 48px) no-repeat, var(--bg); }
+  [data-theme="own"] .learn-play > .lp-path { margin-top: 4px; }
+  [data-theme="own"] .lp-head > button, [data-theme="own"] .lp-title > b { color: #fff; }
+  [data-theme="own"] .lp-title label { color: var(--na-tuszu); }
+  [data-theme="own"] .lp-head > button:hover { background: none; }
+}
+
+/* ---------- pojedynek ---------- */
+[data-theme="own"] .duel-face { background: var(--card); border-width: 2px; }
+[data-theme="own"] .duel-face i { font-family: var(--druk); font-size: 2rem; }
+[data-theme="own"] .duel-score b { font-size: 3.6rem; font-weight: 600; }
+[data-theme="own"] .duel-score.long b { font-size: 2.6rem; }
+[data-theme="own"] .duel-form i { border-radius: 0; text-shadow: none; }
+[data-theme="own"] .duel-matches button { background: var(--card); border: 1px solid var(--grid); border-bottom: 4px solid var(--draw); }
+[data-theme="own"] .duel-key .me::before, [data-theme="own"] .duel-key .opp::after { border-radius: 0; }
+
+/* ---------- wykresy Plotly ---------- */
+[data-theme="own"] .rangeselector .button rect { stroke: var(--kreska) !important; }
+[data-theme="own"] .rangeselector .button rect[style*="29, 59, 189"] { fill: var(--zolty) !important; }
+[data-theme="own"] .heatmaplayer text { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+
+/* ---------- telefon w poziomie ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  [data-theme="own"] .sf-panel.full .sf-fullhead { margin: 0; border-image-outset: 0 100vmax 0 8px; }
+  [data-theme="own"] .sf-panel.full > .sf-evalchart { border-top: none; }
+  [data-theme="own"] .sf-panel.full .sf-ptabs button { font-size: 1.06rem; }
+}

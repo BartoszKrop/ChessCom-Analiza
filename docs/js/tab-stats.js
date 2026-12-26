@@ -1,5 +1,5 @@
 // Zakładka „Statystyki”: Ogólne, Historia, Czas.
-import { table, info, esc, wdlBar, state, metric, plGames, MONTHS_PL, isNarrow, SMALL_SAMPLE } from "./ui.js";
+import { table, info, esc, wdlBar, state, metric, plGames, MONTHS_PL, isNarrow, SMALL_SAMPLE, colorDot, num } from "./ui.js";
 import {
   timeResults, opponents, counts, pct, totalHours, mostCommon, reasonShares, monthGrid, groupWin, dayHourGrid, lengthBin, LENGTH_BINS,
   movePace, streakEffect,
@@ -36,10 +36,10 @@ export function tabStats(el, games) {
   const c = counts(games);
   el.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", c.n)}${metric("W / R / P", `${c.W} / ${c.D} / ${c.L}`)}
-    ${metric("Win%", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${totalHours(games)} h`)}</div>`);
+    ${metric("Win%", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${num(totalHours(games))} h`)}</div>`);
   const favW = mostCommon(games.filter((g) => g.color === "w").map((g) => g.group));
   const favB = mostCommon(games.filter((g) => g.color === "b").map((g) => g.group));
-  el.insertAdjacentHTML("beforeend", `<div class="callout"><b>Ulubione debiuty:</b><div class="fav"><span>⚪ <b>${esc(favW ? tOpening(favW, state.opLang) : "Brak")}</b></span><span>⚫ <b>${esc(favB ? tOpening(favB, state.opLang) : "Brak")}</b></span></div></div>`);
+  el.insertAdjacentHTML("beforeend", `<div class="callout"><b>Ulubione debiuty:</b><div class="fav"><span>${colorDot("w")}<b>${esc(favW ? tOpening(favW, state.opLang) : "Brak")}</b></span><span>${colorDot("b")}<b>${esc(favB ? tOpening(favB, state.opLang) : "Brak")}</b></span></div></div>`);
 
   const byMode = MODES.map((m) => [m, games.filter((g) => g.mode === m)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);
   for (const [m, list] of byMode) {
@@ -86,7 +86,8 @@ export function tabHist(el, games) {
     { type: "bar", name: "Przegrane", x: days, y: by("L"), marker: { color: css("--loss") } },
     { type: "bar", name: "Remisy", x: days, y: by("D"), marker: { color: css("--draw") } },
     { type: "bar", name: "Wygrane", x: days, y: by("W"), marker: { color: css("--win") } },
-  ], { barmode: "stack", xaxis: { type: "date", tickformat: b.label === "dzień" ? "%d.%m" : "%m.%Y" } });
+  ], { barmode: "stack", xaxis: { type: "date", tickformat: b.label === "dzień" ? "%d.%m" : "%m.%Y" },
+    yaxis: { tickformat: "d", ...(Math.max(...days.map((d, i) => by("W")[i] + by("D")[i] + by("L")[i])) <= 5 ? { dtick: 1 } : {}) } });
 
   el.insertAdjacentHTML("beforeend", "<h3>Wyniki miesięczne</h3>");
   const months = [...groupWin(games, (g) => g.month)].sort((a, b) => (a[0] < b[0] ? 1 : -1))

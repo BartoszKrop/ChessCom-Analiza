@@ -1,9 +1,9 @@
 // Dane gracza na ekranie: wczytanie, dociąganie nowych partii, rywal, ostatnio wyszukiwani i filtry.
-import { store, $, esc, state, toast } from "./ui.js";
+import { store, $, esc, state, toast, plGames } from "./ui.js";
 import { fetchPlayer, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
-import { showResults, switchTab, renderHeader, renderResults, renderTab } from "./shell.js";
-import { ensurePlotly } from "./charts.js";
+import { filterGames } from "./stats.js";
+import { showResults, switchTab, renderResults, renderTab } from "./shell.js";
 
 export function getRecent() {
   try { return JSON.parse(store.get("recent", "[]")) || []; } catch { return []; }
@@ -98,7 +98,6 @@ function openLatest() {
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
   if (!btn) return;
-  state.nextSfFull = true;
   state.nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
   btn.click();
   state.latestSession = btn.dataset.link || "x";
@@ -124,7 +123,6 @@ export async function startAnalysis(e, auto = false) {
   state.wantLatest = false; state.skipLatest = false;
   btn.disabled = true;
   showError($("#start-error"), null);
-  ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
   const srcs = state.scope === "single" ? [[n1, p1]] : [[n1, p1], [n2, p2]];
   try {
     // Gracz był już oglądany: od razu pokazujemy dane z pamięci, a nowe partie dociągamy w tle.
@@ -168,7 +166,9 @@ export function sync({ silent = false } = {}) {
       for (const [u, p] of data.sources) parts.push(await load(u, p, prog));
       const r = rival ? (await load(rival.user, rival.plat, prog)).games : null;
       if (state.data !== data) return; // w międzyczasie wybrano innego gracza
+      const had = new Set(data.games.map((g) => g.link));
       data.games = mergeGames(...parts.map((x) => x.games));
+      markFresh(data.games.filter((g) => g.link && !had.has(g.link)));
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
       if (added > 0 || !silent) applyNewGames(added, oldMax);
@@ -187,16 +187,28 @@ export function sync({ silent = false } = {}) {
 
 export let lastSync = 0;
 
+// Świeżo dociągnięte partie mają przez chwilę ramkę i podpis „nowa”.
+let freshTimer = 0;
+function markFresh(games) {
+  if (!games.length) return;
+  state.freshLinks = new Set(games.map((g) => g.link));
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => {
+    state.freshLinks = new Set();
+    document.querySelectorAll(".game-card.fresh").forEach((c) => { c.classList.remove("fresh"); c.querySelector(".gc-new")?.remove(); });
+  }, 6000);
+}
+
 // Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
-// Gdy ktoś właśnie ogląda partię na szachownicy albo listę partii, nie ruszamy zakładki (nowe dane pokażą się przy jej zmianie).
+// Otwarta analiza leży nad stroną, więc przerysowanie jej nie rusza.
 function applyNewGames(added, oldMax) {
   const preset = document.querySelector("#presets button.on");
   if (preset) setPreset(Number(preset.dataset.days));
   else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
-  const busy = $("#tab-content .sf-panel");
-  if (busy) renderHeader();
-  else renderResults();
+  const y = scrollY;
+  renderResults();
+  scrollTo(0, y); // przerysowanie nie może przenosić w inne miejsce listy
   if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
   else toast("Brak nowych partii");
 }
@@ -247,7 +259,7 @@ export function setPreset(days) {
   document.querySelectorAll("#presets button").forEach((b) => b.classList.toggle("on", Number(b.dataset.days) === days));
 }
 
-function resetFilters() {
+export function resetFilters() {
   setPreset(0);
   $("#f-mode").value = ""; $("#f-h1").value = 0; $("#f-h2").value = 23;
   $("#f-white").classList.add("on"); $("#f-black").classList.add("on");
@@ -273,6 +285,8 @@ export function readFilters(render = true) {
   if (!f.colors.length) parts.push("brak koloru!");
   if (f.hourMin > 0 || f.hourMax < 23) parts.push(`${f.hourMin}:00–${f.hourMax}:59`);
   $("#filter-summary").textContent = parts.length ? `· ${parts.join(" · ")}` : "";
+  const n = filterGames(state.data.games, f).length;
+  $("#f-done").textContent = n ? `Pokaż ${plGames(n)}` : "Brak partii dla tych filtrów";
   if (render) renderTab();
 }
 

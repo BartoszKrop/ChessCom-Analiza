@@ -1,7 +1,7 @@
 // Zakładka „Debiuty”: tabele i drzewko z własnych partii. Nauka debiutu jest w opening-trainer.js.
 import { sanMoves } from "./parse.js";
 import { cacheGet, cacheSet } from "./api.js";
-import { state, esc, wdlBar, info, table } from "./ui.js";
+import { state, esc, wdlBar, info, table, colorDot } from "./ui.js";
 import { Chess } from "../vendor/chess.js";
 import { renderBoard } from "./board.js";
 import { fmtEval } from "./viewer.js";
@@ -34,7 +34,7 @@ async function treeEval(eng, fen) {
 function openingTreeBox(el, games) {
   el.insertAdjacentHTML("beforeend", `
     <div class="tree">
-      <div class="seg small tree-color"><button data-c="w">⚪ Białe</button><button data-c="b">⚫ Czarne</button></div>
+      <div class="seg small tree-color"><button data-c="w">${colorDot("w")}Białe</button><button data-c="b">${colorDot("b")}Czarne</button></div>
       <div class="tree-side"><div class="board"></div>
         <div class="tree-nav"><button data-nav="start" aria-label="Pozycja początkowa">Od początku</button><button data-nav="back">Cofnij ruch</button></div></div>
       <div class="tree-main"></div>
@@ -170,7 +170,7 @@ export function tabOpen(el, games) {
   el.appendChild(grid);
   const cols = [{ key: "name", label: "Debiut" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar }];
   const openGames = (group, color) => { state.anaPreset = { group, color }; switchTab("ana"); };
-  for (const [c, label] of [["w", "⚪ Białe"], ["b", "⚫ Czarne"]]) {
+  for (const [c, label] of [["w", `${colorDot("w")}Białe`], ["b", `${colorDot("b")}Czarne`]]) {
     const box = document.createElement("div");
     grid.appendChild(box);
     box.insertAdjacentHTML("beforeend", `<h3>${label}</h3>`);

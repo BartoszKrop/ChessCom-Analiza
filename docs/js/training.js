@@ -3,7 +3,7 @@ import { badge, KIND, engine, whyFull } from "./analysis.js";
 import { cacheGet, cacheSet } from "./api.js";
 import { PROGRESS_KEY, posKey, record, progressStats, pickSeries } from "./progress.js";
 import { trainingItems, motifGroups, startTrainer } from "./trainer.js";
-import { esc } from "./ui.js";
+import { esc, uiIcon } from "./ui.js";
 
 export const trainMark = (kind, cls = "") => ({ html: badge(kind, cls), name: KIND[kind].name, color: KIND[kind].color });
 // Ćwiczenie błędów: ocena ruchu innego niż wskazany przez silnik i zapis postępów.
@@ -22,6 +22,13 @@ export async function saveResult(x, clean) {
   const prog = await loadProgress(), k = posKey(x);
   prog[k] = record(prog[k], clean);
   await cacheSet(PROGRESS_KEY, prog);
+  document.dispatchEvent(new Event("do-powtorki"));
+}
+
+// Ile pozycji z tych analiz czeka dziś na przećwiczenie (licznik na zakładce „Wnioski”).
+export async function dueCount(rs) {
+  const items = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, g: game })));
+  return progressStats(items, await loadProgress()).todo;
 }
 
 // Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), seriami.
@@ -38,7 +45,7 @@ export async function trainAllBox(out, rs, title = "") {
   const idle = () => {
     const { todo, known } = progressStats(items, prog);
     const chips = groups.length ? `<div class="recent bf-bar">${title ? "" : `<span class="recent-title">Ćwicz:</span>`}${[{ key: "", label: "Wszystko", items: every }, ...groups].map((x) => `<button type="button" data-m="${x.key}" class="${x.key === motif ? "on" : ""}" aria-pressed="${x.key === motif}">${esc(x.label)} ${x.items.length}</button>`).join("")}</div>` : "";
-    box.innerHTML = `${head}${chips}<button type="button" class="primary train-all">🎯 ${todo ? motif ? "Ćwicz ten motyw" : title ? "Zacznij serię" : "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
+    box.innerHTML = `${head}${chips}<button type="button" class="primary train-all">${uiIcon("cel", 18)} ${todo ? motif ? "Ćwicz ten motyw" : title ? "Zacznij serię" : "Ćwicz błędy z tych partii" : "Ćwicz jeszcze raz"}</button>
       <div class="info small">${todo ? `Do przećwiczenia: ${todo}` : "Na dziś wszystko przećwiczone"} · umiesz: ${known} z ${items.length}. Rozwiązane pozycje wracają po kilku dniach.</div>`;
     box.querySelector(".train-all").addEventListener("click", series);
     box.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {

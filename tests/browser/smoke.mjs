@@ -61,10 +61,13 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
 await context.addInitScript((t) => { if (t) localStorage.setItem("theme", t); localStorage.setItem("sfLevel", "fast"); localStorage.setItem("installDismissed", "1"); }, theme);
+let extra = 0;
 await context.route(/https:\/\//, (route) => {
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
   if (!m) return route.abort();
   const user = m[1], games = makeGames(user, user === "drugi" ? 20 : 45, user === "drugi" ? 2 : 0);
+  // Kolejne „nowe partie” po odświeżeniu (test dociągania).
+  if (user === "smoke") for (let i = 0; i < extra; i++) games.push({ ...games.at(-2), url: `https://www.chess.com/game/live/nowa${i}`, end_time: NOW + i + 1 });
   if (user === "drugi") games.slice(-4).forEach((g, i) => { (g.white.username === "drugi" ? g.black : g.white).username = "smoke"; g.url += `h${i}`; });
   const ym = (g) => new Date(g.end_time * 1000).toISOString().slice(0, 7).replace("-", "/");
   const json = !m[2] ? { username: user } : m[3] === "archives"
@@ -89,26 +92,53 @@ async function view(name, act, sel) {
   step = name;
   try {
     await act();
-    const box = page.locator(sel).first();
+    const box = page.locator(sel).filter({ visible: true }).first();
     await box.waitFor({ state: "visible" });
     if (!(await box.innerHTML()).trim()) errors.push(`[${name}] pusto: ${sel}`);
     await page.waitForTimeout(shots ? 700 : 150);
     if (shots) await page.screenshot({ path: `${shots}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: !(await page.locator("body.noscroll").count()) });
     console.log(`ok   ${name}`);
   } catch (e) {
-    errors.push(`[${name}] ${e.message.split("\n")[0]}`);
-    console.log(`BŁĄD ${name}`);
+    errors.push(`[${name}] ${e.message.split("\n").slice(0, 6).join(" | ")}`);
+    console.log(`BŁĄD ${name}: ${e.message.split("\n")[0]}`);
   }
 }
-const click = (sel) => () => page.locator(sel).first().click();
+const click = (sel) => () => page.locator(sel).filter({ visible: true }).first().click();
 const tab = (t) => click(`#tabs [data-tab="${t}"]`);
 
 await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
 await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
-await view("analiza-partii", click(".gc-sf"), ".sf-panel .sf-main");
-await view("pelna-analiza", click('.sf-panel .sf-fullbtn'), ".sf-panel.full .sf-main");
+await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
+// Obrót telefonu przy otwartej analizie: okno zostaje, plansza jest duża, a po zamknięciu strona się przewija.
+if (!desktop) await view("obrot-poziomo", async () => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(500);
+  const w = (await page.locator(".sf-panel.full .sf-boardwrap > .board").boundingBox())?.width || 0;
+  if (w < 340) throw new Error(`plansza w poziomie ma ${Math.round(w)} px`);
+}, ".sf-panel.full .sf-main");
+if (!desktop) await view("obrot-pionowo", async () => { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); }, ".sf-panel.full .sf-main");
 await view("zamkniecie-pelnej", click('.sf-panel.full .sf-fullhead [data-nav="full"]'), "#a-list .game-card");
+await view("wstecz-zamyka-analize", async () => {
+  await click(".gc-sf")();
+  await page.locator(".sf-panel.full .sf-main").waitFor();
+  await page.goBack();
+  await page.locator(".sf-panel").waitFor({ state: "detached" });
+  if (!page.url().startsWith(base)) throw new Error("„wstecz” wyszło ze strony");
+}, "#a-list .game-card");
+await view("dociagniecie-zostawia-filtry", async () => {
+  await page.fill("#a-opp:visible", "rywal1");
+  const before = await page.locator("#a-list:visible .game-card").count();
+  extra = 1;
+  await click("#refresh-btn")();
+  await page.locator(".game-card.fresh").first().waitFor({ state: "attached" }).catch(() => {});
+  await page.waitForTimeout(300);
+  if ((await page.locator("#a-opp:visible").inputValue()) !== "rywal1") throw new Error("zniknęło wyszukiwanie");
+  if ((await page.locator("#a-list:visible .game-card").count()) < before) throw new Error("lista po dociągnięciu jest krótsza");
+  await page.fill("#a-opp:visible", "");
+}, "#a-list .game-card");
+await view("bilans-rywala", click(".gc-name"), ".os .os-score");
+await view("bilans-zamkniecie", click(".os-close"), "#a-list .game-card");
 await view("analiza-zbiorcza", async () => {
   await click(".sf-batch summary")(); await page.selectOption("#b-n", "10"); await click("#b-go")();
   await page.locator("#b-out .train-all").waitFor({ timeout: 180000 });
@@ -116,6 +146,7 @@ await view("analiza-zbiorcza", async () => {
 await view("zadania", click("#b-out .train-all"), ".tr-full .tr-board .board");
 await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-note");
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
+await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
 await view("statystyki", tab("stats"), "#tab-content .sub-seg");
 await view("historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
@@ -131,6 +162,20 @@ await view("pojedynek", async () => { await page.fill("#rival-nick", "drugi"); a
 for (const t of ["cana", "cins", "copen", "cstats"]) await view(`porownanie-${t}`, tab(t), "#tab-content > *");
 await view("porownanie-historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("porownanie-czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
+await view("link-do-ruchu", async () => {
+  const { encodeShare } = await import("../../docs/js/share.js");
+  const code = await encodeShare({ color: "w", result: "W", opp: "kolega", pgn: "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#", platform: "Chess.com", mode: "Blitz" }, "autor", 5);
+  const other = await context.browser().newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const p = await other.newPage();
+  p.on("pageerror", (e) => errors.push(`[link-do-ruchu] ${e.message}`));
+  await p.goto(`${base}#partia=${code}`);
+  await p.locator(".sf-panel.full .sf-main").waitFor({ timeout: 60000 });
+  if (!(await p.locator(".sf-panel").innerText()).includes("kolega")) errors.push("[link-do-ruchu] brak nicku rywala");
+  if (shots) await p.screenshot({ path: `${shots}/link-do-ruchu.png` });
+  await p.locator(".sf-panel .sf-fullhead .sf-close").click();
+  await p.locator("#start-form").waitFor();
+  await other.close();
+}, "#tab-content");
 await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("zmiana-gracza", click("#change-btn"), "#recent");

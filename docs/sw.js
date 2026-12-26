@@ -5,7 +5,7 @@
 //    albo sieć nie odpowiada przez 3 s (słaby zasięg), wtedy nowa wersja zapisuje się w tle na następny raz;
 // 3) Plotly (własna kopia w vendor/, CDN tylko zapas) trzyma w cache (duży plik, rzadko się zmienia).
 // Zapytań do API Chess.com i Lichess nie dotyka.
-const CACHE = "chessstats-v157";
+const CACHE = "chessstats-v183";
 const SLOW_MS = 3000;
 let slowUntil = 0; // po jednym wolnym pliku kolejne przez chwilę od razu z cache (strona to kilka fal plików)
 const CDN_CACHE = "chessstats-cdn-v1";
@@ -43,7 +43,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Własna kopia Plotly (4,5 MB, nie zmienia się): najpierw cache, bez sprawdzania sieci przy każdym starcie.
+  // Własna kopia Plotly (1,4 MB, nie zmienia się): najpierw cache, bez sprawdzania sieci przy każdym starcie.
   if (url.pathname.endsWith("/vendor/plotly/plotly.min.js")) {
     e.respondWith((async () => {
       const hit = await caches.match(req);

@@ -1,5 +1,5 @@
 // Zakładki porównania z rywalem (pojedynek rysuje duelview.js).
-import { names, table, shortName, metric, info, state, esc, isNarrow, MONTHS_PL, plGames, store, toast } from "./ui.js";
+import { names, table, shortName, metric, info, state, esc, isNarrow, MONTHS_PL, plGames, store, toast, colorDot, num } from "./ui.js";
 import { winBar, css, plot, chartBox, LINE50, eloTraces, eloLayout, activityBucket } from "./charts.js";
 import {
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, counts, pct, totalHours, reasonShares,
@@ -78,7 +78,7 @@ export function tabCompareStats(el, g1, g2) {
     ${metric("Win%", `${pct(c1.W, c1.n)}% / ${pct(c2.W, c2.n)}%`)}
     ${metric("Remisy", `${pct(c1.D, c1.n)}% / ${pct(c2.D, c2.n)}%`)}
     ${metric("Porażki", `${pct(c1.L, c1.n)}% / ${pct(c2.L, c2.n)}%`)}
-    ${metric("Czas gry", `${totalHours(g1)} h / ${totalHours(g2)} h`)}</div>`);
+    ${metric("Czas gry", `${num(totalHours(g1))} h / ${num(totalHours(g2))} h`)}</div>`);
 
   const grid = document.createElement("div");
   grid.className = "grid3";
@@ -154,7 +154,7 @@ function rivalPlanBox(el, g1, g2) {
   const draw = (eng) => {
     const name = (path) => { if (!eng) return null; const c = new Chess(), fens = [c.fen()]; try { for (const m of path) { c.move(m); fens.push(c.fen()); } } catch { return null; } return eng.openingName(fens); };
     const row = (x, good) => { const nm = name(x.path); return `<div class="fc"><span class="ii ${good ? "good" : "bad"}">${good ? "▲\uFE0E" : "▼\uFE0E"}</span><span><b>${esc(nm || fmtPath(x.path))}</b>${nm ? `<small>${esc(fmtPath(x.path))}</small>` : ""}<small>Ty ${x.me.score}% punktów (${plGames(x.me.n)}), ${esc(shortName(u2, 14))} ${x.opp.score}% (${plGames(x.opp.n)})</small></span></div>`; };
-    box.innerHTML = `<h3>Plan na rywala: ${esc(shortName(u2, 18))}</h3>${plans.map((p) => `<h4>${p.c === "w" ? "⚪ Gdy grasz białymi" : "⚫ Gdy grasz czarnymi"}</h4>${p.facts.map((f) => `<div class="muted">${f}</div>`).join("")}${
+    box.innerHTML = `<h3>Plan na rywala: ${esc(shortName(u2, 18))}</h3>${plans.map((p) => `<h4>${p.c === "w" ? `${colorDot("w")}Gdy grasz białymi` : `${colorDot("b")}Gdy grasz czarnymi`}</h4>${p.facts.map((f) => `<div class="muted">${f}</div>`).join("")}${
       p.play.map((x) => row(x, true)).join("")}${p.avoid.map((x) => row(x, false)).join("")}${p.play.length || p.avoid.length ? "" : `<div class="muted">Za mało wspólnych linii z wyraźną różnicą.</div>`}`).join("")}
       ${tips.length ? `<h4>Słabości rywala</h4>${tips.map((x) => `<div>${esc(x)}</div>`).join("")}` : ""}
       <div class="muted fc-hint">▲ wypadasz tu lepiej niż zwykle, a rywal gorzej. ▼ odwrotnie, więc lepiej unikać. Liczą się linie, które obaj graliście co najmniej 4 razy: przy kilku partiach to tylko wskazówka.</div>`;
@@ -170,7 +170,7 @@ export function tabCompareOpen(el, g1, g2) {
   const grid = document.createElement("div");
   grid.className = "grid2";
   el.appendChild(grid);
-  for (const [c, label] of [["w", "⚪ Białe"], ["b", "⚫ Czarne"]]) {
+  for (const [c, label] of [["w", `${colorDot("w")}Białe`], ["b", `${colorDot("b")}Czarne`]]) {
     const box = document.createElement("div");
     grid.appendChild(box);
     box.insertAdjacentHTML("beforeend", `<h3>${label}</h3>`);

@@ -22,6 +22,9 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `tab-insights.js`, `tab-stats.js` | zakładki „Wnioski” i „Statystyki” (Ogólne, Historia, Czas) |
 | `tab-openings.js`, `opening-trainer.js` | zakładka „Debiuty” i drzewko; nauka debiutu (`learnBox`) |
 | `tab-compare.js` | zakładki porównania z rywalem |
+| `share.js` | link do jednej partii i ruchu (cała partia w linku), z testem |
+| `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
+| `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |
 | `parse.js`, `stats.js`, `math.js`, `noise.js` | wspólny format partii, statystyki, wzory, test przypadku |
@@ -34,7 +37,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `duel.js`, `duelview.js` | pojedynek: obliczenia i widok |
 | `i18n.js`, `install.js`, `polish.js`, `awake.js`, `nozoom.js`, `backup.js` | tłumaczenia debiutów, instalacja, animacje i gesty, wygaszanie ekranu, blokada przybliżania, kopia zapasowa |
 
-Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`.
+Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`; motyw „Autorski” („Blankiet”) w całości w `own.css`, wczytywanym na końcu.
 
 ## Każda zmiana w `docs/`
 

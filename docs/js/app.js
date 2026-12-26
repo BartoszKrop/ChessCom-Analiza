@@ -1,11 +1,13 @@
 // Start strony: podpięcie przycisków, service worker, wykrywanie nowej wersji, parametry z adresu.
 // Tego pliku nie importuj z innych modułów (bez mapy importów wczytałby się drugi raz).
-import { isNarrow, $, store, state, toast } from "./ui.js";
+import { isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
 import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
+import { openLayer } from "./layers.js";
+import { openSfPanel } from "./analysis.js";
+import { decodeShare, SHARE_PREFIX } from "./share.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer } from "./api.js";
-import { ensurePlotly } from "./charts.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
 import { disablePageZoom } from "./nozoom.js";
@@ -14,6 +16,25 @@ let wasNarrow = isNarrow();
 window.addEventListener("resize", () => {
   if (isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); renderTab(); }
 });
+
+// Link do jednej partii (#partia=…): otwiera się sama analiza, bez wczytywania czyjegokolwiek konta.
+async function openShared() {
+  if (!location.hash.startsWith(SHARE_PREFIX)) return false;
+  try {
+    const { game, ply } = await decodeShare(location.hash.slice(SHARE_PREFIX.length));
+    state.nextSfPly = ply;
+    openSfPanel(null, game);
+  } catch {
+    toast("Ten link do partii jest uszkodzony.");
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  return true;
+}
+// Po zamknięciu partii z linku adres wraca do zwykłego (odświeżenie nie otwiera jej znowu).
+document.addEventListener("zamknieta-partia", () => setTimeout(() => {
+  if (location.hash.startsWith(SHARE_PREFIX)) history.replaceState(null, "", location.pathname + location.search);
+}, 300));
+window.addEventListener("hashchange", openShared);
 
 async function init() {
   initBackup();
@@ -44,6 +65,17 @@ async function init() {
     $(s).addEventListener("input", () => { $("#f-hours-label").textContent = `${Math.min($("#f-h1").value, $("#f-h2").value)}:00 – ${Math.max($("#f-h1").value, $("#f-h2").value)}:59`; });
     $(s).addEventListener("change", () => readFilters());
   });
+  // Telefon: otwarte filtry to arkusz od dołu; strona pod nim się nie przewija.
+  const filters = $("#filters"), closeFilters = () => { filters.open = false; };
+  let leaveSheet = null;
+  filters.addEventListener("toggle", () => {
+    const sheet = filters.open && bottomNav();
+    document.body.classList.toggle("sheet-open", sheet);
+    if (sheet) leaveSheet ||= openLayer(closeFilters);
+    else if (leaveSheet) { const leave = leaveSheet; leaveSheet = null; leave(); }
+  });
+  $("#f-done").addEventListener("click", closeFilters);
+  filters.querySelector(".filters-back").addEventListener("click", closeFilters);
   document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { setPreset(Number(b.dataset.days)); readFilters(); }));
   $("#share-btn").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("Link skopiowany"); }
@@ -84,6 +116,8 @@ async function init() {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
   setTimeout(checkVersion, 4000);
   ["#f-white", "#f-black"].forEach((s) => $(s).addEventListener("click", () => { $(s).classList.toggle("on"); readFilters(); }));
+
+  if (await openShared()) return;
 
   // Link z nickiem (?user=...&platform=...) od razu uruchamia analizę i działa jako zakładka.
   const q = new URLSearchParams(location.search);
@@ -137,11 +171,6 @@ const resumeSync = () => {
 };
 window.addEventListener("pageshow", (e) => { if (e.persisted) resumeSync(); });
 window.addEventListener("focus", resumeSync);
-
-// Ktoś już coś oglądał: bibliotekę wykresów wczytujemy w wolnej chwili, żeby pierwsze wykresy były od razu.
-if (getRecent().length || new URLSearchParams(location.search).get("user")) {
-  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => ensurePlotly().catch(() => {}));
-}
 
 initSwipeTabs();
 initToTop();

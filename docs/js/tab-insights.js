@@ -92,7 +92,7 @@ export function tabInsights(el, allGames) {
       trainAllBox(trainBox, full, "Ćwicz swoje błędy");
     };
     // Otwarta partia albo ćwiczenia: nie podmieniamy ich pod ręką.
-    if (!el.querySelector(".sf-panel") && !document.querySelector(".tr-full")) return paint();
+    if (!document.querySelector(".sf-panel, .tr-full")) return paint();
     prog.innerHTML = `<button type="button" class="link-btn">Pokaż nowe wnioski (${rs.length} partii)</button>`;
     prog.firstElementChild.addEventListener("click", () => { prog.innerHTML = ""; paint(); });
   };

@@ -1,10 +1,11 @@
 // Wykresy: wczytywanie Plotly, wspólny wygląd, paski wygranych i ranking.
 import { isNarrow, esc, plGames, SMALL_SAMPLE } from "./ui.js";
 
-// Plotly (duży plik) ładujemy dopiero przy pierwszym wykresie, żeby strona startowa była lekka.
+// Plotly (duży plik) ładujemy dopiero przy pierwszym wykresie, żeby strona startowa i lista partii były lekkie.
+// W docs/vendor leży mniejsza paczka „cartesian” (2.35.2): ma słupki, linie i mapę ciepła, których tu używamy.
 // Najpierw własna kopia (docs/vendor/plotly), bo CDN bywa blokowany na komputerach (adblock, firmowa sieć);
 // CDN jest tylko zapasem.
-const PLOTLY_URLS = ["vendor/plotly/plotly.min.js", "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"];
+const PLOTLY_URLS = ["vendor/plotly/plotly.min.js", "https://cdn.jsdelivr.net/npm/plotly.js-cartesian-dist-min@2.35.2/plotly-cartesian.min.js"];
 let plotlyPromise = null;
 function loadScript(src) {
   return new Promise((resolve, reject) => {

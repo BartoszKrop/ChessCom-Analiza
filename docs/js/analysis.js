@@ -1,12 +1,13 @@
-// Analiza jednej partii: uruchomienie silnika, poziomy, panel pod kartą partii oraz znaczki i opisy ruchów. Sam podgląd rysuje viewer.js.
+// Analiza jednej partii: uruchomienie silnika, poziomy, pełnoekranowe okno oraz znaczki i opisy ruchów. Sam podgląd rysuje viewer.js.
 import { cacheGet, cacheSet, cacheDel, keepStorage } from "./api.js";
 import { analysisKey, isStale } from "./rules.js";
 import { marksFor } from "./marks.js";
-import { endLatestSession } from "./session.js";
-import { state, esc } from "./ui.js";
+import { state, esc, uiIcon } from "./ui.js";
 import { keepAwake } from "./awake.js";
 import { sfViewer } from "./viewer.js";
 import { bigErrors } from "./batch.js";
+import { renderBoard } from "./board.js";
+import { openLayer } from "./layers.js";
 
 export let engineMod = null;
 export async function engine() {
@@ -59,34 +60,73 @@ export const whyFull = (p) => (p.mine === false
 export const isBadMove = (p) => p.mine && ["blunder", "mistake", "miss", "mate"].includes(p.kind);
 export const moveLabel = (p, i) => `${p.no}.${i % 2 ? ".." : ""} ${p.san}`;
 
-// Otwiera (albo zamyka) panel analizy zaraz pod `anchor`.
+// Analiza to zawsze pełny ekran: karta (`anchor`) rośnie w okno, a po zamknięciu okno zwija się w to samo miejsce listy.
 export async function openSfPanel(anchor, g) {
-  const next = anchor.nextElementSibling;
-  if (next?.classList.contains("sf-panel")) {
-    const same = next.dataset.link === g.link;
-    next.remove();
-    if (same) { endLatestSession(); return; }
-  }
+  document.querySelectorAll(".sf-panel").forEach((p) => { if (p.classList.contains("closing")) removePanel(p); else p._dismiss?.(true); });
   const panel = document.createElement("div");
-  panel.className = "sf-panel card";
+  panel.className = "sf-panel card full";
   panel.dataset.link = g.link;
-  anchor.after(panel);
-  const depth = state.nextSfDepth, full = state.nextSfFull; state.nextSfDepth = null; state.nextSfFull = false;
+  panel.tabIndex = -1;
+  panel._anchor = anchor;
+  const depth = state.nextSfDepth; state.nextSfDepth = null;
   if (state.nextSfPly) panel.dataset.ply = state.nextSfPly;
   state.nextSfPly = 0;
+  document.body.appendChild(panel);
+  document.body.classList.add("noscroll");
+  // Okno pojawia się od razu (szkielet z planszą startową), silnik wczytuje się już w środku.
+  panel.innerHTML = waitHtml(g);
+  panel.focus({ preventScroll: true });
+  panel.addEventListener("click", (e) => { if (e.target.closest(".sf-wait-close")) closePanel(panel); });
+  panel.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.querySelector(".sf-wait, .error")) closePanel(panel); });
+  // _dismiss(true): od razu, bez animacji (otwiera się inne okno). „Wstecz”, ✕ i Escape zwijają okno w kartę.
+  let instant = false;
+  const dismiss = openLayer(() => (instant ? removePanel(panel) : collapse(panel)));
+  panel._dismiss = (now = false) => { instant = now; dismiss(); };
+  grow(panel, anchor);
   // Przerwana wcześniej głębsza analiza ma pierwszeństwo przed szybką: kończymy ją, zamiast liczyć od nowa płycej.
   const part = depth ? await engine().then((e) => e.partialDepth(g)).catch(() => 0) : 0;
   if (!panel.isConnected) return;
-  // Od razu widać planszę: przewijamy przy otwarciu i jeszcze raz po analizie, chyba że w międzyczasie ktoś sam przewinął stronę.
-  let moved = false;
-  const onMove = () => { moved = true; };
-  const evs = ["touchmove", "wheel"];
-  evs.forEach((t) => addEventListener(t, onMove, { passive: true }));
-  const show = () => panel.isConnected && !moved && !panel.classList.contains("full") && panel.scrollIntoView({ behavior: "smooth", block: "start" });
-  show();
-  await runSf(panel, g, part > depth ? part : depth, full);
-  show();
-  evs.forEach((t) => removeEventListener(t, onMove));
+  await runSf(panel, g, part > depth ? part : depth);
+}
+
+// Prostokąt karty jako przekształcenie całego ekranu; null, gdy karty nie widać.
+function cardTransform(anchor) {
+  const r = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
+  if (!r || !r.width || r.bottom < 0 || r.top > innerHeight) return null;
+  return `translate(${r.left}px, ${r.top}px) scale(${r.width / innerWidth}, ${r.height / innerHeight})`;
+}
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const GROW = { duration: 250, easing: "cubic-bezier(.2, .7, .2, 1)" };
+function grow(panel, anchor) {
+  const from = cardTransform(anchor);
+  if (!from || reducedMotion() || !panel.animate) return;
+  panel.animate([{ transformOrigin: "0 0", transform: from, opacity: 0.4 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }], GROW);
+}
+
+// Usunięcie okna bez animacji (także przerwanie trwającego liczenia).
+function removePanel(panel) {
+  if (panel.dataset.link.startsWith("share:")) document.dispatchEvent(new Event("zamknieta-partia"));
+  panel._dismiss = null;
+  panel._run = (panel._run || 0) + 1;
+  if (panel.querySelector(".progress")) engineMod?.cancelAnalysis();
+  panel._ctl?.abort();
+  if (document.fullscreenElement === panel) document.exitFullscreen().catch(() => {});
+  panel.remove();
+  if (!document.querySelector(".sf-panel.full:not(.closing), .tr-full")) document.body.classList.remove("noscroll");
+}
+
+// Zamknięcie przez użytkownika: okno zwija się w kartę, z której się otworzyło.
+export const closePanel = (panel) => panel._dismiss?.();
+function collapse(panel) {
+  if (!panel.isConnected || panel.classList.contains("closing")) return;
+  panel.classList.add("closing");
+  document.body.classList.remove("noscroll");
+  const to = cardTransform(panel._anchor);
+  if (!to || reducedMotion() || !panel.animate) return removePanel(panel);
+  panel._run = (panel._run || 0) + 1;
+  if (panel.querySelector(".progress")) engineMod?.cancelAnalysis();
+  panel.animate([{ transformOrigin: "0 0", transform: "none", opacity: 1 }, { transformOrigin: "0 0", transform: to, opacity: 0.2 }], GROW).finished
+    .catch(() => {}).then(() => removePanel(panel));
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.
@@ -103,17 +143,19 @@ export const levelPicker = (eng, depth) => `<div class="sf-levels" role="group" 
 
 // depth: null = pokaż zapisaną analizę albo licz na wybranym poziomie; liczba = licz na tej głębokości.
 // fresh: licz od nowa mimo zapisu; po anulowaniu wraca poprzednia analiza.
-async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) {
+async function runSf(panel, g, depth = null, fresh = false) {
   const run = (panel._run = (panel._run || 0) + 1);
   const eng = await engine().catch(() => null);
   const target = depth || (eng ? sfLevel(eng).depth : 16);
-  panel.innerHTML = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>
+  if (panel._run !== run || !panel.isConnected) return; // zamknięto, zanim silnik się wczytał
+  const bar = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>
     <div class="sf-runbar">${eng ? levelPicker(eng, target) : ""}<button class="link-btn sf-cancel">Anuluj</button></div>`;
+  panel.innerHTML = waitHtml(g, bar);
   panel.querySelector(".sf-cancel").addEventListener("click", () => eng?.cancelAnalysis());
   panel.querySelectorAll(".sf-levels [data-level]").forEach((b) => b.addEventListener("click", () => {
     const l = eng.LEVELS.find((x) => x.id === b.dataset.level);
     setSfLevel(l.id);
-    if (l.depth !== target) runSf(panel, g, l.depth, reopenFull, fresh);
+    if (l.depth !== target) runSf(panel, g, l.depth, fresh);
   }));
   let release = null;
   try {
@@ -132,13 +174,24 @@ async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) 
     if (panel._run !== run) return; // w międzyczasie wybrano inny poziom
     if (!res) res = await eng.cachedAnalysis(g); // anulowano: wracamy do wcześniejszej analizy, jeśli jest
     if (panel._run !== run) return;
-    if (!res) return panel.remove();
-    sfViewer(panel, g, res, eng, (d, full, again) => runSf(panel, g, d, full, again));
-    if (reopenFull) panel._openFull?.();
+    if (!res) return closePanel(panel);
+    sfViewer(panel, g, res, eng, (d, again) => runSf(panel, g, d, again), () => closePanel(panel));
+    if (!saved) { state.analysisRev++; document.dispatchEvent(new Event("do-powtorki")); }
     markSf(g.link, res);
   } catch (err) {
-    panel.innerHTML = `<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
+    panel.innerHTML = `${headHtml()}<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
   } finally { release?.(); }
+}
+
+// Szkielet pełnej analizy na czas liczenia: nagłówek, plansza z pozycji startowej, pasek postępu i nieaktywne strzałki.
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const headHtml = () => `<div class="sf-fullhead"><b class="ttl">Pełna analiza</b><div class="sf-headclk"></div><button type="button" class="sf-close sf-wait-close" aria-label="Zamknij pełną analizę">${uiIcon("zamknij")}</button></div>`;
+function waitHtml(g, under = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>`) {
+  const board = document.createElement("div");
+  renderBoard(board, { fen: START_FEN, flip: g.color === "b" });
+  return `${headHtml()}
+    <div class="sf-wait"><div class="board">${board.innerHTML}</div>${under}
+      <div class="sf-nav">${["poczatek", "wstecz", "dalej", "koniec"].map((x) => `<button type="button" disabled aria-hidden="true">${uiIcon(x)}</button>`).join("")}</div></div>`;
 }
 
 // Przycisk analizy na karcie partii: po analizie pokazuje celność.
@@ -146,7 +199,7 @@ export function markSf(link, res) {
   document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => {
     const acc = Math.round(res.accuracy), n = bigErrors(res); // błędy rażące razem z przeoczonymi matami
     b.classList.add("done");
-    b.innerHTML = n ? `<b>${acc}%</b> · <b class="gc-err">${n} ${markHtml("blunder")}</b>` : `Celność <b>${acc}%</b>`;
+    b.innerHTML = n ? `<b>${acc}%</b> <b class="gc-err">${n} ${markHtml("blunder")}</b>` : `<b>${acc}%</b>`;
     b.title = `Celność ${acc}%, błędy rażące: ${n}`;
     b.setAttribute("aria-label", b.title);
   });

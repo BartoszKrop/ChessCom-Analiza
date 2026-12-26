@@ -260,7 +260,8 @@ tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 
 /* Pełny ekran, trener, animacje, ikony SVG */
 body.noscroll { overflow: hidden; }
-.sf-panel.full { position: fixed; inset: 0; z-index: 100; margin: 0; border-radius: 0; overflow: auto; background: var(--bg); padding: 16px max(16px, 3vw); animation: fadeIn .18s ease; }
+.sf-panel.full { position: fixed; inset: 0; z-index: 100; margin: 0; border-radius: 0; overflow: auto; background: var(--bg); padding: 16px max(16px, 3vw); }
+.sf-panel.full.closing { pointer-events: none; }
 .sf-panel.full .sf-main { grid-template-columns: minmax(0, min(calc(100dvh - 130px), 68vw)) minmax(0, 1fr); margin-top: 0; justify-content: center; }
 .sf-panel.full .sf-boardwrap { width: 100%; }
 .sf-panel.full .sf-movelist { max-height: 46vh; }
@@ -380,7 +381,6 @@ body.noscroll #to-top { display: none; }
 @media (max-width: 760px) { .sf-panel.full > .sf-evalchart { height: 130px; } .sf-panel.full .sf-main { grid-template-columns: 1fr; } }
 .sf-source { font-size: .75rem; opacity: .8; }
 /* Zwykły widok analizy bez wykresu oceny: wykres jest w pełnym ekranie (⛶), nad planszą. */
-.sf-panel:not(.full) > .sf-evaltitle, .sf-panel:not(.full) > .sf-evalchart { display: none; }
 /* Koniec partii w analizie */
 .sf-end { display: flex; align-items: center; gap: 6px; padding: 6px 10px; margin: -2px -4px 2px; border-radius: 6px; font-size: .95rem; background: rgba(127, 127, 127, .15); border-left: 4px solid var(--draw); animation: popUp2 .25s ease both; }
 .sf-end.W { border-left-color: var(--win); background: color-mix(in srgb, var(--win) 18%, transparent); }
@@ -396,13 +396,6 @@ body.noscroll #to-top { display: none; }
 /* Szkielet na czas liczenia: plansza mieści się na ekranie razem z paskiem postępu i strzałkami. */
 .sf-wait { width: 100%; max-width: min(560px, calc(100dvh - 250px)); margin: 0 auto; }
 .sf-wait .sf-nav button:disabled { opacity: .35; }
-.sf-fullbtn { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; margin-top: 10px; min-height: 52px; padding: 6px 12px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-weight: 700; font-size: 1rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
-.sf-fullbtn small { font-weight: 500; font-size: .75rem; opacity: .85; }
-:is([data-theme="neon"], [data-theme="own"]) .sf-fullbtn { color: #0a0a14; }
-.sf-acc { font-size: .9rem; color: var(--muted); padding: 2px 2px 0; }
-.sf-acc b { color: var(--text); }
-.sf-panel:not(.full) .sf-sum, .sf-panel:not(.full) .sf-kindhelp, .sf-panel:not(.full) .sf-movelist, .sf-panel:not(.full) .sf-tools [data-nav=full] { display: none; }
-.sf-panel.full .sf-fullbtn, .sf-panel.full .sf-acc { display: none; }
 .sf-panel.full { padding-top: max(10px, env(safe-area-inset-top)); }
 .sf-panel.full .sf-fullhead { order: -3; display: flex; align-items: center; justify-content: flex-start; position: sticky; top: calc(-1 * max(10px, env(safe-area-inset-top))); z-index: 5; margin: 0 0 6px; padding: 4px 0; background: var(--bg); font-size: 1.05rem; }
 .sf-close { margin-left: 0; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 1.1rem; }
@@ -413,14 +406,7 @@ body.noscroll #to-top { display: none; }
 @media (max-width: 760px) { .sf-panel.full .sf-main { grid-template-columns: 1fr; } }
 
 /* Zwykły widok analizy: tylko plansza, przewijanie i wejście w pełną analizę. Opisy są w pełnej analizie. */
-.sf-panel:not(.full) > .sf-source { display: none; }
 /* Ćwiczenia i skok do błędu są w pełnej analizie; tu zostaje tylko celność i tabelka rodzajów ruchów. */
-.sf-panel:not(.full):not(.training) .sf-tools,
-.sf-panel:not(.full):not(.training) .sf-info,
-.sf-panel:not(.full):not(.training) .sf-acc { display: none; }
-.sf-panel:not(.full):not(.training) .sf-sum { display: table; margin-top: 0; }
-.sf-panel:not(.full):not(.training) .sf-kindhelp:not(.hidden) { display: grid; }
-.board { position: relative; }
 .sf-boardend { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); z-index: 4; padding: 6px 14px; border-radius: 999px; white-space: nowrap; font-weight: 700; font-size: .9rem; color: #fff; background: rgba(30, 30, 30, .85); box-shadow: 0 4px 14px rgba(0, 0, 0, .4); backdrop-filter: blur(4px); pointer-events: none; animation: popUp2 .25s ease both; }
 .sf-boardend.W { background: color-mix(in srgb, var(--win) 88%, #000); }
 .sf-boardend.L { background: color-mix(in srgb, var(--loss) 88%, #000); }
@@ -428,18 +414,6 @@ body.noscroll #to-top { display: none; }
 .evalbar .fill { transition: height .35s cubic-bezier(.2, .8, .2, 1); }
 
 /* Przycisk „Pełna analiza”: karta z ikoną, opisem i strzałką. */
-.sf-fullbtn { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; margin-top: 12px; min-height: 60px; padding: 10px 14px 10px 10px; text-align: left; color: var(--text); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--card)), color-mix(in srgb, var(--accent) 8%, var(--card))); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 14px; box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 4px 14px rgba(0, 0, 0, .18); font-size: 1rem; transition: transform .12s ease, border-color .15s ease, background .15s ease; }
-.sf-fullbtn:hover { border-color: var(--accent); }
-.sf-fullbtn:active { transform: scale(.985); }
-.sf-fullbtn .ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #fff; }
-.sf-fullbtn .ico svg { width: 24px; height: 24px; }
-.sf-fullbtn .txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.sf-fullbtn .txt b { font-size: 1rem; font-weight: 700; }
-.sf-fullbtn .txt small { font-size: .78rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sf-fullbtn .chev { flex: none; font-size: 1.6rem; line-height: 1; color: var(--accent); transition: transform .15s ease; }
-.sf-fullbtn:hover .chev { transform: translateX(3px); }
-:is([data-theme="neon"], [data-theme="own"]) .sf-fullbtn { color: var(--text); }
-:is([data-theme="neon"], [data-theme="own"]) .sf-fullbtn .ico { color: #0a0a14; }
 .evalbar span.w { color: #403d39; }
 .evalbar span.b { color: #f1f1f1; }
 
@@ -539,7 +513,6 @@ body.noscroll #to-top { display: none; }
   .sf-panel.full > .sf-source { grid-area: source; margin-top: 10px; }
   .sf-panel.full .sf-nav button { min-height: 52px; }
 }
-@media (min-width: 1000px) { .sf-panel:not(.full) .sf-main { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); } }
 
 /* Przeciąganie figur: podnoszona figura podąża za kursorem lub palcem. */
 .bd { user-select: none; -webkit-user-select: none; }

@@ -105,8 +105,7 @@ const tab = (t) => click(`#tabs [data-tab="${t}"]`);
 
 await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
 await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
-await view("analiza-partii", click(".gc-sf"), ".sf-panel .sf-main");
-await view("pelna-analiza", click('.sf-panel .sf-fullbtn'), ".sf-panel.full .sf-main");
+await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
 await view("zamkniecie-pelnej", click('.sf-panel.full .sf-fullhead [data-nav="full"]'), "#a-list .game-card");
 await view("analiza-zbiorcza", async () => {

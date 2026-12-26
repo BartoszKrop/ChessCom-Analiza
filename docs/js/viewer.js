@@ -67,7 +67,9 @@ function summaryTable(r) {
 }
 
 const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
-export function sfViewer(panel, g, r, eng, onDeeper) {
+export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
+  panel._ctl?.abort(); // ponowna analiza rysuje się w tym samym oknie: stare nasłuchy znikają
+  const { signal } = (panel._ctl = new AbortController());
   const N = r.plies.length;
   let flip = g.color === "b";
   const bad = r.plies.map((p, i) => ({ p, i })).filter(({ p }) => isBadMove(p));
@@ -85,13 +87,8 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
           <button data-nav="first" aria-label="Początek">⏮</button><button data-nav="prev" class="big" aria-label="Poprzedni ruch">◀</button>
           <button data-nav="next" class="big" aria-label="Następny ruch">▶</button><button data-nav="last" aria-label="Koniec">⏭</button>
         </div>
-        <button data-nav="full" class="sf-fullbtn" title="Pełna analiza (F)">
-          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 4-7 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg></span>
-          <span class="txt"><b>Pełna analiza</b><small>Wykres · ruchy · ćwiczenia</small></span>
-          <span class="chev" aria-hidden="true">›</span>
-        </button>
         <div class="sf-tools">
-          <button data-nav="train" class="train-btn" title="Znajdź właściwy ruch w swoich błędach">🎯 Ćwicz błędy</button><button data-nav="err" class="err-btn">Następny błąd ›</button><button data-nav="flip" aria-label="Obróć planszę (R)" title="Obróć planszę (R)">⇅</button><button data-nav="full" aria-label="Pełna analiza z wykresem (F)" title="Pełna analiza z wykresem (F)">⛶</button>
+          <button data-nav="train" class="train-btn" title="Znajdź właściwy ruch w swoich błędach">🎯 Ćwicz błędy</button><button data-nav="err" class="err-btn">Następny błąd ›</button><button data-nav="flip" aria-label="Obróć planszę (R)" title="Obróć planszę (R)">⇅</button>
         </div>
       </div>
       <div class="sf-side">
@@ -481,21 +478,13 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
   }
   let animate = false;
   function go(i) { vr = null; sel = null; const n = Math.max(0, Math.min(N, i)); animate = n === cur + 1; cur = n; update(); animate = false; }
-  function toggleFull(on = !panel.classList.contains("full")) {
-    panel.classList.toggle("full", on);
-    document.body.classList.toggle("noscroll", on);
-    // Prawdziwy pełny ekran przeglądarki (jeśli dostępny; iPhone go nie ma dla zwykłych elementów, wtedy zostaje nakładka).
+  // Klawisz F: prawdziwy pełny ekran przeglądarki (iPhone go nie ma, zostaje sama nakładka).
+  const nativeFull = () => {
     try {
-      if (on && !document.fullscreenElement) panel.requestFullscreen?.()?.catch(() => {});
-      else if (!on && document.fullscreenElement) document.exitFullscreen();
+      if (!document.fullscreenElement) panel.requestFullscreen?.()?.catch(() => {});
+      else document.exitFullscreen();
     } catch { /* bez API pełnego ekranu */ }
-    panel.querySelectorAll('.sf-tools [data-nav="full"]').forEach((b) => b.classList.toggle("on", on));
-    if (on) panel.scrollTop = 0;
-    if (chart.layout && on && chart.offsetWidth) window.Plotly.Plots.resize(chart);
-  }
-  panel._closeFull = () => toggleFull(false);
-  panel._openFull = () => toggleFull(true);
-  panel.onfullscreenchange = () => { if (!document.fullscreenElement && panel.classList.contains("full")) toggleFull(false); };
+  };
 
   // Własne ruchy w hipotezie: kliknięcie figury i pola albo przeciągnięcie figury na pole.
   let downSq = null;
@@ -581,7 +570,7 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
     sel = c.get(to)?.color === c.turn() && sel !== to ? to : null;
     update();
   });
-  panel.addEventListener("change", (e) => { if (e.target.matches?.("[data-autoreply]")) setAutoReply(e.target.checked); });
+  panel.addEventListener("change", (e) => { if (e.target.matches?.("[data-autoreply]")) setAutoReply(e.target.checked); }, { signal });
   panel.addEventListener("click", (e) => {
     const pt = e.target.closest("button[data-ptab]");
     if (pt) return setTab(pt.dataset.ptab);
@@ -615,14 +604,14 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
     else if (nav === "next") go(cur + 1);
     else if (nav === "last") go(N);
     else if (nav === "flip") { flip = !flip; update(); }
-    else if (nav === "full") toggleFull();
+    else if (nav === "full") onClose();
     else if (nav === "train") {
       const items = trainingItems(r).map((x) => ({ ...x, r, g, flip }));
       if (!items.length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
       startTrainer(items, { onExit: () => {}, check: checkAlt, onResult: saveResult, explain: whyFull, mark: trainMark });
     }
     else if (nav === "err" && bad.length) { setTab("move"); go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1); }
-  });
+  }, { signal });
   panel.querySelectorAll(".sf-source [data-level]").forEach((b) => b.addEventListener("click", () => {
     const l = eng.LEVELS.find((x) => x.id === b.dataset.level);
     setSfLevel(l.id);
@@ -633,9 +622,7 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
       if (l.depth < (r.depth || 12)) toast(`${l.name}: wybór dotyczy kolejnych partii. Żeby policzyć tę partię od nowa na tym poziomie, kliknij „Przeanalizuj ponownie”.`);
       return;
     }
-    const wasFull = panel.classList.contains("full");
-    if (wasFull) toggleFull(false);
-    onDeeper(l.depth, wasFull);
+    onDeeper(l.depth);
   }));
   // „Przeanalizuj ponownie”: liczy tę partię od nowa i zastępuje zapis na wybranym poziomie (także niższym niż poprzedni).
   const redoBtn = panel.querySelector(".sf-redo");
@@ -643,9 +630,7 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
   updateRedo();
   redoBtn?.addEventListener("click", () => {
     const l = sfLevel(eng);
-    const wasFull = panel.classList.contains("full");
-    if (wasFull) toggleFull(false);
-    onDeeper(l.depth, wasFull, true);
+    onDeeper(l.depth, true);
   });
   panel.tabIndex = 0;
   panel.addEventListener("keydown", (e) => {
@@ -658,12 +643,12 @@ export function sfViewer(panel, g, r, eng, onDeeper) {
     const map = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: N };
     if (e.key in map) { e.preventDefault(); go(map[e.key]); }
     else if (e.key === "h" || e.key === "H") openTry(Math.max(0, cur - 1));
-    else if (e.key === "f" || e.key === "F") toggleFull();
+    else if (e.key === "f" || e.key === "F") nativeFull();
     else if (e.key === "r" || e.key === "R") { flip = !flip; update(); }
-    else if (e.key === "Escape" && panel.classList.contains("full")) toggleFull(false);
+    else if (e.key === "Escape") onClose();
     else if (e.key === "j" || e.key === "J") { if (bad.length) go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1); }
     else if (e.key === "k" || e.key === "K") { const b = [...bad].reverse().find(({ i }) => i + 1 < cur) || bad[bad.length - 1]; if (b) go(b.i + 1); }
-  });
+  }, { signal });
   // Przesunięcie palcem po planszy zmienia ruch tylko w zwykłym podglądzie (nie w ćwiczeniach, hipotezie ani przy ciągnięciu figury).
   let tx = null;
   boardEl.addEventListener("touchstart", (e) => { tx = drag || vr ? null : e.touches[0].clientX; }, { passive: true });

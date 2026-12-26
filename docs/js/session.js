@@ -2,7 +2,7 @@
 import { store, $, esc, state, toast } from "./ui.js";
 import { fetchPlayer, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
-import { showResults, switchTab, renderHeader, renderResults, renderTab } from "./shell.js";
+import { showResults, switchTab, renderResults, renderTab } from "./shell.js";
 
 export function getRecent() {
   try { return JSON.parse(store.get("recent", "[]")) || []; } catch { return []; }
@@ -97,7 +97,6 @@ function openLatest() {
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
   if (!btn) return;
-  state.nextSfFull = true;
   state.nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
   btn.click();
   state.latestSession = btn.dataset.link || "x";
@@ -186,15 +185,13 @@ export function sync({ silent = false } = {}) {
 export let lastSync = 0;
 
 // Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
-// Gdy ktoś właśnie ogląda partię na szachownicy albo listę partii, nie ruszamy zakładki (nowe dane pokażą się przy jej zmianie).
+// Otwarta analiza leży nad stroną, więc przerysowanie jej nie rusza.
 function applyNewGames(added, oldMax) {
   const preset = document.querySelector("#presets button.on");
   if (preset) setPreset(Number(preset.dataset.days));
   else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
-  const busy = $("#tab-content .sf-panel");
-  if (busy) renderHeader();
-  else renderResults();
+  renderResults();
   if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
   else toast("Brak nowych partii");
 }

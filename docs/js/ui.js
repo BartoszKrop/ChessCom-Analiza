@@ -52,7 +52,6 @@ export const state = {
   latestSession: null, // link ostatniej partii otwartej trybem „od razu ostatni mecz”
   nextSfDepth: null, // głębokość następnej otwieranej analizy
   nextSfPly: 0, // przykład przy wzorcu: otwórz analizę od razu na tym ruchu
-  nextSfFull: false, // „od razu ostatni mecz”: po analizie otwórz też pełną analizę
 };
 export function toast(text) {
   const t = $("#toast");

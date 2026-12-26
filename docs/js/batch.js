@@ -239,11 +239,8 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   out.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => {
     const g = [...rs, ...spotResults].find((x) => x.game.link === b.dataset.ex)?.game, group = b.closest(".ins-group");
     if (!g) return;
-    if (group.nextElementSibling?.classList.contains("sf-panel")) group.nextElementSibling.remove();
     state.nextSfPly = Number(b.dataset.ply);
-    state.nextSfFull = true; // opis ruchu i lepsza propozycja są widoczne w pełnej analizie
-    openSfPanel(group, g);
-    group.nextElementSibling.scrollIntoView({ behavior: "smooth", block: "start" });
+    openSfPanel(b, g);
   }));
   if (!month) trainAllBox(out, rs);
 

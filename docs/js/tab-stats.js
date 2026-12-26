@@ -86,7 +86,8 @@ export function tabHist(el, games) {
     { type: "bar", name: "Przegrane", x: days, y: by("L"), marker: { color: css("--loss") } },
     { type: "bar", name: "Remisy", x: days, y: by("D"), marker: { color: css("--draw") } },
     { type: "bar", name: "Wygrane", x: days, y: by("W"), marker: { color: css("--win") } },
-  ], { barmode: "stack", xaxis: { type: "date", tickformat: b.label === "dzień" ? "%d.%m" : "%m.%Y" } });
+  ], { barmode: "stack", xaxis: { type: "date", tickformat: b.label === "dzień" ? "%d.%m" : "%m.%Y" },
+    yaxis: { tickformat: "d", ...(Math.max(...days.map((d, i) => by("W")[i] + by("D")[i] + by("L")[i])) <= 5 ? { dtick: 1 } : {}) } });
 
   el.insertAdjacentHTML("beforeend", "<h3>Wyniki miesięczne</h3>");
   const months = [...groupWin(games, (g) => g.month)].sort((a, b) => (a[0] < b[0] ? 1 : -1))

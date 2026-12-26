@@ -7,6 +7,7 @@ import { state, esc } from "./ui.js";
 import { keepAwake } from "./awake.js";
 import { sfViewer } from "./viewer.js";
 import { bigErrors } from "./batch.js";
+import { renderBoard } from "./board.js";
 
 export let engineMod = null;
 export async function engine() {
@@ -74,6 +75,8 @@ export async function openSfPanel(anchor, g) {
   const depth = state.nextSfDepth, full = state.nextSfFull; state.nextSfDepth = null; state.nextSfFull = false;
   if (state.nextSfPly) panel.dataset.ply = state.nextSfPly;
   state.nextSfPly = 0;
+  // Pełny ekran pojawia się od razu (szkielet z planszą startową), silnik wczytuje się już w środku.
+  if (full) { panel.classList.add("full"); document.body.classList.add("noscroll"); panel.innerHTML = waitHtml(g, panel); bindClose(panel); }
   // Przerwana wcześniej głębsza analiza ma pierwszeństwo przed szybką: kończymy ją, zamiast liczyć od nowa płycej.
   const part = depth ? await engine().then((e) => e.partialDepth(g)).catch(() => 0) : 0;
   if (!panel.isConnected) return;
@@ -107,8 +110,10 @@ async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) 
   const run = (panel._run = (panel._run || 0) + 1);
   const eng = await engine().catch(() => null);
   const target = depth || (eng ? sfLevel(eng).depth : 16);
-  panel.innerHTML = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>
+  if (panel._run !== run || !panel.isConnected) return; // zamknięto, zanim silnik się wczytał
+  const bar = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>
     <div class="sf-runbar">${eng ? levelPicker(eng, target) : ""}<button class="link-btn sf-cancel">Anuluj</button></div>`;
+  if (panel.classList.contains("full")) { panel.innerHTML = waitHtml(g, panel, bar); bindClose(panel); } else panel.innerHTML = bar;
   panel.querySelector(".sf-cancel").addEventListener("click", () => eng?.cancelAnalysis());
   panel.querySelectorAll(".sf-levels [data-level]").forEach((b) => b.addEventListener("click", () => {
     const l = eng.LEVELS.find((x) => x.id === b.dataset.level);
@@ -132,13 +137,33 @@ async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) 
     if (panel._run !== run) return; // w międzyczasie wybrano inny poziom
     if (!res) res = await eng.cachedAnalysis(g); // anulowano: wracamy do wcześniejszej analizy, jeśli jest
     if (panel._run !== run) return;
-    if (!res) return panel.remove();
+    if (!res) return dropPanel(panel);
     sfViewer(panel, g, res, eng, (d, full, again) => runSf(panel, g, d, full, again));
     if (reopenFull) panel._openFull?.();
     markSf(g.link, res);
   } catch (err) {
+    panel.classList.remove("full");
+    document.body.classList.remove("noscroll");
     panel.innerHTML = `<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
   } finally { release?.(); }
+}
+
+// Szkielet pełnej analizy na czas liczenia: nagłówek, plansza z pozycji startowej, pasek postępu i nieaktywne strzałki.
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+function waitHtml(g, panel, under = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>`) {
+  const board = document.createElement("div");
+  renderBoard(board, { fen: START_FEN, flip: g.color === "b" });
+  return `<div class="sf-fullhead"><b class="ttl">📊 Pełna analiza</b><div class="sf-headclk"></div><button type="button" class="sf-close sf-wait-close" aria-label="Zamknij pełną analizę">✕</button></div>
+    <div class="sf-wait"><div class="board">${board.innerHTML}</div>${under}
+      <div class="sf-nav">${["⏮", "◀", "▶", "⏭"].map((x) => `<button type="button" disabled>${x}</button>`).join("")}</div></div>`;
+}
+function dropPanel(panel) {
+  panel._run = (panel._run || 0) + 1;
+  panel.remove();
+  document.body.classList.remove("noscroll");
+}
+function bindClose(panel) {
+  panel.querySelector(".sf-wait-close")?.addEventListener("click", () => { engineMod?.cancelAnalysis(); dropPanel(panel); endLatestSession(); });
 }
 
 // Przycisk analizy na karcie partii: po analizie pokazuje celność.

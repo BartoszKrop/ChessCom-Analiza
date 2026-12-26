@@ -393,6 +393,9 @@ body.noscroll #to-top { display: none; }
 /* Zwykły widok analizy: plansza, strzałki, ocena ruchu i wyraźny przycisk „Pełna analiza”.
    Pełna analiza (⛶): nagłówek z zamknięciem, wykres oceny, podsumowanie i lista ruchów. */
 .sf-fullhead { display: none; }
+/* Szkielet na czas liczenia: plansza mieści się na ekranie razem z paskiem postępu i strzałkami. */
+.sf-wait { width: 100%; max-width: min(560px, calc(100dvh - 250px)); margin: 0 auto; }
+.sf-wait .sf-nav button:disabled { opacity: .35; }
 .sf-fullbtn { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; margin-top: 10px; min-height: 52px; padding: 6px 12px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-weight: 700; font-size: 1rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
 .sf-fullbtn small { font-weight: 500; font-size: .75rem; opacity: .85; }
 :is([data-theme="neon"], [data-theme="own"]) .sf-fullbtn { color: #0a0a14; }

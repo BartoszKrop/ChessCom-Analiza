@@ -5,7 +5,6 @@ import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer } from "./api.js";
-import { ensurePlotly } from "./charts.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
 import { disablePageZoom } from "./nozoom.js";
@@ -137,11 +136,6 @@ const resumeSync = () => {
 };
 window.addEventListener("pageshow", (e) => { if (e.persisted) resumeSync(); });
 window.addEventListener("focus", resumeSync);
-
-// Ktoś już coś oglądał: bibliotekę wykresów wczytujemy w wolnej chwili, żeby pierwsze wykresy były od razu.
-if (getRecent().length || new URLSearchParams(location.search).get("user")) {
-  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => ensurePlotly().catch(() => {}));
-}
 
 initSwipeTabs();
 initToTop();

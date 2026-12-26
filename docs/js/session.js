@@ -3,7 +3,6 @@ import { store, $, esc, state, toast } from "./ui.js";
 import { fetchPlayer, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
 import { showResults, switchTab, renderHeader, renderResults, renderTab } from "./shell.js";
-import { ensurePlotly } from "./charts.js";
 
 export function getRecent() {
   try { return JSON.parse(store.get("recent", "[]")) || []; } catch { return []; }
@@ -124,7 +123,6 @@ export async function startAnalysis(e, auto = false) {
   state.wantLatest = false; state.skipLatest = false;
   btn.disabled = true;
   showError($("#start-error"), null);
-  ensurePlotly().catch(() => {}); // biblioteka wykresów ładuje się równolegle z partiami
   const srcs = state.scope === "single" ? [[n1, p1]] : [[n1, p1], [n2, p2]];
   try {
     // Gracz był już oglądany: od razu pokazujemy dane z pamięci, a nowe partie dociągamy w tle.

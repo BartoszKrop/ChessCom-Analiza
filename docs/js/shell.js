@@ -1,6 +1,8 @@
 // Szkielet strony: motyw, nagłówek, pasek zakładek i rysowanie wybranej zakładki.
 import { store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
-import { setMarks } from "./analysis.js";
+import { setMarks, savedAnalysis } from "./analysis.js";
+import { dueCount } from "./training.js";
+import { enoughMoves } from "./batch.js";
 import { MODES } from "./parse.js";
 import { eloSummary, eloChange, filterGames } from "./stats.js";
 import { chartObserver } from "./charts.js";
@@ -94,6 +96,22 @@ function filterNote(el) {
   el.lastElementChild.querySelector("button").addEventListener("click", () => { resetFilters(); renderResults(); });
 }
 
+// Czerwona kropka z liczbą powtórek na zakładce „Wnioski”: ten sam miesiąc co we Wnioskach.
+let badgeRun = 0;
+export async function updateBadge() {
+  const run = ++badgeRun, data = state.data;
+  if (!data || state.view !== "my") return;
+  const games = filterGames(data.games, state.filters);
+  const month = games.some((g) => g.month === state.insMonth) ? state.insMonth : games.at(-1)?.month;
+  const rs = (await Promise.all(games.filter((g) => g.month === month && g.link).map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies && enoughMoves(x));
+  const n = await dueCount(rs);
+  const btn = document.querySelector('#tabs [data-tab="ins"]');
+  if (run !== badgeRun || data !== state.data || !btn) return;
+  btn.querySelector(".badge")?.remove();
+  if (n) btn.insertAdjacentHTML("beforeend", `<b class="badge" title="Pozycje do powtórki: ${n}">${n > 99 ? "99+" : n}</b>`);
+}
+document.addEventListener("do-powtorki", () => updateBadge());
+
 export function renderResults() {
   renderHeader();
   const d = state.data;
@@ -116,6 +134,7 @@ export function renderResults() {
   slimHeader();
   $("#tabs").innerHTML = tabs.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}"${k === state.tab ? ' aria-current="page"' : ""}>${uiIcon(ic, 22)}<span>${l}</span></button>`).join("");
   renderTab({ keep: true });
+  updateBadge();
 }
 
 // Raz narysowana zakładka zostaje w pamięci (tylko schowana). Buduje się od nowa po zmianie danych, filtrów albo wyglądu.

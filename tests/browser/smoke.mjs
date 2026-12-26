@@ -136,6 +136,7 @@ await view("analiza-zbiorcza", async () => {
 await view("zadania", click("#b-out .train-all"), ".tr-full .tr-board .board");
 await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-note");
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
+await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
 await view("statystyki", tab("stats"), "#tab-content .sub-seg");
 await view("historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");

@@ -53,6 +53,7 @@ export function batchRunner(btn, prog, out, idleLabel, show) {
     prog.innerHTML = cancelled ? `<div class="info small">Przerwano.${show ? "" : ` Pokazuję ${results.length} przeanalizowanych partii.`}</div>` : "";
     if (!results.length) return;
     state.analysisRev++;
+    document.dispatchEvent(new Event("do-powtorki"));
     if (show) await show(results);
     else renderBatch(out, results, eng);
   };

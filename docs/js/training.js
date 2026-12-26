@@ -22,6 +22,13 @@ export async function saveResult(x, clean) {
   const prog = await loadProgress(), k = posKey(x);
   prog[k] = record(prog[k], clean);
   await cacheSet(PROGRESS_KEY, prog);
+  document.dispatchEvent(new Event("do-powtorki"));
+}
+
+// Ile pozycji z tych analiz czeka dziś na przećwiczenie (licznik na zakładce „Wnioski”).
+export async function dueCount(rs) {
+  const items = rs.flatMap(({ game, res }) => trainingItems(res).map((x) => ({ ...x, g: game })));
+  return progressStats(items, await loadProgress()).todo;
 }
 
 // Ćwiczenie błędów ze wszystkich partii naraz (np. z miesiąca), seriami.

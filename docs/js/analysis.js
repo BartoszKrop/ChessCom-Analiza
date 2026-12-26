@@ -175,7 +175,7 @@ async function runSf(panel, g, depth = null, fresh = false) {
     if (panel._run !== run) return;
     if (!res) return closePanel(panel);
     sfViewer(panel, g, res, eng, (d, again) => runSf(panel, g, d, again), () => closePanel(panel));
-    if (!saved) state.analysisRev++;
+    if (!saved) { state.analysisRev++; document.dispatchEvent(new Event("do-powtorki")); }
     markSf(g.link, res);
   } catch (err) {
     panel.innerHTML = `${headHtml()}<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;

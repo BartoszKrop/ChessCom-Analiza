@@ -129,6 +129,8 @@ await view("dociagniecie-zostawia-filtry", async () => {
   if ((await page.locator("#a-list:visible .game-card").count()) < before) throw new Error("lista po dociągnięciu jest krótsza");
   await page.fill("#a-opp:visible", "");
 }, "#a-list .game-card");
+await view("bilans-rywala", click(".gc-name"), ".os .os-score");
+await view("bilans-zamkniecie", click(".os-close"), "#a-list .game-card");
 await view("analiza-zbiorcza", async () => {
   await click(".sf-batch summary")(); await page.selectOption("#b-n", "10"); await click("#b-go")();
   await page.locator("#b-out .train-all").waitFor({ timeout: 180000 });

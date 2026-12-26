@@ -22,6 +22,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `tab-insights.js`, `tab-stats.js` | zakładki „Wnioski” i „Statystyki” (Ogólne, Historia, Czas) |
 | `tab-openings.js`, `opening-trainer.js` | zakładka „Debiuty” i drzewko; nauka debiutu (`learnBox`) |
 | `tab-compare.js` | zakładki porównania z rywalem |
+| `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |

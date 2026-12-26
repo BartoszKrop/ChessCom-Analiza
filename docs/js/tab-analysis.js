@@ -3,6 +3,7 @@ import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav } from 
 import { tOpening } from "./i18n.js";
 import { ownMarks, KIND, savedAnalysis, markSf, openSfPanel } from "./analysis.js";
 import { batchBox } from "./batch.js";
+import { openOppSheet } from "./opp-sheet.js";
 
 // Stan listy (szukany rywal, filtry, doczytane strony) przeżywa przerysowanie, np. po dociągnięciu nowych partii.
 const memory = new Map(); // „widok|gracz|konto” -> { opp, grp, res, day, an, open, shown, only, label, color }
@@ -52,7 +53,7 @@ export function tabAnalysis(el, games) {
     return `<div class="game-card ${res[1]}${fresh ? " fresh" : ""}" data-i="${i}">
       <span class="gc-res" role="img" aria-label="${res[0]}" title="${res[0]}">${res[2]}</span>
       <div class="gc-main">
-        <div class="gc-opp">${fresh ? `<em class="gc-new">nowa</em>` : ""}<span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><b>${esc(g.opp)}</b> <span class="muted">${g.oppElo}</span></div>
+        <div class="gc-opp">${fresh ? `<em class="gc-new">nowa</em>` : ""}<span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><button type="button" class="gc-name" title="Bilans z tym graczem">${esc(g.opp)}</button> <span class="muted">${g.oppElo}</span></div>
         <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}</div>
       </div>
       <div class="gc-side">
@@ -115,6 +116,7 @@ export function tabAnalysis(el, games) {
     const fav = e.target.closest(".fav-btn");
     if (fav) { const g = list.find((x) => x.link === fav.dataset.link); if (g) { toggleFav(g); if ($("#a-an").value === "fav" && !isFav(g)) fav.closest(".game-card")?.classList.add("unfav"); } return; }
     const row = e.target.closest(".game-card"), g = row && list[Number(row.dataset.i)];
+    if (g && e.target.closest(".gc-name")) return openOppSheet(g.opp, g.platform);
     if (g?.link) openSfPanel(row, g);
   });
   refill();

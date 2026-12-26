@@ -655,6 +655,27 @@ svg.ui { vertical-align: -.18em; }
 .gc-ico:hover { color: var(--text); }
 .gc-ico.ready { color: var(--accent); }
 .gc-ico:disabled { opacity: .4; }
+.gc-name { min-height: 0; padding: 6px 4px; margin: -6px -4px; border: none; background: none; font-weight: 700; color: inherit; text-decoration: underline dotted color-mix(in srgb, var(--muted) 70%, transparent); text-underline-offset: 3px; }
+/* Arkusz z bilansem przeciw rywalowi: od dołu na telefonie, okno na środku na komputerze. */
+.os-back { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); }
+.os { width: 100%; max-width: 480px; max-height: 85dvh; overflow: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-radius: 18px 18px 0 0; outline: none; animation: sheetUp .22s cubic-bezier(.2, .7, .2, 1); }
+@media (min-width: 761px) { .os-back { align-items: center; } .os { border-radius: 16px; } }
+.os header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.os h3 { margin: 8px 0; overflow-wrap: anywhere; }
+.os h4 { margin: 14px 0 6px; }
+.os-close { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; border: none; background: none; color: var(--muted); }
+.os-score { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto auto; grid-auto-flow: column; justify-items: center; margin-bottom: 10px; }
+.os-score b { font-size: 1.7rem; }
+.os-score b.win, .os-list b.W { color: var(--win); }
+.os-score b.loss, .os-list b.L { color: var(--loss); }
+.os-score span { font-size: .78rem; color: var(--muted); }
+.os-row { display: grid; grid-template-columns: minmax(0, 45%) 1fr auto; align-items: center; gap: 8px; min-height: 28px; font-size: .88rem; }
+.os-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-list { display: grid; gap: 4px; }
+.os-list button { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 4px 10px; text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); }
+.os-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-list small { color: var(--muted); }
+.os-full { width: 100%; margin-top: 14px; min-height: 46px; }
 .game-card .fav-btn { flex: none; width: 34px; height: 40px; padding: 0; }
 
 /* Drzewko debiutów z szachownicą */

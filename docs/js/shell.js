@@ -67,10 +67,10 @@ export function renderHeader() {
   $("#elo-cards").innerHTML = MODES.slice().reverse().map((m) => {
     const s = eloSummary(d.games, m);
     if (!cmp || !state.rival) {
-      if (!s) return metric(`${MODE_ICON[m]} ${m}`, "–", "brak partii");
+      if (!s) return metric(m, "–", "brak partii", "", MODE_ICON[m]);
       const ch = eloChange(d.games, m);
       const trend = ch ? ` · <span class="trend ${ch > 0 ? "up" : "down"}" title="Zmiana w ostatnich 30 dniach">${ch > 0 ? "▲\uFE0E" : "▼\uFE0E"}${Math.abs(ch)}</span>` : "";
-      return metric(`${MODE_ICON[m]} ${m}`, s.current, "", `peak ${s.peak}${trend}`);
+      return metric(m, s.current, "", `peak ${s.peak}${trend}`, MODE_ICON[m]);
     }
     const r = eloSummary(state.rival.games, m);
     return metric(`${m}: obecne`, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `peak ${s?.peak ?? "–"}/${r?.peak ?? "–"}`);

@@ -2,7 +2,7 @@
 import { cacheGet, cacheSet, cacheDel, keepStorage } from "./api.js";
 import { analysisKey, isStale } from "./rules.js";
 import { marksFor } from "./marks.js";
-import { state, esc } from "./ui.js";
+import { state, esc, uiIcon } from "./ui.js";
 import { keepAwake } from "./awake.js";
 import { sfViewer } from "./viewer.js";
 import { bigErrors } from "./batch.js";
@@ -177,13 +177,13 @@ async function runSf(panel, g, depth = null, fresh = false) {
 
 // Szkielet pełnej analizy na czas liczenia: nagłówek, plansza z pozycji startowej, pasek postępu i nieaktywne strzałki.
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-const headHtml = () => `<div class="sf-fullhead"><b class="ttl">📊 Pełna analiza</b><div class="sf-headclk"></div><button type="button" class="sf-close sf-wait-close" aria-label="Zamknij pełną analizę">✕</button></div>`;
+const headHtml = () => `<div class="sf-fullhead"><b class="ttl">Pełna analiza</b><div class="sf-headclk"></div><button type="button" class="sf-close sf-wait-close" aria-label="Zamknij pełną analizę">${uiIcon("zamknij")}</button></div>`;
 function waitHtml(g, under = `<div class="progress"><div class="bar"></div><span>Uruchamiam silnik…</span></div>`) {
   const board = document.createElement("div");
   renderBoard(board, { fen: START_FEN, flip: g.color === "b" });
   return `${headHtml()}
     <div class="sf-wait"><div class="board">${board.innerHTML}</div>${under}
-      <div class="sf-nav">${["⏮", "◀", "▶", "⏭"].map((x) => `<button type="button" disabled>${x}</button>`).join("")}</div></div>`;
+      <div class="sf-nav">${["poczatek", "wstecz", "dalej", "koniec"].map((x) => `<button type="button" disabled aria-hidden="true">${uiIcon(x)}</button>`).join("")}</div></div>`;
 }
 
 // Przycisk analizy na karcie partii: po analizie pokazuje celność.

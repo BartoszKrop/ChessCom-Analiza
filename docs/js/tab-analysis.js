@@ -35,7 +35,7 @@ export function tabAnalysis(el, games) {
     return `<div class="game-card ${res[1]}" data-i="${i}">
       <span class="gc-res" role="img" aria-label="${res[0]}" title="${res[0]}">${res[2]}</span>
       <div class="gc-main">
-        <div class="gc-opp"><span class="gc-color ${g.color}" title="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><b>${esc(g.opp)}</b> <span class="muted">${g.oppElo}</span></div>
+        <div class="gc-opp"><span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><b>${esc(g.opp)}</b> <span class="muted">${g.oppElo}</span></div>
         <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}</div>
       </div>
       <div class="gc-side">

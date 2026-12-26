@@ -1,5 +1,5 @@
 // Analiza wielu partii naraz i jej wyniki (wzorce, debiuty, tabela partii); używana też we Wnioskach.
-import { $, esc, shortName, state, uiIcon, info, metric, table, how, RESULT_ICON } from "./ui.js";
+import { $, esc, shortName, state, uiIcon, info, metric, table, how, RESULT_ICON, colorDot } from "./ui.js";
 import { engine, markSf, markHtml, KIND, ownMarks, openSfPanel } from "./analysis.js";
 import { keepAwake } from "./awake.js";
 import { keepStorage } from "./api.js";
@@ -148,7 +148,7 @@ export function renderBatch(out, results, eng, prevResults = [], spotResults = r
   out.innerHTML = "";
   const modes = [...new Set(results.map((x) => x.game.mode).filter(Boolean))];
   const chips = [["b:brilliant", markHtml("brilliant"), `Tylko partie z oceną Twojego ruchu: ${KIND.brilliant.name}`], ["b:blunder", markHtml("blunder"), `Tylko partie z oceną Twojego ruchu: ${KIND.blunder.name}`],
-    ["r:W", "W", "Wygrane"], ["r:D", "R", "Remisy"], ["r:L", "P", "Porażki"], ["c:w", "⚪", "Grane białymi"], ["c:b", "⚫", "Grane czarnymi"],
+    ["r:W", "W", "Wygrane"], ["r:D", "R", "Remisy"], ["r:L", "P", "Porażki"], ["c:w", colorDot("w"), "Grane białymi"], ["c:b", colorDot("b"), "Grane czarnymi"],
     ...(modes.length > 1 ? modes.map((m) => [`m:${m}`, m, `Tempo: ${m}`]) : [])];
   const isOn = (k) => { const [t, v] = k.split(":"); return t === "b" ? bFilter[v] : bFilter[{ r: "res", c: "color", m: "mode" }[t]].has(v); };
   const bar = document.createElement("details"), body = document.createElement("div");

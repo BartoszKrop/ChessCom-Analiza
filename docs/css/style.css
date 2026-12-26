@@ -638,6 +638,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .gc-color { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1px solid var(--muted); }
 .gc-color.w { background: #f4f2ee; }
 .gc-color.b { background: #171717; }
+svg.ui { vertical-align: -.18em; }
 .gc-side { flex: none; display: grid; justify-items: end; gap: 1px; }
 .gc-sf { min-width: 72px; min-height: 38px; padding: 2px 10px; font-size: .86rem; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--accent) 20%, var(--card)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .gc-sf.done { min-height: 26px; padding: 0 2px; font-weight: 400; background: none; border-color: transparent; }

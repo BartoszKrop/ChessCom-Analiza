@@ -1,5 +1,6 @@
 // Tryb „ćwicz błędy”: pozycje sprzed Twoich błędów z partii, trzeba kliknąć właściwy ruch (ten, który wskazał silnik).
 import { Chess } from "../vendor/chess.js";
+import { openLayer } from "./layers.js";
 import { renderBoard, pickPromotion } from "./board.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -89,12 +90,16 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
       : `<button type="button" data-tr="hint"${hinted || checking ? " disabled" : ""}>${ico("hint")}Podpowiedź</button><button type="button" data-tr="show"${checking ? " disabled" : ""}>${ico("show")}Rozwiązanie</button>`;
   }
 
-  function close() {
+  // Zamknięcie (✕, Escape albo „wstecz”). next: od razu otwiera się kolejna seria, więc bez onExit.
+  let next = false;
+  const finish = openLayer(() => {
     ctl.abort(); stop();
     root.remove();
     if (!hadLock) document.body.classList.remove("noscroll");
-  }
-  function finish() { close(); onExit(); if (focused?.isConnected) focused.focus({ preventScroll: true }); }
+    if (next) return;
+    onExit();
+    if (focused?.isConnected) focused.focus({ preventScroll: true });
+  });
   function summary() {
     stop(); // odpowiedź rywala z ostatniego zadania nie może już nic narysować
     root.classList.add("end");
@@ -238,7 +243,7 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
     }
     else if (t === "next") { if (k >= items.length - 1) summary(); else { k++; reset(); draw(); } }
     else if (t === "exit") finish();
-    else if (t === "more") { close(); onNext(); }
+    else if (t === "more") { next = true; finish(); onNext(); }
     else if (t === "again") { root.classList.remove("end"); k = 0; marks = []; items = list.slice(); solved = clean = 0; reset(); draw(); }
   }, { signal: ctl.signal });
 

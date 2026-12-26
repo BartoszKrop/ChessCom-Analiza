@@ -133,6 +133,7 @@ function dropPane(key) {
   const p = panes.get(key);
   if (!p) return;
   if (chartObserver) p.el.querySelectorAll(".chart").forEach((c) => chartObserver.unobserve(c));
+  p.el.querySelector(".learn:not(.picking)")?.dispatchEvent(new Event("leave")); // nauka na pełnym ekranie: zamykamy porządnie
   p.el.querySelectorAll(".js-plotly-plot").forEach((c) => window.Plotly?.purge(c));
   p.el.remove();
   panes.delete(key);

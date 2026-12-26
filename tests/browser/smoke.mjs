@@ -97,7 +97,7 @@ async function view(name, act, sel) {
     console.log(`ok   ${name}`);
   } catch (e) {
     errors.push(`[${name}] ${e.message.split("\n")[0]}`);
-    console.log(`BŁĄD ${name}`);
+    console.log(`BŁĄD ${name}: ${e.message.split("\n")[0]}`);
   }
 }
 const click = (sel) => () => page.locator(sel).filter({ visible: true }).first().click();
@@ -108,6 +108,13 @@ await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); 
 await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
 await view("zamkniecie-pelnej", click('.sf-panel.full .sf-fullhead [data-nav="full"]'), "#a-list .game-card");
+await view("wstecz-zamyka-analize", async () => {
+  await click(".gc-sf")();
+  await page.locator(".sf-panel.full .sf-main").waitFor();
+  await page.goBack();
+  await page.locator(".sf-panel").waitFor({ state: "detached" });
+  if (!page.url().startsWith(base)) throw new Error("„wstecz” wyszło ze strony");
+}, "#a-list .game-card");
 await view("analiza-zbiorcza", async () => {
   await click(".sf-batch summary")(); await page.selectOption("#b-n", "10"); await click("#b-go")();
   await page.locator("#b-out .train-all").waitFor({ timeout: 180000 });

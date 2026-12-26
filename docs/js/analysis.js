@@ -7,6 +7,7 @@ import { keepAwake } from "./awake.js";
 import { sfViewer } from "./viewer.js";
 import { bigErrors } from "./batch.js";
 import { renderBoard } from "./board.js";
+import { openLayer } from "./layers.js";
 
 export let engineMod = null;
 export async function engine() {
@@ -61,7 +62,7 @@ export const moveLabel = (p, i) => `${p.no}.${i % 2 ? ".." : ""} ${p.san}`;
 
 // Analiza to zawsze pełny ekran: karta (`anchor`) rośnie w okno, a po zamknięciu okno zwija się w to samo miejsce listy.
 export async function openSfPanel(anchor, g) {
-  document.querySelectorAll(".sf-panel").forEach(removePanel);
+  document.querySelectorAll(".sf-panel").forEach((p) => { if (p.classList.contains("closing")) removePanel(p); else p._dismiss?.(true); });
   const panel = document.createElement("div");
   panel.className = "sf-panel card full";
   panel.dataset.link = g.link;
@@ -77,6 +78,10 @@ export async function openSfPanel(anchor, g) {
   panel.focus({ preventScroll: true });
   panel.addEventListener("click", (e) => { if (e.target.closest(".sf-wait-close")) closePanel(panel); });
   panel.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.querySelector(".sf-wait, .error")) closePanel(panel); });
+  // _dismiss(true): od razu, bez animacji (otwiera się inne okno). „Wstecz”, ✕ i Escape zwijają okno w kartę.
+  let instant = false;
+  const dismiss = openLayer(() => (instant ? removePanel(panel) : collapse(panel)));
+  panel._dismiss = (now = false) => { instant = now; dismiss(); };
   grow(panel, anchor);
   // Przerwana wcześniej głębsza analiza ma pierwszeństwo przed szybką: kończymy ją, zamiast liczyć od nowa płycej.
   const part = depth ? await engine().then((e) => e.partialDepth(g)).catch(() => 0) : 0;
@@ -100,6 +105,7 @@ function grow(panel, anchor) {
 
 // Usunięcie okna bez animacji (także przerwanie trwającego liczenia).
 function removePanel(panel) {
+  panel._dismiss = null;
   panel._run = (panel._run || 0) + 1;
   if (panel.querySelector(".progress")) engineMod?.cancelAnalysis();
   panel._ctl?.abort();
@@ -109,7 +115,8 @@ function removePanel(panel) {
 }
 
 // Zamknięcie przez użytkownika: okno zwija się w kartę, z której się otworzyło.
-export function closePanel(panel) {
+export const closePanel = (panel) => panel._dismiss?.();
+function collapse(panel) {
   if (!panel.isConnected || panel.classList.contains("closing")) return;
   panel.classList.add("closing");
   document.body.classList.remove("noscroll");

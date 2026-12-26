@@ -1,5 +1,6 @@
 // Nauka debiutu: wybór kafelka i partia treningowa. Dane i wyszukiwarka są w learn.js.
 import { state, store, esc, info } from "./ui.js";
+import { openLayer } from "./layers.js";
 import { tOpening } from "./i18n.js";
 import { Chess } from "../vendor/chess.js";
 import { fmtPath } from "./tab-openings.js";
@@ -60,6 +61,9 @@ export function learnBox(el, games) {
     renderBoard(d, { fen: x.dataset.fen, flip: x.dataset.flip === "b" });
     x.prepend(d.firstElementChild);
   });
+  // Na telefonie gra zajmuje cały ekran, więc jest osobnym krokiem historii: „wstecz” wraca do wyboru debiutu.
+  let leave = null;
+  box.addEventListener("leave", () => leave?.());
   const picker = () => {
     tr = null;
     box.classList.add("picking");
@@ -113,7 +117,10 @@ export function learnBox(el, games) {
     tr = { path: [], errs: 0, wrong: null, note: null, swap: false, done: false };
     sel = null;
     box.classList.remove("picking");
-    if (matchMedia("(max-width: 760px)").matches) document.body.classList.add("noscroll");
+    if (matchMedia("(max-width: 760px)").matches) {
+      document.body.classList.add("noscroll");
+      leave ||= openLayer(() => { leave = null; picker(); });
+    }
     const o = L.get(t.name);
     part("title").innerHTML = `<b>${esc(trName(o.name))}</b>${o.variants.length ? `<label><span>${esc(t.variant || "Dowolny wariant")} ▾</span><select aria-label="Wariant"><option value="">Dowolny wariant</option>${o.variants.map((v) => `<option${v.name === t.variant ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>` : ""}`;
     const side = box.querySelector('[data-act="color"]');
@@ -264,7 +271,7 @@ export function learnBox(el, games) {
       sel = null; render(true); return reply();
     }
     const act = b.dataset.act;
-    if (act === "list") picker();
+    if (act === "list") { if (leave) leave(); else picker(); }
     else if (act === "color") { t.color = t.color === "w" ? "b" : "w"; start(); }
     else if (act === "again") start();
     else if (act === "undo") undo();

@@ -3,6 +3,7 @@
 import { isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
 import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
+import { openLayer } from "./layers.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
@@ -45,7 +46,13 @@ async function init() {
   });
   // Telefon: otwarte filtry to arkusz od dołu; strona pod nim się nie przewija.
   const filters = $("#filters"), closeFilters = () => { filters.open = false; };
-  filters.addEventListener("toggle", () => document.body.classList.toggle("sheet-open", filters.open && bottomNav()));
+  let leaveSheet = null;
+  filters.addEventListener("toggle", () => {
+    const sheet = filters.open && bottomNav();
+    document.body.classList.toggle("sheet-open", sheet);
+    if (sheet) leaveSheet ||= openLayer(closeFilters);
+    else if (leaveSheet) { const leave = leaveSheet; leaveSheet = null; leave(); }
+  });
   $("#f-done").addEventListener("click", closeFilters);
   filters.querySelector(".filters-back").addEventListener("click", closeFilters);
   document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { setPreset(Number(b.dataset.days)); readFilters(); }));

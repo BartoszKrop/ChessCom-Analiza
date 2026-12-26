@@ -1,5 +1,5 @@
 // Zakładki porównania z rywalem (pojedynek rysuje duelview.js).
-import { names, table, shortName, metric, info, state, esc, isNarrow, MONTHS_PL, plGames, store, toast, colorDot } from "./ui.js";
+import { names, table, shortName, metric, info, state, esc, isNarrow, MONTHS_PL, plGames, store, toast, colorDot, num } from "./ui.js";
 import { winBar, css, plot, chartBox, LINE50, eloTraces, eloLayout, activityBucket } from "./charts.js";
 import {
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, counts, pct, totalHours, reasonShares,
@@ -78,7 +78,7 @@ export function tabCompareStats(el, g1, g2) {
     ${metric("Win%", `${pct(c1.W, c1.n)}% / ${pct(c2.W, c2.n)}%`)}
     ${metric("Remisy", `${pct(c1.D, c1.n)}% / ${pct(c2.D, c2.n)}%`)}
     ${metric("Porażki", `${pct(c1.L, c1.n)}% / ${pct(c2.L, c2.n)}%`)}
-    ${metric("Czas gry", `${totalHours(g1)} h / ${totalHours(g2)} h`)}</div>`);
+    ${metric("Czas gry", `${num(totalHours(g1))} h / ${num(totalHours(g2))} h`)}</div>`);
 
   const grid = document.createElement("div");
   grid.className = "grid3";

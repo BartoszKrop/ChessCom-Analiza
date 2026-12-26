@@ -1,5 +1,5 @@
 // Analiza wielu partii naraz i jej wyniki (wzorce, debiuty, tabela partii); używana też we Wnioskach.
-import { $, esc, shortName, state, uiIcon, info, metric, table, how, RESULT_ICON, colorDot } from "./ui.js";
+import { $, esc, shortName, state, uiIcon, info, metric, table, how, RESULT_ICON, colorDot, num } from "./ui.js";
 import { engine, markSf, markHtml, KIND, ownMarks, openSfPanel } from "./analysis.js";
 import { keepAwake } from "./awake.js";
 import { keepStorage } from "./api.js";
@@ -126,7 +126,7 @@ function openingRows(rs) {
   return [...by].filter(([, e]) => e.n >= 3).map(([k, e]) => ({ k, e, acc: r1(e.acc / e.n) }))
     .sort((a, b) => a.acc - b.acc).slice(0, 6)
     .map(({ k, e, acc }) => ({ icon: "📖", g: "Debiuty", label: tOpening(k, state.opLang), m: acc, up: 1, val: `${Math.round(acc)}%`, bars: [{ l: "celność", v: Math.round(acc) }],
-      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${r1(e.bl / e.n)} błędów rażących, ${r1(e.mi / e.n)} błędów. Debiuty z co najmniej 3 partiami, od najsłabszej celności.` }));
+      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${num(r1(e.bl / e.n))} błędów rażących, ${num(r1(e.mi / e.n))} błędów. Debiuty z co najmniej 3 partiami, od najsłabszej celności.` }));
 }
 
 // Minimalna liczba Twoich ruchów, żeby partia liczyła się do analiz zbiorczych, i minimalna liczba partii poprzedniego miesiąca do trendu.
@@ -195,8 +195,8 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   }
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics${month ? " strip" : ""}">
-    ${month ? "" : metric("Partie", n)}${metric("Średnia celność", `${avg((x) => x.res.accuracy)}%`, `rywale ${avg((x) => x.res.accuracyOpp)}%`)}
-    ${metric(month ? "Rażące / partię" : "Błędy rażące / partię", avg((x) => bigErrors(x.res)), `rywale ${avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0))}`)}${metric("Błędy / partię", avg((x) => x.res.mistakes), `rywale ${avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0))}`)}</div>`);
+    ${month ? "" : metric("Partie", n)}${metric("Średnia celność", `${num(avg((x) => x.res.accuracy))}%`, `rywale ${num(avg((x) => x.res.accuracyOpp))}%`)}
+    ${metric(month ? "Rażące / partię" : "Błędy rażące / partię", num(avg((x) => bigErrors(x.res))), `rywale ${num(avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0)))}`)}${metric("Błędy / partię", num(avg((x) => x.res.mistakes)), `rywale ${num(avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0)))}`)}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 
   // Celność w kolejnych partiach + średnia krocząca z 5.
@@ -225,7 +225,7 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   const gaps = phases.filter(([k]) => vs[k]?.real).map(([k]) => `${{ open: "w debiucie", middle: "w grze środkowej", end: "w końcówce" }[k]} grasz ${vs[k].diff > 0 ? "celniej" : "mniej celnie"} niż rywale (o ${String(Math.abs(Math.round(vs[k].diff * 10) / 10)).replace(".", ",")} pp)`);
   out.insertAdjacentHTML("beforeend", `<h3>Fazy partii: Ty i rywale</h3><p class="lead">${gaps.length ? `W tych samych partiach ${gaps.join(", ")}.` : "W żadnej fazie nie odstajesz wyraźnie od rywali z tych samych partii."}</p>`);
   table(out, [
-    { key: "f", label: "Faza" }, { key: "a", label: "Ty", num: true, fmt: (v) => `${v}%` }, { key: "o", label: "Rywale", num: true, fmt: (v) => (v == null ? "–" : `${v}%`) },
+    { key: "f", label: "Faza" }, { key: "a", label: "Ty", num: true, fmt: (v) => `${num(v)}%` }, { key: "o", label: "Rywale", num: true, fmt: (v) => (v == null ? "–" : `${num(v)}%`) },
     ...["blunder", "mistake", "inaccuracy"].map((kind) => ({ key: kind, labelHtml: markHtml(kind), num: true, fmt: (v) => String(v).replace(".", ",") })),
   ], phases.map(([k, l], i) => ({ f: l, a: phAcc[i], o: vs[k] ? Math.round(vs[k].opp * 10) / 10 : null, blunder: per100(k, "blunder"), mistake: per100(k, "mistake"), inaccuracy: per100(k, "inaccuracy") })));
   out.insertAdjacentHTML("beforeend", how(`${ownMarks() ? "Trzy ostatnie kolumny" : `${KIND.blunder.mark} ${KIND.mistake.mark} ${KIND.inaccuracy.mark}`} to błędy rażące, błędy i niedokładności na 100 Twoich ruchów w danej fazie. Debiut to ruchy 1–12, a końcówka: najwyżej 6 figur na planszy.`, "Co znaczą kolumny"));
@@ -257,7 +257,7 @@ function gamesTable(out, rs) {
   out.appendChild(wrap);
   table(wrap, [
     { key: "day", label: "Data", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}` }, { key: "opp", label: "Rywal", fmt: (v) => shortName(v, 14) }, { key: "res", label: "Wynik" },
-    { key: "acc", label: "Celność", num: true, fmt: (v) => `${v}%` }, { key: "bl", labelHtml: markHtml("blunder"), num: true },
+    { key: "acc", label: "Celność", num: true, fmt: (v) => `${num(v)}%` }, { key: "bl", labelHtml: markHtml("blunder"), num: true },
   ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: bigErrors(x.res), g: x.game })),
   { onRow: (row) => openSfPanel(wrap, row.g) });
 }

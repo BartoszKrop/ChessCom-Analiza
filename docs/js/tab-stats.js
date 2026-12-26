@@ -1,5 +1,5 @@
 // Zakładka „Statystyki”: Ogólne, Historia, Czas.
-import { table, info, esc, wdlBar, state, metric, plGames, MONTHS_PL, isNarrow, SMALL_SAMPLE, colorDot } from "./ui.js";
+import { table, info, esc, wdlBar, state, metric, plGames, MONTHS_PL, isNarrow, SMALL_SAMPLE, colorDot, num } from "./ui.js";
 import {
   timeResults, opponents, counts, pct, totalHours, mostCommon, reasonShares, monthGrid, groupWin, dayHourGrid, lengthBin, LENGTH_BINS,
   movePace, streakEffect,
@@ -36,7 +36,7 @@ export function tabStats(el, games) {
   const c = counts(games);
   el.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", c.n)}${metric("W / R / P", `${c.W} / ${c.D} / ${c.L}`)}
-    ${metric("Win%", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${totalHours(games)} h`)}</div>`);
+    ${metric("Win%", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${num(totalHours(games))} h`)}</div>`);
   const favW = mostCommon(games.filter((g) => g.color === "w").map((g) => g.group));
   const favB = mostCommon(games.filter((g) => g.color === "b").map((g) => g.group));
   el.insertAdjacentHTML("beforeend", `<div class="callout"><b>Ulubione debiuty:</b><div class="fav"><span>${colorDot("w")}<b>${esc(favW ? tOpening(favW, state.opLang) : "Brak")}</b></span><span>${colorDot("b")}<b>${esc(favB ? tOpening(favB, state.opLang) : "Brak")}</b></span></div></div>`);

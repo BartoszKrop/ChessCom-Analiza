@@ -122,6 +122,8 @@ export const SMALL_SAMPLE = 10;
 export const bottomNav = () => matchMedia("(max-width: 760px)").matches;
 const MONTHS_FULL = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
 export const monthName = (ym) => `${MONTHS_FULL[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+// Liczby z ułamkiem po polsku (przecinek). Oceny silnika (+0.4) zostają jak w zapisie szachowym.
+export const num = (v) => (typeof v === "number" ? v.toLocaleString("pl-PL", { maximumFractionDigits: 1 }) : v);
 export const signed = (v) => (v > 0 ? `+${v}` : String(v));
 export const wdlBar = (r) => `<div class="wdl" title="W ${r.w} / R ${r.d} / P ${r.l}"><i style="width:${(r.w / r.n) * 100}%;background:var(--win)"></i><i style="width:${(r.d / r.n) * 100}%;background:var(--draw)"></i><i style="width:${(r.l / r.n) * 100}%;background:var(--loss)"></i></div>`;
 export const MONTHS_PL = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];

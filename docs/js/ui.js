@@ -82,7 +82,7 @@ export function toast(text) {
   toast.timer = setTimeout(() => t.classList.add("hidden"), 2200);
 }
 
-export const isNarrow = () => window.innerWidth < 640;
+export const isNarrow = () => bottomNav(); // jeden próg telefonu (760 px), jak w style.css
 export const shortName = (n, max = 12) => (n.length > max ? n.slice(0, max - 1) + "…" : n);
 // Win% w kategoriach (Map z groupWin): kolor względem 50%, małe próbki przygaszone.
 export const plGames = (n) => `${n} ${n === 1 ? "partia" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "partie" : "partii"}`;

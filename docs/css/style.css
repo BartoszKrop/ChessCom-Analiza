@@ -77,6 +77,8 @@ button:disabled { opacity: .6; cursor: progress; }
 .metric .sub { font-size: .8rem; color: var(--muted); }
 
 .filters summary { cursor: pointer; font-weight: 600; }
+.filter-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: .85rem; color: var(--muted); }
+.filter-note b { color: var(--text); }
 .filters-body { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
 .filters-body label:last-child { display: flex; align-items: center; gap: 6px; }
 .colors { display: flex; gap: 6px; }
@@ -842,8 +844,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full.hypo-mode .sf-tools, .keys { display: none; }
 
   /* Lista partii: ranking w jednym wierszu i niższe karty, żeby partie zaczynały się wyżej. */
-  #results[data-tab="ana"] #elo-cards .metric { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 6px 4px; }
-  #results[data-tab="ana"] #elo-cards .metric .sub { display: none; }
   .game-list .game-card { position: relative; gap: 0; padding: 6px 8px 6px 12px; }
   .game-list .gc-main { gap: 0; }
   .game-list .gc-top { padding-right: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -9,7 +9,7 @@ import { tabStats, tabHist, tabTime } from "./tab-stats.js";
 import { tabInsights } from "./tab-insights.js";
 import { tabOpen } from "./tab-openings.js";
 import { tabAnalysis } from "./tab-analysis.js";
-import { endLatestSession } from "./session.js";
+import { endLatestSession, resetFilters } from "./session.js";
 import { enter, countUp } from "./polish.js";
 
 export function applyTheme(theme) {
@@ -77,6 +77,23 @@ export function renderHeader() {
   }).join("");
 }
 
+// Lista partii i debiuty mają sam profil i przełącznik; ranking i filtry dat są w pozostałych zakładkach.
+const SLIM_TABS = ["ana", "open"];
+function slimHeader() {
+  const slim = SLIM_TABS.includes(state.tab);
+  $("#elo-cards").classList.toggle("hidden", slim);
+  $("#filters").classList.toggle("hidden", slim);
+  if (slim) $("#filters").open = false;
+}
+// Filtry ustawione w Statystykach działają też tutaj, więc nie mogą być niewidoczne.
+function filterNote(el) {
+  const text = $("#filter-summary").textContent.replace(/^· /, "");
+  if (!SLIM_TABS.includes(state.tab) || !text) return;
+  el.insertAdjacentHTML("beforeend", `<div class="filter-note"><span>Filtry ze Statystyk: <b></b></span><button type="button" class="link-btn">Wyczyść</button></div>`);
+  el.lastElementChild.querySelector("b").textContent = text;
+  el.lastElementChild.querySelector("button").addEventListener("click", () => { resetFilters(); renderResults(); });
+}
+
 export function renderResults() {
   renderHeader();
   const d = state.data;
@@ -96,6 +113,7 @@ export function renderResults() {
   if (old) { store.set("statSub", old[1]); state.tab = cmp ? "cstats" : "stats"; store.set("tab:" + (cmp ? "cmp" : "my"), state.tab); }
   if (!tabs.some(([k]) => k === state.tab)) state.tab = tabs[0][0];
   $("#results").dataset.tab = state.tab;
+  slimHeader();
   $("#tabs").innerHTML = tabs.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}"${k === state.tab ? ' aria-current="page"' : ""}>${uiIcon(ic, 22)}<span>${l}</span></button>`).join("");
   renderTab({ keep: true });
 }
@@ -138,6 +156,7 @@ export function renderTab({ keep = false } = {}) {
   el.className = "pane";
   root.appendChild(el);
   panes.set(key, { el, sig, stamp });
+  filterNote(el);
   const f = state.filters;
   const g1 = filterGames(state.data.games, f);
   if (state.view === "compare") {
@@ -161,6 +180,7 @@ export function switchTab(tab) {
     if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
   });
   $("#results").dataset.tab = tab;
+  slimHeader();
   renderTab({ keep: true });
   // Po zmianie zakładki zaczynamy od jej góry; gdy nagłówek jest widoczny, nic nie przewijamy.
   const top = $("#tab-content").getBoundingClientRect().top;

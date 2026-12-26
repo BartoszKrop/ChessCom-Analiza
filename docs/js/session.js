@@ -242,7 +242,7 @@ export function setPreset(days) {
   document.querySelectorAll("#presets button").forEach((b) => b.classList.toggle("on", Number(b.dataset.days) === days));
 }
 
-function resetFilters() {
+export function resetFilters() {
   setPreset(0);
   $("#f-mode").value = ""; $("#f-h1").value = 0; $("#f-h2").value = 23;
   $("#f-white").classList.add("on"); $("#f-black").classList.add("on");

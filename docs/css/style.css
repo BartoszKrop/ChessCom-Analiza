@@ -173,7 +173,7 @@ tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 .muted { color: var(--muted); font-size: .82rem; }
 .more { width: 100%; margin-top: 10px; }
 
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.toast { width: max-content; max-width: calc(100vw - 24px); position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
 
 @media (max-width: 640px) {
   .chart.tall { height: 260px; }

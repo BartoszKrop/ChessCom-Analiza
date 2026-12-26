@@ -99,7 +99,7 @@ async function view(name, act, sel) {
     if (shots) await page.screenshot({ path: `${shots}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: !(await page.locator("body.noscroll").count()) });
     console.log(`ok   ${name}`);
   } catch (e) {
-    errors.push(`[${name}] ${e.message.split("\n")[0]}`);
+    errors.push(`[${name}] ${e.message.split("\n").slice(0, 6).join(" | ")}`);
     console.log(`BŁĄD ${name}: ${e.message.split("\n")[0]}`);
   }
 }
@@ -110,6 +110,14 @@ await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
 await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
 await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
+// Obrót telefonu przy otwartej analizie: okno zostaje, plansza jest duża, a po zamknięciu strona się przewija.
+if (!desktop) await view("obrot-poziomo", async () => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(500);
+  const w = (await page.locator(".sf-panel.full .sf-boardwrap > .board").boundingBox())?.width || 0;
+  if (w < 340) throw new Error(`plansza w poziomie ma ${Math.round(w)} px`);
+}, ".sf-panel.full .sf-main");
+if (!desktop) await view("obrot-pionowo", async () => { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); }, ".sf-panel.full .sf-main");
 await view("zamkniecie-pelnej", click('.sf-panel.full .sf-fullhead [data-nav="full"]'), "#a-list .game-card");
 await view("wstecz-zamyka-analize", async () => {
   await click(".gc-sf")();

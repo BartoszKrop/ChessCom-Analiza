@@ -1037,3 +1037,21 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .tr-bar { grid-area: bar; margin: 0; align-self: start; }
   .tr-full.end :is(.tr-segs, .tr-bar) { align-self: center; width: min(100%, 460px); }
 }
+
+/* Telefon w poziomie: szachownica po lewej na całą wysokość, wszystko inne w przewijanej kolumnie obok. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sf-panel.full { --bd: calc(100dvh - 12px); --lx: max(8px, env(safe-area-inset-left)); --st: 6px; --hh: 46px; display: flex; flex-direction: column; padding: 0 max(10px, env(safe-area-inset-right)) 0 calc(var(--lx) + var(--bd) + 46px); }
+  .sf-panel.full .sf-main, .sf-panel.full .sf-boardcol, .sf-panel.full .sf-side { display: contents; }
+  .sf-panel.full > *, .sf-panel.full .sf-boardcol > *, .sf-panel.full .sf-side > * { flex-shrink: 0; }
+  .sf-panel.full .sf-fullhead { order: -3; position: sticky; top: 0; height: auto; margin: 0; padding: 4px 0; z-index: 7; }
+  .sf-panel.full .sf-boardwrap { position: fixed; top: 6px; left: var(--lx); width: calc(var(--bd) + 30px); z-index: 8; }
+  .sf-panel.full .sf-boardwrap > .board { flex: 0 0 var(--bd); width: var(--bd); }
+  .sf-panel.full > .sf-evaltitle { display: none; }
+  .sf-panel.full > .sf-evalchart { order: -1; position: static; height: 72px; min-height: 0; margin: 0 0 6px; box-shadow: none; }
+  .sf-panel.full .sf-ptabs { position: static; margin: 0; padding: 0; }
+  .sf-panel.full .sf-movelist { max-height: none; }
+  .sf-panel.full .sf-nav { order: 9; position: sticky; bottom: 0; z-index: 6; margin: auto 0 0; padding: 6px 0 max(6px, env(safe-area-inset-bottom)); background: var(--bg); }
+  .sf-panel.full .sf-nav button { min-height: 42px; }
+  .sf-panel.full .sf-wait { display: contents; }
+  .sf-panel.full .sf-wait > .board { position: fixed; top: 6px; left: var(--lx); width: var(--bd); }
+}

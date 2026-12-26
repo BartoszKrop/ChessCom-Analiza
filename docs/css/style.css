@@ -626,7 +626,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* Lista partii: jeden wiersz na partię (wynik, rywal i debiut, celność, gwiazdka). Cały wiersz otwiera analizę. */
 .game-list { display: grid; gap: 6px; }
 .game-card { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 7px 4px 7px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
-.game-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+@media (hover: hover) { .game-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); } }
 .game-card:active { transform: scale(.985); }
 .game-card.unfav { opacity: .5; }
 .gc-res { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font-weight: 800; color: var(--draw); background: color-mix(in srgb, var(--draw) 18%, transparent); }

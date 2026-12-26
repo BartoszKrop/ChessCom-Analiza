@@ -168,8 +168,14 @@ export function switchTab(tab) {
 }
 
 // Wykresy w siatce rysowane są zanim siatka ułoży kolumny, więc po renderze (i po powrocie do zakładki) dopasowujemy szerokość.
+const seen = new Set(); // zakładki już otwarte w tej wizycie: animacja wejścia i liczniki tylko za pierwszym razem
 function fitCharts(el) {
-  enter(el);
-  countUp(el);
+  const key = `${state.view}|${state.tab}`;
+  if (seen.has(key)) el.classList.remove("tab-enter"); // inaczej animacja CSS ruszyłaby znowu po pokazaniu schowanej zakładki
+  else {
+    seen.add(key);
+    enter(el);
+    countUp(el);
+  }
   requestAnimationFrame(() => window.Plotly && el.querySelectorAll(".js-plotly-plot").forEach((c) => c.offsetParent && window.Plotly.Plots.resize(c)));
 }

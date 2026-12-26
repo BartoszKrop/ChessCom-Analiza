@@ -1,9 +1,8 @@
 // Zakładka „Analiza”: lista partii z filtrami.
-import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav, toast } from "./ui.js";
+import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav } from "./ui.js";
 import { tOpening } from "./i18n.js";
 import { ownMarks, KIND, savedAnalysis, markSf, openSfPanel } from "./analysis.js";
 import { batchBox } from "./batch.js";
-import { importToLichess } from "./api.js";
 
 export function tabAnalysis(el, games) {
   const $ = (s) => el.querySelector(s); // ta sama lista bywa też w schowanej zakładce, więc szukamy tylko u siebie
@@ -30,21 +29,20 @@ export function tabAnalysis(el, games) {
   let list = [], shown = 0;
   let only = preset.games || null; // partie z wybranej pozycji w drzewku debiutów
   const card = (g, i) => {
-    const res = { W: ["Wygrana", "win"], D: ["Remis", "draw"], L: ["Porażka", "loss"] }[g.result];
-    const year = g.day.slice(0, 4) === String(new Date().getFullYear()) ? "" : `.${g.day.slice(0, 4)}`; // rok tylko przy starszych partiach
-    const time = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}${year}, ${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
-    return `<div class="game-card ${res[1]}">
+    const res = { W: ["Wygrana", "win", "✓"], D: ["Remis", "draw", "="], L: ["Porażka", "loss", "✕"] }[g.result];
+    const year = g.day.slice(0, 4) === String(new Date().getFullYear()) ? "" : `.${g.day.slice(2, 4)}`; // rok tylko przy starszych partiach
+    const date = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}${year}`, hour = `${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
+    return `<div class="game-card ${res[1]}" data-i="${i}">
+      <span class="gc-res" role="img" aria-label="${res[0]}" title="${res[0]}">${res[2]}</span>
       <div class="gc-main">
-        <div class="gc-top">${favBtn(g)}<b class="gc-res">${res[0]}</b> <span class="gc-meta">${MODE_ICON[g.mode] || ""} ${g.mode} · ${g.color === "w" ? "⚪" : "⚫"} · ${g.moves} ruchów</span></div>
-        <div class="gc-opp">vs <b>${esc(g.opp)}</b> (${g.oppElo}) · Ty: ${g.elo}</div>
-        <div class="gc-open">${esc(tOpening(g.group, state.opLang))}${g.opening && g.opening !== g.group ? ` · <span class="muted">${esc(g.opening)}</span>` : ""}</div>
+        <div class="gc-opp"><span class="gc-color ${g.color}" title="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><b>${esc(g.opp)}</b> <span class="muted">${g.oppElo}</span></div>
+        <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}</div>
       </div>
-      <div class="gc-actions">
-        <span class="gc-when">${time}</span>
-        ${g.link ? `<a class="gc-ico" href="${esc(g.link)}" target="_blank" rel="noopener" title="Otwórz na ${g.platform}" aria-label="Otwórz na ${g.platform}">${uiIcon(g.platform === "Lichess" ? "knight" : "pawn", 22)}</a>` : ""}
-        ${g.platform === "Lichess" ? "" : `<button data-i="${i}" class="gc-ico gc-ana" title="Analiza na Lichess" aria-label="Analiza na Lichess">${uiIcon("knight", 22)}</button>`}
-        ${g.link ? `<button data-i="${i}" data-link="${esc(g.link)}" class="gc-sf">Stockfish</button>` : ""}
+      <div class="gc-side">
+        ${g.link ? `<button type="button" data-link="${esc(g.link)}" class="gc-sf" aria-label="Analiza partii">Analiza</button>` : ""}
+        <span class="gc-when" title="${date}, ${hour} · ${g.moves} ruchów">${date} ${hour}</span>
       </div>
+      ${favBtn(g)}
     </div>`;
   };
   const draw = () => {
@@ -96,21 +94,8 @@ export function tabAnalysis(el, games) {
   $("#a-list").addEventListener("click", async (e) => {
     const fav = e.target.closest(".fav-btn");
     if (fav) { const g = list.find((x) => x.link === fav.dataset.link); if (g) { toggleFav(g); if ($("#a-an").value === "fav" && !isFav(g)) fav.closest(".game-card")?.classList.add("unfav"); } return; }
-    const sf = e.target.closest(".gc-sf");
-    if (sf) return openSfPanel(sf.closest(".game-card"), list[Number(sf.dataset.i)]);
-    const btn = e.target.closest(".gc-ana");
-    if (!btn) return;
-    const g = list[Number(btn.dataset.i)];
-    btn.disabled = true; toast("Wysyłam partię na Lichess…");
-    const url = await importToLichess(g.pgn);
-    if (url) {
-      btn.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" class="gc-ico ready" title="Otwórz analizę na Lichess" aria-label="Otwórz analizę na Lichess">${uiIcon("knight")}</a>`;
-      window.open(url, "_blank", "noopener");
-    } else {
-      try { await navigator.clipboard.writeText(g.pgn); } catch { /* brak uprawnień */ }
-      btn.outerHTML = `<a href="https://lichess.org/paste" target="_blank" rel="noopener" class="gc-ico ready" title="Wklej partię na Lichess" aria-label="Wklej partię na Lichess">${uiIcon("knight")}</a>`;
-      toast("Zapis partii jest w schowku. Stuknij ikonę Lichess jeszcze raz i wklej go.");
-    }
+    const row = e.target.closest(".game-card"), g = row && list[Number(row.dataset.i)];
+    if (g?.link) openSfPanel(row, g);
   });
   refill();
 }

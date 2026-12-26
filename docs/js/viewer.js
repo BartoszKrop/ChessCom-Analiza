@@ -1,7 +1,8 @@
 // Podgląd przeanalizowanej partii: zwykły widok, pełna analiza, wykres, lista ruchów i hipoteza „Zagraj inaczej”.
 import { KIND_ICON, KIND, badge, engineMod, isBadMove, moveLabel, levelPicker, whyText, whyFull, setSfLevel, sfLevel } from "./analysis.js";
 import { tReason } from "./i18n.js";
-import { favBtn, esc, toast } from "./ui.js";
+import { favBtn, esc, toast, uiIcon } from "./ui.js";
+import { importToLichess } from "./api.js";
 import { chartBox, css, plot } from "./charts.js";
 import { Chess } from "../vendor/chess.js";
 import { punishLine, trainingItems, startTrainer } from "./trainer.js";
@@ -67,6 +68,19 @@ function summaryTable(r) {
 }
 
 const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
+// Linki do partii w serwisach: strona partii i analiza na Lichess (partie z Chess.com trzeba tam najpierw wgrać).
+const siteLinks = (g) => `${g.link ? `<a class="gc-ico" href="${esc(g.link)}" target="_blank" rel="noopener" title="Otwórz na ${g.platform}" aria-label="Otwórz na ${g.platform}">${uiIcon(g.platform === "Lichess" ? "knight" : "pawn", 22)}</a>` : ""}${g.platform === "Lichess" ? "" : `<button type="button" class="gc-ico gc-ana" title="Analiza na Lichess" aria-label="Analiza na Lichess">${uiIcon("knight", 22)}</button>`}`;
+async function sendToLichess(btn, g) {
+  btn.disabled = true; toast("Wysyłam partię na Lichess…");
+  let url = await importToLichess(g.pgn);
+  if (!url) {
+    try { await navigator.clipboard.writeText(g.pgn); } catch { /* brak uprawnień */ }
+    url = "https://lichess.org/paste";
+    toast("Zapis partii jest w schowku. Stuknij ikonę Lichess jeszcze raz i wklej go.");
+  } else window.open(url, "_blank", "noopener");
+  btn.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" class="gc-ico ready" title="Analiza na Lichess" aria-label="Analiza na Lichess">${uiIcon("knight", 22)}</a>`;
+}
+
 export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   panel._ctl?.abort(); // ponowna analiza rysuje się w tym samym oknie: stare nasłuchy znikają
   const { signal } = (panel._ctl = new AbortController());
@@ -77,7 +91,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   let drag = null; // trwające przeciąganie figury (patrz niżej)
 
   panel.innerHTML = `
-    <div class="sf-fullhead"><b class="ttl">📊 Pełna analiza</b><div class="sf-headclk"></div>${favBtn(g, "fav-head")}<button data-nav="flip" class="sf-flip" aria-label="Obróć planszę">⇅</button><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
+    <div class="sf-fullhead"><b class="ttl">📊 Pełna analiza</b><div class="sf-headclk"></div>${favBtn(g, "fav-head")}${siteLinks(g)}<button data-nav="flip" class="sf-flip" aria-label="Obróć planszę">⇅</button><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">✕</button></div>
     <div class="sf-main">
       <div class="sf-boardcol">
         <div class="sf-boardwrap"><div class="evalbar"><div class="fill"></div><span></span></div><div class="board"></div></div>
@@ -571,6 +585,8 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   });
   panel.addEventListener("change", (e) => { if (e.target.matches?.("[data-autoreply]")) setAutoReply(e.target.checked); }, { signal });
   panel.addEventListener("click", (e) => {
+    const li = e.target.closest("button.gc-ana");
+    if (li) return sendToLichess(li, g);
     const pt = e.target.closest("button[data-ptab]");
     if (pt) return setTab(pt.dataset.ptab);
     const kr = e.target.closest("tr[data-kind]");

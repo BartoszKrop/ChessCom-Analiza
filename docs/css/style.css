@@ -170,27 +170,12 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 
 .game-list { display: grid; gap: 8px; margin-top: 6px; }
-.game-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--draw); border-radius: 8px; padding: 10px 12px; }
-.game-card.win { border-left-color: var(--win); }
-.game-card.loss { border-left-color: var(--loss); }
-.gc-main { min-width: 0; display: grid; gap: 2px; }
-.gc-res { font-size: .95rem; }
-.game-card.win .gc-res { color: var(--win); }
-.game-card.loss .gc-res { color: var(--loss); }
-.gc-meta, .muted { color: var(--muted); font-size: .82rem; }
-.gc-opp { overflow-wrap: anywhere; }
-.gc-open { font-size: .88rem; }
-.gc-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex-shrink: 0; }
-.gc-actions a, .gc-actions button { display: block; text-align: center; font-size: .85rem; min-height: 34px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--grid); text-decoration: none; color: var(--text); background: var(--bg); white-space: nowrap; }
-.gc-actions .primary-link { background: var(--accent); color: #fff; border-color: transparent; }
+.muted { color: var(--muted); font-size: .82rem; }
 .more { width: 100%; margin-top: 10px; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
 
 @media (max-width: 640px) {
-  .game-card { flex-direction: column; align-items: stretch; }
-  .gc-actions { flex-direction: row; }
-  .gc-actions > * { flex: 1; }
   .chart.tall { height: 260px; }
 }
 
@@ -592,7 +577,6 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg) !impo
 .fav-btn { background: none; border: 0; padding: 0 6px 0 0; min-height: 0; font-size: 1.25rem; line-height: 1; color: var(--muted, #888); cursor: pointer; vertical-align: middle; }
 .fav-btn.on { color: #f5b301; }
 .fav-btn.fav-head { margin-left: auto; margin-right: 8px; padding: 0 6px; }
-.game-card.unfav { opacity: .5; }
 
 /* Zakładki: ikona + nazwa. Na telefonie pasek na dole ekranu, wszystkie widoczne naraz. */
 #view button { display: inline-flex; align-items: center; gap: 8px; }
@@ -638,20 +622,31 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 }
 
 /* Karta partii: jeden główny przycisk (Stockfish), linki do serwisów jako ikony. */
-.gc-actions { flex-direction: row; align-items: center; gap: 4px; }
-.gc-actions > * { flex: none; }
-.gc-when { color: var(--muted); font-size: .82rem; margin-right: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gc-actions .gc-ico { display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: none; background: none; color: var(--muted); }
-.gc-actions .gc-ico:hover { color: var(--text); }
-.gc-actions .gc-ico.ready { color: var(--accent); }
-.gc-actions .gc-ico:disabled { opacity: .4; }
-.gc-actions .gc-sf { min-width: 118px; min-height: 40px; margin-left: 4px; font-size: .9rem; font-weight: 600; background: color-mix(in srgb, var(--accent) 20%, var(--card)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.gc-actions .gc-sf.done { font-weight: 400; background: none; border-color: var(--grid); }
-@media (max-width: 760px) {
-  .game-card { flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 8px 8px 12px; }
-  .gc-when { margin-right: auto; }
-}
-@media (max-width: 360px) { .gc-when { font-size: .75rem; margin-right: auto; } .gc-actions .gc-ico { width: 34px; } .gc-actions .gc-sf { min-width: 84px; padding: 7px 6px; } }
+
+/* Lista partii: jeden wiersz na partię (wynik, rywal i debiut, celność, gwiazdka). Cały wiersz otwiera analizę. */
+.game-list { display: grid; gap: 6px; }
+.game-card { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 7px 4px 7px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+.game-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.game-card:active { transform: scale(.985); }
+.game-card.unfav { opacity: .5; }
+.gc-res { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font-weight: 800; color: var(--draw); background: color-mix(in srgb, var(--draw) 18%, transparent); }
+.game-card.win .gc-res { color: var(--win); background: color-mix(in srgb, var(--win) 18%, transparent); }
+.game-card.loss .gc-res { color: var(--loss); background: color-mix(in srgb, var(--loss) 18%, transparent); }
+.gc-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.gc-opp, .gc-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-meta { color: var(--muted); font-size: .82rem; }
+.gc-color { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1px solid var(--muted); }
+.gc-color.w { background: #f4f2ee; }
+.gc-color.b { background: #171717; }
+.gc-side { flex: none; display: grid; justify-items: end; gap: 1px; }
+.gc-sf { min-width: 72px; min-height: 38px; padding: 2px 10px; font-size: .86rem; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--accent) 20%, var(--card)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.gc-sf.done { min-height: 26px; padding: 0 2px; font-weight: 400; background: none; border-color: transparent; }
+.gc-when { color: var(--muted); font-size: .7rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gc-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; min-height: 38px; padding: 0; border: none; background: none; color: var(--muted); }
+.gc-ico:hover { color: var(--text); }
+.gc-ico.ready { color: var(--accent); }
+.gc-ico:disabled { opacity: .4; }
+.game-card .fav-btn { flex: none; width: 34px; height: 40px; padding: 0; }
 
 /* Drzewko debiutów z szachownicą */
 .tree { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -852,12 +847,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full.hypo-mode .sf-tools, .keys { display: none; }
 
   /* Lista partii: ranking w jednym wierszu i niższe karty, żeby partie zaczynały się wyżej. */
-  .game-list .game-card { position: relative; gap: 0; padding: 6px 8px 6px 12px; }
-  .game-list .gc-main { gap: 0; }
-  .game-list .gc-top { padding-right: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .game-list .gc-when { position: absolute; top: 11px; right: 10px; margin: 0; font-size: .76rem; }
-  .game-list .gc-open { position: absolute; left: 12px; right: 218px; bottom: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .game-list .gc-actions { justify-content: flex-end; min-height: 40px; }
 }
 .sf-panel { scroll-margin-top: calc(8px + env(safe-area-inset-top)); }
 @media (min-width: 761px) { .sf-panel { scroll-margin-top: 64px; } }
@@ -865,7 +854,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 /* Pusty margines pod planszą w hipotezie przesuwał przyciski w dół. */
 .board:has(.bd.hypo) { margin-bottom: 0; }
 
-.gc-sf .gc-err { color: var(--loss); }
 
 /* Trening debiutu: wybór (kafelki) i gra (plansza jak w zwykłej partii). */
 .learn.picking .learn-play, .learn:not(.picking) .learn-pick { display: none; }
@@ -960,7 +948,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 [data-theme="own"] .bdg { border-radius: 50% 50% 50% 14%; }
 [data-theme="own"] .bdg.err { border-radius: 24%; }
 /* Ciemny tekst na jasnym akcencie. */
-[data-theme="own"] :is(.open-analysis, .gc-actions .primary-link, .mv.on, .sf-tools [data-nav=full].on, .bf-bar button.on, .start-card .seg button.on) { color: #0a0a14; }
+[data-theme="own"] :is(.open-analysis, .mv.on, .sf-tools [data-nav=full].on, .bf-bar button.on, .start-card .seg button.on) { color: #0a0a14; }
 [data-theme="own"] .evalbar { background: #2c3448; }
 
 /* Zadania (ćwiczenie błędów) na pełnym ekranie. */

@@ -166,7 +166,9 @@ export function sync({ silent = false } = {}) {
       for (const [u, p] of data.sources) parts.push(await load(u, p, prog));
       const r = rival ? (await load(rival.user, rival.plat, prog)).games : null;
       if (state.data !== data) return; // w międzyczasie wybrano innego gracza
+      const had = new Set(data.games.map((g) => g.link));
       data.games = mergeGames(...parts.map((x) => x.games));
+      markFresh(data.games.filter((g) => g.link && !had.has(g.link)));
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
       if (added > 0 || !silent) applyNewGames(added, oldMax);
@@ -185,6 +187,18 @@ export function sync({ silent = false } = {}) {
 
 export let lastSync = 0;
 
+// Świeżo dociągnięte partie mają przez chwilę ramkę i podpis „nowa”.
+let freshTimer = 0;
+function markFresh(games) {
+  if (!games.length) return;
+  state.freshLinks = new Set(games.map((g) => g.link));
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => {
+    state.freshLinks = new Set();
+    document.querySelectorAll(".game-card.fresh").forEach((c) => { c.classList.remove("fresh"); c.querySelector(".gc-new")?.remove(); });
+  }, 6000);
+}
+
 // Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
 // Otwarta analiza leży nad stroną, więc przerysowanie jej nie rusza.
 function applyNewGames(added, oldMax) {
@@ -192,7 +206,9 @@ function applyNewGames(added, oldMax) {
   if (preset) setPreset(Number(preset.dataset.days));
   else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
+  const y = scrollY;
   renderResults();
+  scrollTo(0, y); // przerysowanie nie może przenosić w inne miejsce listy
   if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
   else toast("Brak nowych partii");
 }

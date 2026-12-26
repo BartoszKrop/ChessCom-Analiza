@@ -4,9 +4,15 @@ import { tOpening } from "./i18n.js";
 import { ownMarks, KIND, savedAnalysis, markSf, openSfPanel } from "./analysis.js";
 import { batchBox } from "./batch.js";
 
+// Stan listy (szukany rywal, filtry, doczytane strony) przeżywa przerysowanie, np. po dociągnięciu nowych partii.
+const memory = new Map(); // „widok|gracz|konto” -> { opp, grp, res, day, an, open, shown, only, label, color }
+const FIELDS = { opp: "#a-opp", grp: "#a-group", res: "#a-res", day: "#a-day", an: "#a-an" };
+
 export function tabAnalysis(el, games) {
   const $ = (s) => el.querySelector(s); // ta sama lista bywa też w schowanej zakładce, więc szukamy tylko u siebie
-  const preset = state.anaPreset || {};
+  const key = `${state.view}|${state.data.name}|${games[0]?.account || ""}`;
+  const old = state.anaPreset ? null : memory.get(key); // przejście z drzewka albo wniosków zaczyna od nowa
+  const preset = state.anaPreset || (old ? { color: old.color, label: old.label } : {});
   state.anaPreset = null;
   const groups = [...new Set(games.map((g) => g.group))].sort((a, b) => tOpening(a, state.opLang).localeCompare(tOpening(b, state.opLang)));
   el.insertAdjacentHTML("beforeend", `<div class="game-pick">
@@ -27,15 +33,26 @@ export function tabAnalysis(el, games) {
 
   const PAGE = 25;
   let list = [], shown = 0;
-  let only = preset.games || null; // partie z wybranej pozycji w drzewku debiutów
+  let only = preset.games || (old?.only ? new Set(games.filter((g) => old.only.has(g.link))) : null); // partie z wybranej pozycji w drzewku debiutów
+  if (old) {
+    for (const [k, sel] of Object.entries(FIELDS)) $(sel).value = old[k];
+    $("#a-more-filters").classList.toggle("open", old.open);
+    $("#a-filt").setAttribute("aria-expanded", String(old.open));
+  }
+  let restore = old?.shown || 0;
+  const remember = () => memory.set(key, {
+    ...Object.fromEntries(Object.entries(FIELDS).map(([k, sel]) => [k, $(sel).value])),
+    open: $("#a-more-filters").classList.contains("open"), shown, only: only && new Set([...only].map((g) => g.link)), label: preset.label, color: preset.color,
+  });
   const card = (g, i) => {
     const res = { W: ["Wygrana", "win", "✓"], D: ["Remis", "draw", "="], L: ["Porażka", "loss", "✕"] }[g.result];
     const year = g.day.slice(0, 4) === String(new Date().getFullYear()) ? "" : `.${g.day.slice(2, 4)}`; // rok tylko przy starszych partiach
     const date = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}${year}`, hour = `${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
-    return `<div class="game-card ${res[1]}" data-i="${i}">
+    const fresh = state.freshLinks.has(g.link);
+    return `<div class="game-card ${res[1]}${fresh ? " fresh" : ""}" data-i="${i}">
       <span class="gc-res" role="img" aria-label="${res[0]}" title="${res[0]}">${res[2]}</span>
       <div class="gc-main">
-        <div class="gc-opp"><span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><b>${esc(g.opp)}</b> <span class="muted">${g.oppElo}</span></div>
+        <div class="gc-opp">${fresh ? `<em class="gc-new">nowa</em>` : ""}<span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><b>${esc(g.opp)}</b> <span class="muted">${g.oppElo}</span></div>
         <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}</div>
       </div>
       <div class="gc-side">
@@ -56,6 +73,7 @@ export function tabAnalysis(el, games) {
     });
     shown = Math.min(shown + PAGE, list.length);
     $("#a-more").classList.toggle("hidden", shown >= list.length);
+    remember();
   };
   let refillTok = 0;
   const refill = async () => {
@@ -78,12 +96,14 @@ export function tabAnalysis(el, games) {
     const noun = an === "fav" ? " ulubionych partii" : an ? " przeanalizowanych partii" : " partii";
     $("#a-count").textContent = list.length ? `${list.length}${noun}${only ? ` ${preset.label}` : ", od najnowszej"}.` : an === "fav" ? "Brak ulubionych partii. Kliknij ☆ przy partii, żeby ją zapisać." : an ? "Brak przeanalizowanych partii spełniających filtr. Przeanalizuj więcej partii." : "Brak partii dla podanych kryteriów.";
     $("#a-list").innerHTML = ""; shown = 0;
-    draw();
+    do draw(); while (shown < Math.min(restore, list.length));
+    restore = 0;
   };
   ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
   $("#a-filt").addEventListener("click", () => {
     const open = $("#a-more-filters").classList.toggle("open");
     $("#a-filt").setAttribute("aria-expanded", String(open));
+    remember();
   });
   $("#a-clear").addEventListener("click", () => {
     ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => ($(sel).value = ""));

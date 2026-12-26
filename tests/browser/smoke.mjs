@@ -61,10 +61,13 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
 await context.addInitScript((t) => { if (t) localStorage.setItem("theme", t); localStorage.setItem("sfLevel", "fast"); localStorage.setItem("installDismissed", "1"); }, theme);
+let extra = 0;
 await context.route(/https:\/\//, (route) => {
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
   if (!m) return route.abort();
   const user = m[1], games = makeGames(user, user === "drugi" ? 20 : 45, user === "drugi" ? 2 : 0);
+  // Kolejne „nowe partie” po odświeżeniu (test dociągania).
+  if (user === "smoke") for (let i = 0; i < extra; i++) games.push({ ...games.at(-2), url: `https://www.chess.com/game/live/nowa${i}`, end_time: NOW + i + 1 });
   if (user === "drugi") games.slice(-4).forEach((g, i) => { (g.white.username === "drugi" ? g.black : g.white).username = "smoke"; g.url += `h${i}`; });
   const ym = (g) => new Date(g.end_time * 1000).toISOString().slice(0, 7).replace("-", "/");
   const json = !m[2] ? { username: user } : m[3] === "archives"
@@ -114,6 +117,17 @@ await view("wstecz-zamyka-analize", async () => {
   await page.goBack();
   await page.locator(".sf-panel").waitFor({ state: "detached" });
   if (!page.url().startsWith(base)) throw new Error("„wstecz” wyszło ze strony");
+}, "#a-list .game-card");
+await view("dociagniecie-zostawia-filtry", async () => {
+  await page.fill("#a-opp:visible", "rywal1");
+  const before = await page.locator("#a-list:visible .game-card").count();
+  extra = 1;
+  await click("#refresh-btn")();
+  await page.locator(".game-card.fresh").first().waitFor({ state: "attached" }).catch(() => {});
+  await page.waitForTimeout(300);
+  if ((await page.locator("#a-opp:visible").inputValue()) !== "rywal1") throw new Error("zniknęło wyszukiwanie");
+  if ((await page.locator("#a-list:visible .game-card").count()) < before) throw new Error("lista po dociągnięciu jest krótsza");
+  await page.fill("#a-opp:visible", "");
 }, "#a-list .game-card");
 await view("analiza-zbiorcza", async () => {
   await click(".sf-batch summary")(); await page.selectOption("#b-n", "10"); await click("#b-go")();

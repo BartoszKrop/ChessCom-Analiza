@@ -629,6 +629,11 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 @media (hover: hover) { .game-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); } }
 .game-card:active { transform: scale(.985); }
 .game-card.unfav { opacity: .5; }
+/* Świeżo dociągnięta partia: jasna ramka i podpis, które po chwili gasną. */
+.game-card.fresh { animation: freshGlow 2s ease 4s both; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.gc-new { margin-right: 6px; padding: 0 6px; border-radius: 99px; font-size: .68rem; font-style: normal; font-weight: 700; text-transform: uppercase; color: var(--bg); background: var(--accent); animation: freshOut 2s ease 4s both; }
+@keyframes freshGlow { to { border-color: var(--border); box-shadow: 0 0 0 1px transparent; } }
+@keyframes freshOut { to { opacity: 0; } }
 .gc-res { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font-weight: 800; color: var(--draw); background: color-mix(in srgb, var(--draw) 18%, transparent); }
 .game-card.win .gc-res { color: var(--win); background: color-mix(in srgb, var(--win) 18%, transparent); }
 .game-card.loss .gc-res { color: var(--loss); background: color-mix(in srgb, var(--loss) 18%, transparent); }

@@ -43,7 +43,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Własna kopia Plotly (4,5 MB, nie zmienia się): najpierw cache, bez sprawdzania sieci przy każdym starcie.
+  // Własna kopia Plotly (1,4 MB, nie zmienia się): najpierw cache, bez sprawdzania sieci przy każdym starcie.
   if (url.pathname.endsWith("/vendor/plotly/plotly.min.js")) {
     e.respondWith((async () => {
       const hit = await caches.match(req);

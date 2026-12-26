@@ -20,8 +20,8 @@ export function batchBox(el, getList) {
     <div id="b-prog"></div><div id="b-out"></div>
     <div class="info small">Partie już przeanalizowane są zapamiętane w przeglądarce, więc liczą się tylko nowe. Na telefonie jedna partia to kilka–kilkanaście sekund.</div>
   </details>`);
-  const run = batchRunner($("#b-go"), $("#b-prog"), $("#b-out"), () => "Analizuj");
-  $("#b-go").addEventListener("click", () => run(() => getList().slice(0, Number($("#b-n").value))));
+  const run = batchRunner(el.querySelector("#b-go"), el.querySelector("#b-prog"), el.querySelector("#b-out"), () => "Analizuj");
+  el.querySelector("#b-go").addEventListener("click", () => run(() => getList().slice(0, Number(el.querySelector("#b-n").value))));
 }
 
 // Wspólny przebieg analizy wielu partii: przycisk (start/przerwij), pasek postępu i wnioski w `out`.
@@ -52,6 +52,7 @@ export function batchRunner(btn, prog, out, idleLabel, show) {
     btn.textContent = idleLabel();
     prog.innerHTML = cancelled ? `<div class="info small">Przerwano.${show ? "" : ` Pokazuję ${results.length} przeanalizowanych partii.`}</div>` : "";
     if (!results.length) return;
+    state.analysisRev++;
     if (show) await show(results);
     else renderBatch(out, results, eng);
   };

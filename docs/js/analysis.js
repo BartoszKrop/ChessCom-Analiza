@@ -140,6 +140,7 @@ async function runSf(panel, g, depth = null, reopenFull = false, fresh = false) 
     if (!res) return dropPanel(panel);
     sfViewer(panel, g, res, eng, (d, full, again) => runSf(panel, g, d, full, again));
     if (reopenFull) panel._openFull?.();
+    if (!saved) state.analysisRev++;
     markSf(g.link, res);
   } catch (err) {
     panel.classList.remove("full");

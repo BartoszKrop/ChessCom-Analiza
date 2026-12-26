@@ -1,11 +1,12 @@
 // Zakładka „Analiza”: lista partii z filtrami.
-import { state, uiIcon, esc, $, favBtn, MODE_ICON, favSet, toggleFav, isFav, toast } from "./ui.js";
+import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav, toast } from "./ui.js";
 import { tOpening } from "./i18n.js";
 import { ownMarks, KIND, savedAnalysis, markSf, openSfPanel } from "./analysis.js";
 import { batchBox } from "./batch.js";
 import { importToLichess } from "./api.js";
 
 export function tabAnalysis(el, games) {
+  const $ = (s) => el.querySelector(s); // ta sama lista bywa też w schowanej zakładce, więc szukamy tylko u siebie
   const preset = state.anaPreset || {};
   state.anaPreset = null;
   const groups = [...new Set(games.map((g) => g.group))].sort((a, b) => tOpening(a, state.opLang).localeCompare(tOpening(b, state.opLang)));

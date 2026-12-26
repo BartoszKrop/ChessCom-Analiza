@@ -48,6 +48,7 @@ export const state = {
   anaPreset: null, // np. { group } po kliknięciu debiutu
   wantLatest: false, // ?latest=1: po wczytaniu otwórz ostatnią partię
   skipLatest: false, // ?latest=0
+  analysisRev: 0, // rośnie po każdej nowej analizie: „Wnioski” rysują się wtedy od nowa
   latestSession: null, // link ostatniej partii otwartej trybem „od razu ostatni mecz”
   nextSfDepth: null, // głębokość następnej otwieranej analizy
   nextSfPly: 0, // przykład przy wzorcu: otwórz analizę od razu na tym ruchu

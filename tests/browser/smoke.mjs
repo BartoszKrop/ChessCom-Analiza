@@ -89,7 +89,7 @@ async function view(name, act, sel) {
   step = name;
   try {
     await act();
-    const box = page.locator(sel).first();
+    const box = page.locator(sel).filter({ visible: true }).first();
     await box.waitFor({ state: "visible" });
     if (!(await box.innerHTML()).trim()) errors.push(`[${name}] pusto: ${sel}`);
     await page.waitForTimeout(shots ? 700 : 150);
@@ -100,7 +100,7 @@ async function view(name, act, sel) {
     console.log(`BŁĄD ${name}`);
   }
 }
-const click = (sel) => () => page.locator(sel).first().click();
+const click = (sel) => () => page.locator(sel).filter({ visible: true }).first().click();
 const tab = (t) => click(`#tabs [data-tab="${t}"]`);
 
 await view("start", () => page.goto(`${base}?latest=0`), "#start-form");

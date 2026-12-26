@@ -5,7 +5,7 @@ import { store, favSet, toast, $, FAV_KEY, state } from "./ui.js";
 import { makeBackup, mergeBackup } from "./backup.js";
 import { PROGRESS_KEY } from "./progress.js";
 import { resetProgress } from "./training.js";
-import { renderTab } from "./shell.js";
+import { renderTab, dropTabs } from "./shell.js";
 
 const BACKUP_KEY = "backupState"; // { n: liczba analiz w ostatniej kopii, at: kiedy ją zrobiono albo odłożono }
 const BACKUP_NEW = 20, BACKUP_DAYS = 14;
@@ -52,7 +52,7 @@ export function initBackup() {
       resetProgress();
       store.set(FAV_KEY, JSON.stringify(r.favorites));
       toast(`Wczytano kopię: nowe analizy ${r.added}, nowe ulubione ${r.newFavorites}.`);
-      if (state.data) renderTab();
+      if (state.data) { dropTabs(); renderTab(); }
     } catch (err) {
       toast(err instanceof SyntaxError ? "Nie udało się odczytać pliku." : err.message);
     }

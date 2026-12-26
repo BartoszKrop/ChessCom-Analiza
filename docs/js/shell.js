@@ -1,5 +1,5 @@
 // Szkielet strony: motyw, nagłówek, pasek zakładek i rysowanie wybranej zakładki.
-import { store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav } from "./ui.js";
+import { store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
 import { setMarks } from "./analysis.js";
 import { MODES } from "./parse.js";
 import { eloSummary, eloChange, filterGames } from "./stats.js";
@@ -41,7 +41,7 @@ function tabStatsAll(el, parts, args) {
     const k = e.target.closest("[data-sub]")?.dataset.sub;
     if (!k || k === cur) return;
     store.set("statSub", k);
-    renderTab();
+    renderTab({ keep: true });
   });
   el.appendChild(bar);
   parts[cur](el, ...args);
@@ -97,26 +97,58 @@ export function renderResults() {
   if (!tabs.some(([k]) => k === state.tab)) state.tab = tabs[0][0];
   $("#results").dataset.tab = state.tab;
   $("#tabs").innerHTML = tabs.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}"${k === state.tab ? ' aria-current="page"' : ""}>${uiIcon(ic, 22)}<span>${l}</span></button>`).join("");
-  renderTab();
+  renderTab({ keep: true });
 }
 
-export function renderTab() {
+// Raz narysowana zakładka zostaje w pamięci (tylko schowana). Buduje się od nowa po zmianie danych, filtrów albo wyglądu.
+const panes = new Map(); // „widok|zakładka|część” -> { el, sig, stamp }
+
+// sig: to, co unieważnia wszystkie zakładki. stamp: dodatkowo to, co dotyczy tylko tej jednej.
+function paneInfo() {
+  const d = state.data, r = state.rival;
+  const sig = JSON.stringify([d.name, d.sources, d.games.length, d.games.at(-1)?.link, r?.name, r?.games.length, r?.games.at(-1)?.link,
+    state.filters, state.opLang, document.documentElement.dataset.theme, isNarrow()]);
+  const stats = state.tab === "stats" || state.tab === "cstats", ins = state.tab === "ins" || state.tab === "cins";
+  return { key: `${state.view}|${state.tab}|${stats ? statSub() : ""}`, sig, stamp: ins ? `${state.insMonth}|${state.analysisRev}` : "" };
+}
+function dropPane(key) {
+  const p = panes.get(key);
+  if (!p) return;
+  if (chartObserver) p.el.querySelectorAll(".chart").forEach((c) => chartObserver.unobserve(c));
+  p.el.querySelectorAll(".js-plotly-plot").forEach((c) => window.Plotly?.purge(c));
+  p.el.remove();
+  panes.delete(key);
+}
+export function dropTabs() { [...panes.keys()].forEach(dropPane); }
+
+// keep: pokaż zapamiętaną zakładkę, jeśli nadal jest aktualna (przełączanie). Bez keep bieżąca rysuje się od nowa.
+export function renderTab({ keep = false } = {}) {
   if (!state.data || $("#results").classList.contains("hidden")) return;
-  const el = $("#tab-content");
-  if (chartObserver) el.querySelectorAll(".chart").forEach((c) => chartObserver.unobserve(c));
-  el.innerHTML = "";
+  if (state.view === "compare" && !state.rival) return;
+  const root = $("#tab-content");
+  const { key, sig, stamp } = paneInfo();
+  for (const [k, p] of panes) if (p.sig !== sig) dropPane(k);
+  const old = panes.get(key);
+  const reuse = keep && old && old.stamp === stamp && !state.anaPreset;
+  if (!reuse) dropPane(key);
+  for (const p of panes.values()) p.el.hidden = true;
+  if (reuse) { old.el.hidden = false; return fitCharts(old.el); }
+
+  const el = document.createElement("div");
+  el.className = "pane";
+  root.appendChild(el);
+  panes.set(key, { el, sig, stamp });
   const f = state.filters;
   const g1 = filterGames(state.data.games, f);
   if (state.view === "compare") {
-    if (!state.rival) return;
     const g2 = filterGames(state.rival.games, f);
     ({ cstats: (e, ...a) => tabStatsAll(e, { gen: tabCompareStats, hist: tabCompareHist, time: tabCompareTime }, a), cins: tabCompareIns, cana: tabCompareAna, copen: tabCompareOpen, duel: tabCompareDuel })[state.tab](el, g1, g2);
-    fitCharts();
+    fitCharts(el);
     return;
   }
   if (!g1.length) return info(el, "Brak partii dla wybranych filtrów.");
   ({ stats: (e, ...a) => tabStatsAll(e, { gen: tabStats, hist: tabHist, time: tabTime }, a), ins: tabInsights, open: tabOpen, ana: tabAnalysis })[state.tab](el, g1);
-  fitCharts();
+  fitCharts(el);
 }
 
 export function switchTab(tab) {
@@ -129,15 +161,15 @@ export function switchTab(tab) {
     if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
   });
   $("#results").dataset.tab = tab;
-  renderTab();
+  renderTab({ keep: true });
   // Po zmianie zakładki zaczynamy od jej góry; gdy nagłówek jest widoczny, nic nie przewijamy.
   const top = $("#tab-content").getBoundingClientRect().top;
   if (top < 0) scrollTo({ top: scrollY + top - (bottomNav() ? 8 : $("#tabs").offsetHeight + 8) });
 }
 
-// Wykresy w siatce rysowane są zanim siatka ułoży kolumny, więc po renderze dopasowujemy szerokość.
-function fitCharts() {
-  enter($("#tab-content"));
-  countUp($("#tab-content"));
-  requestAnimationFrame(() => window.Plotly && document.querySelectorAll("#tab-content .js-plotly-plot").forEach((c) => c.offsetParent && window.Plotly.Plots.resize(c)));
+// Wykresy w siatce rysowane są zanim siatka ułoży kolumny, więc po renderze (i po powrocie do zakładki) dopasowujemy szerokość.
+function fitCharts(el) {
+  enter(el);
+  countUp(el);
+  requestAnimationFrame(() => window.Plotly && el.querySelectorAll(".js-plotly-plot").forEach((c) => c.offsetParent && window.Plotly.Plots.resize(c)));
 }

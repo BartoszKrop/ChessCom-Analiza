@@ -238,9 +238,10 @@ export function isOffer(fenBefore, mv) {
   try {
     const c = new Chess(fenBefore), white = mv.color === "w";
     c.move(mv.san);
-    const won = PIECE_VALUE[mv.captured] ?? 0;
-    const targets = new Set(c.moves({ verbose: true }).filter((m) => (PIECE_VALUE[m.captured] ?? 0) >= 3).map((m) => m.to));
-    return [...targets].some((sq) => takeGain(c, sq) - won >= 2 && !wasHanging(fenBefore, sq === mv.to ? mv.from : sq, white));
+    const won = PIECE_VALUE[mv.captured] ?? 0, opp = white ? "b" : "w";
+    // Najpierw tanie sprawdzenie ataku; dokładne liczenie bić (wolne) tylko dla figur pod biciem.
+    const targets = c.board().flat().filter((p) => p && p.color === mv.color && (PIECE_VALUE[p.type] ?? 0) >= 3 && PIECE_VALUE[p.type] - won >= 2 && c.isAttacked(p.square, opp)).map((p) => p.square);
+    return targets.some((sq) => takeGain(c, sq) - won >= 2 && !wasHanging(fenBefore, sq === mv.to ? mv.from : sq, white));
   } catch { return false; }
 }
 
@@ -570,7 +571,8 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
     const kind0 = classifyMove({
       inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: mv.piece === "k",
       drop: rawDrop, cpLoss, isBest, gap, winBefore, winAfter,
-      sacrifice: isSacrifice(fens[i], fens[i + 1], pv[i + 1], white) || isOffer(fens[i], mv),
+      // Poświęcenie sprawdzamy tylko tam, gdzie może dać „!!” (classifyMove): to najdroższa część oceny.
+      sacrifice: !book && (isBest || rawDrop < 1) && winAfter >= 60 && (isSacrifice(fens[i], fens[i + 1], pv[i + 1], white) || isOffer(fens[i], mv)),
       mating: sign * evals[i + 1] >= MATE_CP - 500, checkmate: mv.san.endsWith("#"),
       reactive: isBest && gap !== null && gap >= 8 && isThreatResponse(fens[i], mv.san),
       tactic: isBest && gap !== null && gap >= 8 ? tacticOf(fens[i], mv.san) : null, // tanio: tylko dla najlepszych ruchów z wyraźną przewagą

@@ -21,10 +21,18 @@ export async function engine() {
 
 const sfKey = (g) => analysisKey(g.link);
 // Zapisana analiza partii; zapis ze starszymi zasadami oceny przelicza engine.js (ładowany tylko wtedy).
+// Po zmianie zasad czekają na to dziesiątki partii: idą po jednej, z przerwą na resztę strony, żeby nie blokować startu silnika.
+let relabel = Promise.resolve();
 export async function savedAnalysis(g) {
   const r = await cacheGet(sfKey(g));
-  return isStale(r, g) ? (await engine()).cachedAnalysis(g) : r;
+  if (!isStale(r, g)) return r;
+  const eng = await engine();
+  const job = relabel.then(() => new Promise((next) => setTimeout(next, 0))).then(() => eng.cachedAnalysis(g));
+  relabel = job.catch(() => {});
+  return job;
 }
+// Sama celność z zapisu, bez przeliczania etykiet.
+export const savedAccuracy = async (g) => (await cacheGet(sfKey(g)))?.accuracy;
 
 // Znaczki, nazwy i kolory ocen: zestaw zależy od motywu (marks.js), podmienia go applyTheme.
 export let { kind: KIND, icon: KIND_ICON } = marksFor("");

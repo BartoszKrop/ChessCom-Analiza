@@ -60,7 +60,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
-await context.addInitScript((t) => { if (t) localStorage.setItem("theme", t); localStorage.setItem("installDismissed", "1"); }, theme);
+await context.addInitScript((t) => { if (t) localStorage.setItem("theme2", t); localStorage.setItem("installDismissed", "1"); }, theme);
 let extra = 0;
 await context.route(/https:\/\//, (route) => {
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);

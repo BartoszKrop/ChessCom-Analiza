@@ -1,7 +1,7 @@
 // Start strony: podpięcie przycisków, service worker, wykrywanie nowej wersji, parametry z adresu.
 // Tego pliku nie importuj z innych modułów (bez mapy importów wczytałby się drugi raz).
 import { isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
-import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
+import { renderTab, applyTheme, savedTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
 import { openSfPanel } from "./analysis.js";
@@ -52,7 +52,7 @@ window.addEventListener("hashchange", openShared);
 
 async function init() {
   initBackup();
-  $("#theme").value = store.get("theme", "wood");
+  $("#theme").value = savedTheme();
   applyTheme($("#theme").value);
   $("#op-lang").value = state.opLang;
   $("#theme").addEventListener("change", (e) => applyTheme(e.target.value));

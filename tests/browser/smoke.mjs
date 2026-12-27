@@ -137,6 +137,15 @@ await view("dociagniecie-zostawia-filtry", async () => {
   if ((await page.locator("#a-list:visible .game-card").count()) < before) throw new Error("lista po dociągnięciu jest krótsza");
   await page.fill("#a-opp:visible", "");
 }, "#a-list .game-card");
+await view("spozniona-partia-sama-dochodzi", async () => {
+  await page.waitForTimeout(500);
+  await click("#refresh-btn")(); // Chess.com jeszcze nie ma tej partii
+  await page.waitForTimeout(1000);
+  const before = await page.locator("#a-list:visible .game-card.fresh").count();
+  extra = 2;
+  await page.locator('#a-list .game-card.fresh .gc-sf[data-link$="nowa1"]').waitFor({ state: "attached", timeout: 20000 });
+  if (before > 1) throw new Error("partia była już wcześniej");
+}, "#a-list .game-card");
 await view("bilans-rywala", click(".gc-name"), ".os .os-score");
 await view("bilans-zamkniecie", click(".os-close"), "#a-list .game-card");
 await view("analiza-zbiorcza", async () => {

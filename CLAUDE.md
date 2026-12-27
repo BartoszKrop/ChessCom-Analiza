@@ -14,7 +14,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 |---|---|
 | `app.js` | tylko start strony: przyciski, service worker, wykrywanie nowej wersji, adres `?user=`; nie importuj go z innych modułów |
 | `ui.js`, `charts.js` | `state`, `store`, ikony, `table`, `metric`; Plotly, paski, ranking |
-| `session.js` | wczytanie gracza i rywala, `sync`, ostatnio wyszukiwani, filtry |
+| `session.js`, `watch.js` | wczytanie gracza i rywala, `sync`, czekanie na nową partię (`watchNew`), ostatnio wyszukiwani, filtry; odstępy między próbami |
 | `shell.js` | nagłówek, zakładki, `renderTab`, `switchTab`, motyw |
 | `tab-analysis.js` | zakładka „Analiza”: lista partii |
 | `analysis.js`, `viewer.js` | uruchomienie analizy partii, znaczki i opisy ruchów; podgląd i pełna analiza (`sfViewer`) |

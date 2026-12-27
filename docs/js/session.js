@@ -1,8 +1,9 @@
 // Dane gracza na ekranie: wczytanie, dociąganie nowych partii, rywal, ostatnio wyszukiwani i filtry.
 import { store, $, esc, state, toast, plGames } from "./ui.js";
-import { fetchPlayer, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
+import { fetchPlayer, fetchLatest, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
 import { filterGames } from "./stats.js";
+import { nextWait } from "./watch.js";
 import { showResults, switchTab, renderResults, renderTab } from "./shell.js";
 
 export function getRecent() {
@@ -132,15 +133,18 @@ export async function startAnalysis(e, auto = false) {
       applyLoaded(snaps[0], snaps[1], [n1, p1], [n2, p2]);
       // Ostatnia partia otwiera się od razu z pamięci; gdy sieć dowiezie jeszcze nowszą, przeskakujemy na nią.
       if (latest) openLatest();
-      const before = state.latestSession;
+      // Nowsza partia zastępuje otwartą tylko, dopóki nikt nie zaczął jej oglądać.
+      const before = state.latestSession, opened = Date.now();
+      jumpToNew = latest ? () => { if (state.latestSession === before && lastTouch < opened && state.data?.games.at(-1)?.link !== before) { jumpToNew = null; openLatest(); } } : null;
       await sync({ silent: true });
-      if (latest && state.latestSession === before && state.data.games.at(-1)?.link !== before) openLatest();
       return;
     }
     const a = await load(n1, p1, $("#progress"));
     const b = state.scope === "single" ? null : await load(n2, p2, $("#progress"));
     applyLoaded(a, b, [n1, p1], [n2, p2]);
     if (latest) openLatest();
+    jumpToNew = null;
+    watchNew(state.data);
   } catch (err) {
     showError($("#start-error"), err);
   } finally {
@@ -172,7 +176,9 @@ export function sync({ silent = false } = {}) {
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
       if (added > 0 || !silent) applyNewGames(added, oldMax);
+      if (added > 0) jumpToNew?.();
       lastSync = Date.now();
+      watchNew(data);
     } catch (err) {
       if (state.data !== data) return;
       if (silent) toast("Brak połączenia: pokazuję zapisane partie");
@@ -186,6 +192,36 @@ export function sync({ silent = false } = {}) {
 }
 
 export let lastSync = 0;
+
+// Chess.com publikuje partię z opóźnieniem (od kilku sekund do kilku minut), więc po każdym pobraniu pytamy jeszcze
+// jakiś czas o sam bieżący miesiąc. Lichess oddaje partie od razu. Ukryta aplikacja nie pyta; powrót zaczyna od nowa.
+let watchTimer = 0, jumpToNew = null, lastTouch = 0;
+for (const t of ["pointerdown", "keydown"]) document.addEventListener(t, () => { lastTouch = Date.now(); }, { capture: true, passive: true });
+const watched = (data) => data.sources.filter(([, p]) => p !== "Lichess");
+function watchNew(data, tries = 0) {
+  clearTimeout(watchTimer);
+  const wait = nextWait(tries);
+  if (wait == null || !watched(data).length) return;
+  watchTimer = setTimeout(async () => {
+    if (state.data !== data || document.visibilityState !== "visible") return;
+    if (!syncing) {
+      try {
+        const games = (await Promise.all(watched(data).map(([u]) => fetchLatest(u)))).flat();
+        if (state.data !== data) return;
+        const had = new Set(data.games.map((g) => g.link)), fresh = games.filter((g) => g.link && !had.has(g.link));
+        if (fresh.length) {
+          const oldMax = dataRange()[1];
+          fresh.forEach(addLocalTime);
+          data.games = mergeGames(data.games, fresh);
+          markFresh(fresh);
+          applyNewGames(fresh.length, oldMax);
+          jumpToNew?.();
+        }
+      } catch { /* słaby zasięg: następna próba za chwilę */ }
+    }
+    if (state.data === data) watchNew(data, tries + 1);
+  }, wait);
+}
 
 // Świeżo dociągnięte partie mają przez chwilę ramkę i podpis „nowa”.
 let freshTimer = 0;
@@ -210,7 +246,7 @@ function applyNewGames(added, oldMax) {
   renderResults();
   scrollTo(0, y); // przerysowanie nie może przenosić w inne miejsce listy
   if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
-  else toast("Brak nowych partii");
+  else toast(watched(state.data).length ? "Brak nowych partii. Sprawdzam dalej" : "Brak nowych partii");
 }
 
 export async function loadRival(e) {

@@ -38,7 +38,7 @@ window.addEventListener("hashchange", openShared);
 
 async function init() {
   initBackup();
-  $("#theme").value = store.get("theme", "chesscom");
+  $("#theme").value = store.get("theme", "wood");
   applyTheme($("#theme").value);
   $("#op-lang").value = state.opLang;
   $("#theme").addEventListener("change", (e) => applyTheme(e.target.value));

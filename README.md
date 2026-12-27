@@ -22,6 +22,10 @@ Zakończone miesiące Chess.com i partie Lichess zapisują się w IndexedDB, wi�
 - Bierki cburnett (Colin M.L. Burnett, CC BY-SA 3.0) w `css/pieces.css`, z pakietu @lichess-org/chessground.
 - [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 (BSD-2, `vendor/chess.js.LICENSE`): odtwarzanie ruchów z PGN.
 
+## Licencje
+
+Kod projektu: wszystkie prawa zastrzeżone (`LICENSE`). Składniki zewnętrzne i prywatność: `docs/licencje.html`, `docs/prywatnosc.html`.
+
 ## Motyw „Drewno”
 
 Klonowy blat, zegar szachowy z orzecha i drewniana plansza (`docs/css/wood.css`). Bierki cburnett są przemalowane (CC BY-SA 3.0), tekstury i czcionka cyfr zegara powstały dla tego projektu (`docs/css/wood/`).

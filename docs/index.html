@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="pl" data-theme="chesscom">
+<html lang="pl" data-theme="wood">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#312e2b">
+  <meta name="theme-color" content="#e3bd84">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>ChessStats</title>
+  <meta name="description" content="Statystyki i analiza Twoich partii z Chess.com i Lichess: forma, debiuty, błędy i Stockfish w przeglądarce.">
+  <meta property="og:title" content="ChessStats">
+  <meta property="og:description" content="Statystyki i analiza Twoich partii z Chess.com i Lichess.">
+  <meta property="og:type" content="website">
   <link rel="icon" href="icons/icon.svg?v=3" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png?v=3">
-  <link rel="stylesheet" href="css/style.css?v=194">
-  <link rel="stylesheet" href="css/pieces.css?v=194">
-  <link rel="stylesheet" href="css/own.css?v=194">
-  <link rel="stylesheet" href="css/wood.css?v=194">
+  <link rel="stylesheet" href="css/style.css?v=195">
+  <link rel="stylesheet" href="css/pieces.css?v=195">
+  <link rel="stylesheet" href="css/own.css?v=195">
+  <link rel="stylesheet" href="css/wood.css?v=195">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <script type="importmap">{"imports":{"./js/analysis.js":"./js/analysis.js?v=194","./js/api.js":"./js/api.js?v=194","./js/app.js":"./js/app.js?v=194","./js/awake.js":"./js/awake.js?v=194","./js/backup-ui.js":"./js/backup-ui.js?v=194","./js/backup.js":"./js/backup.js?v=194","./js/batch.js":"./js/batch.js?v=194","./js/board.js":"./js/board.js?v=194","./js/book.js":"./js/book.js?v=194","./js/bookkey.js":"./js/bookkey.js?v=194","./js/charts.js":"./js/charts.js?v=194","./js/deep.js":"./js/deep.js?v=194","./js/duel.js":"./js/duel.js?v=194","./js/duelview.js":"./js/duelview.js?v=194","./js/engine.js":"./js/engine.js?v=194","./js/focus.js":"./js/focus.js?v=194","./js/i18n.js":"./js/i18n.js?v=194","./js/insights.js":"./js/insights.js?v=194","./js/install.js":"./js/install.js?v=194","./js/layers.js":"./js/layers.js?v=194","./js/learn.js":"./js/learn.js?v=194","./js/lines.js":"./js/lines.js?v=194","./js/marks.js":"./js/marks.js?v=194","./js/math.js":"./js/math.js?v=194","./js/noise.js":"./js/noise.js?v=194","./js/nozoom.js":"./js/nozoom.js?v=194","./js/opening-trainer.js":"./js/opening-trainer.js?v=194","./js/opp-sheet.js":"./js/opp-sheet.js?v=194","./js/parse.js":"./js/parse.js?v=194","./js/plan.js":"./js/plan.js?v=194","./js/polish.js":"./js/polish.js?v=194","./js/progress.js":"./js/progress.js?v=194","./js/rules.js":"./js/rules.js?v=194","./js/session.js":"./js/session.js?v=194","./js/share.js":"./js/share.js?v=194","./js/shell.js":"./js/shell.js?v=194","./js/stats.js":"./js/stats.js?v=194","./js/tab-analysis.js":"./js/tab-analysis.js?v=194","./js/tab-compare.js":"./js/tab-compare.js?v=194","./js/tab-insights.js":"./js/tab-insights.js?v=194","./js/tab-openings.js":"./js/tab-openings.js?v=194","./js/tab-stats.js":"./js/tab-stats.js?v=194","./js/trainer.js":"./js/trainer.js?v=194","./js/training.js":"./js/training.js?v=194","./js/ui.js":"./js/ui.js?v=194","./js/viewer.js":"./js/viewer.js?v=194","./js/watch.js":"./js/watch.js?v=194"}}</script>
-  <script type="module" src="js/app.js?v=194"></script>
+  <script type="importmap">{"imports":{"./js/analysis.js":"./js/analysis.js?v=195","./js/api.js":"./js/api.js?v=195","./js/app.js":"./js/app.js?v=195","./js/awake.js":"./js/awake.js?v=195","./js/backup-ui.js":"./js/backup-ui.js?v=195","./js/backup.js":"./js/backup.js?v=195","./js/batch.js":"./js/batch.js?v=195","./js/board.js":"./js/board.js?v=195","./js/book.js":"./js/book.js?v=195","./js/bookkey.js":"./js/bookkey.js?v=195","./js/charts.js":"./js/charts.js?v=195","./js/deep.js":"./js/deep.js?v=195","./js/duel.js":"./js/duel.js?v=195","./js/duelview.js":"./js/duelview.js?v=195","./js/engine.js":"./js/engine.js?v=195","./js/focus.js":"./js/focus.js?v=195","./js/i18n.js":"./js/i18n.js?v=195","./js/insights.js":"./js/insights.js?v=195","./js/install.js":"./js/install.js?v=195","./js/layers.js":"./js/layers.js?v=195","./js/learn.js":"./js/learn.js?v=195","./js/lines.js":"./js/lines.js?v=195","./js/marks.js":"./js/marks.js?v=195","./js/math.js":"./js/math.js?v=195","./js/noise.js":"./js/noise.js?v=195","./js/nozoom.js":"./js/nozoom.js?v=195","./js/opening-trainer.js":"./js/opening-trainer.js?v=195","./js/opp-sheet.js":"./js/opp-sheet.js?v=195","./js/parse.js":"./js/parse.js?v=195","./js/plan.js":"./js/plan.js?v=195","./js/polish.js":"./js/polish.js?v=195","./js/progress.js":"./js/progress.js?v=195","./js/rules.js":"./js/rules.js?v=195","./js/session.js":"./js/session.js?v=195","./js/share.js":"./js/share.js?v=195","./js/shell.js":"./js/shell.js?v=195","./js/stats.js":"./js/stats.js?v=195","./js/tab-analysis.js":"./js/tab-analysis.js?v=195","./js/tab-compare.js":"./js/tab-compare.js?v=195","./js/tab-insights.js":"./js/tab-insights.js?v=195","./js/tab-openings.js":"./js/tab-openings.js?v=195","./js/tab-stats.js":"./js/tab-stats.js?v=195","./js/trainer.js":"./js/trainer.js?v=195","./js/training.js":"./js/training.js?v=195","./js/ui.js":"./js/ui.js?v=195","./js/viewer.js":"./js/viewer.js?v=195","./js/watch.js":"./js/watch.js?v=195"}}</script>
+  <script type="module" src="js/app.js?v=195"></script>
 </head>
 <body>
   <header class="topbar">
@@ -26,9 +30,9 @@
       <div class="settings-body">
         <label>Motyw
           <select id="theme">
+            <option value="wood">Drewno</option>
             <option value="chesscom">Chess.com</option>
             <option value="own">Autorski</option>
-            <option value="wood">Drewno</option>
             <option value="neon">Neon Retro</option>
             <option value="sea">Morski</option>
             <option value="dark">Ciemny</option>
@@ -151,6 +155,7 @@
   <div id="toast" class="toast hidden"></div>
   <footer>Dane: <a href="https://www.chess.com/news/view/published-data-api" target="_blank" rel="noopener">Chess.com API</a> · <a href="https://lichess.org/api" target="_blank" rel="noopener">Lichess API</a>
     <div>Niezależny projekt, niepowiązany z Chess.com ani Lichess. Bierki: Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</div>
+    <div><a href="licencje.html">Licencje</a> · <a href="prywatnosc.html">Prywatność</a></div>
     <div class="backup">Ulubione i analizy: <button type="button" id="bk-save" class="link-btn">Zapisz kopię</button> · <button type="button" id="bk-load" class="link-btn">Wczytaj kopię</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div></footer>
 </body>
 </html>

@@ -199,10 +199,12 @@ await view("link-do-ruchu", async () => {
   await other.close();
 }, "#tab-content");
 await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
+await view("motyw-chesscom", async () => { await click(".settings summary")(); await page.selectOption("#theme", "chesscom"); await click(".settings summary")(); }, "#tab-content > *");
 await view("motyw-drewno", async () => { await click(".settings summary")(); await page.selectOption("#theme", "wood"); await click(".settings summary")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("zmiana-gracza", click("#change-btn"), "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=smoke&latest=1`), ".sf-panel.full .board");
+for (const n of ["licencje", "prywatnosc"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
 
 await browser.close();
 server.close();

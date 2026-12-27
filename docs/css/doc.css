@@ -1,0 +1,6 @@
+/* Strony z tekstem: licencje.html i prywatnosc.html (razem ze style.css i wood.css). */
+.doc { max-width: 680px; margin: 16px auto; padding: 16px 20px 24px; line-height: 1.55; overflow-wrap: break-word; }
+.doc h1 { margin: 8px 0 12px; }
+.doc h2 { margin: 22px 0 6px; font-size: 1.15rem; }
+.doc ul { padding-left: 20px; }
+.doc a { color: var(--accent); }

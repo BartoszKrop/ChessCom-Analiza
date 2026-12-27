@@ -1,7 +1,7 @@
 // Podsumowanie partii: arkusz po skończonej analizie (celność obu stron, liczba świetnych ruchów i błędów, przełom).
 import { state, store, esc, num, uiIcon } from "./ui.js";
 import { openLayer } from "./layers.js";
-import { badge, KIND, moveLabel, savedAnalysis } from "./analysis.js";
+import { badge, KIND, moveLabel, savedAccuracy } from "./analysis.js";
 import { trainingItems } from "./trainer.js";
 import { tReason } from "./i18n.js";
 import { countUp } from "./polish.js";
@@ -31,8 +31,8 @@ function noteText(n, r, result) {
 // Celności innych ostatnich partii, które mają już analizę.
 async function pastAccuracy(g) {
   const games = (state.data?.games || []).filter((x) => x.link && x.link !== g.link).slice(-30);
-  const all = await Promise.all(games.map((x) => savedAnalysis(x).catch(() => null)));
-  return all.map((x) => x?.accuracy).filter((x) => typeof x === "number");
+  const all = await Promise.all(games.map((x) => savedAccuracy(x).catch(() => null)));
+  return all.filter((x) => typeof x === "number");
 }
 
 // go(ruch) przechodzi do ruchu w analizie, train() zaczyna ćwiczenie błędów; alive() mówi, czy okno analizy jeszcze jest.

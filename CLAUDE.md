@@ -48,7 +48,7 @@ Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej
 
 ## Pułapki
 
-- Klucz zapisanych analiz `sf|v22|…` jest stały. Po zmianie zasad oceny ruchów podnieś tylko `RULES` w `rules.js`: etykiety przeliczą się same.
+- Klucz zapisanych analiz `sf|v22|…` jest stały. Po zmianie zasad oceny ruchów podnieś tylko `RULES` w `rules.js`: etykiety przeliczą się same. Przeliczają się wtedy wszystkie zapisy, w głównym wątku i na telefonie: `buildResult` musi zostać szybki (ok. 60 ms na partię na komputerze).
 - `checkVersion()` szuka w `index.html` tekstu `app.js?v=LICZBA`, nie zmieniaj tego zapisu.
 - Pola tekstowe na telefonie muszą mieć co najmniej 16px, inaczej iPhone przybliża ekran.
 - Próg telefonu to 760px, w CSS i w JS (`bottomNav`).

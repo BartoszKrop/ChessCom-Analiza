@@ -11,6 +11,7 @@ import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
 import { disablePageZoom } from "./nozoom.js";
+import { initShow } from "./show.js";
 
 let wasNarrow = isNarrow();
 window.addEventListener("resize", () => {
@@ -54,6 +55,7 @@ async function init() {
   initBackup();
   $("#theme").value = savedTheme();
   applyTheme($("#theme").value);
+  initShow();
   $("#op-lang").value = state.opLang;
   $("#theme").addEventListener("change", (e) => applyTheme(e.target.value));
   $("#op-lang").addEventListener("change", (e) => { state.opLang = e.target.value; store.set("opLang", state.opLang); renderTab(); });

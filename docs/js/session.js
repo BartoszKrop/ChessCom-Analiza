@@ -119,7 +119,7 @@ export async function startAnalysis(e, auto = false) {
   const n1 = $("#p1-nick").value.trim(), p1 = $("#p1-plat").value;
   const n2 = $("#p2-nick").value.trim(), p2 = $("#p2-plat").value;
   if (!n1 || (state.scope !== "single" && !n2)) return;
-  // Domyślnie przy wejściu do aplikacji od razu otwieramy ostatnią partię; można to wyłączyć (pole na ekranie startowym albo ?latest=0).
+  // Domyślnie przy wejściu do aplikacji od razu otwieramy ostatnią partię; można to wyłączyć (pole w ustawieniach albo ?latest=0).
   const latest = auto && (state.wantLatest || ($("#auto-latest").checked && !state.skipLatest)); // tylko przy wejściu do aplikacji, nie po ręcznym kliknięciu
   state.wantLatest = false; state.skipLatest = false;
   btn.disabled = true;
@@ -341,6 +341,7 @@ export function setScope(scope) {
   document.querySelectorAll("#scope button").forEach((b) => b.classList.toggle("on", b.dataset.scope === scope));
   $("#p2-row").classList.toggle("hidden", scope === "single");
   $("#p2-nick").required = scope !== "single";
-  $("#start-btn").textContent = { single: "Analizuj", merge: "Połącz i analizuj", compare: "Uruchom porównanie" }[scope];
+  $("#start-btn").textContent = { single: "Pokaż moje partie", merge: "Połącz konta", compare: "Porównaj" }[scope];
+  $("#p2-nick").placeholder = scope === "compare" ? "Nick rywala" : "Nick drugiego konta";
   if (scope === "merge") $("#p2-plat").value = $("#p1-plat").value === "Lichess" ? "Chess.com" : "Lichess";
 }

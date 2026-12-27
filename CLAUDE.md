@@ -25,6 +25,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `recap.js`, `recap-data.js` | arkusz podsumowania po analizie (celność, liczniki ocen, przełom); obliczenia z testem |
 | `share.js`, `share-card.js` | link do jednej partii i ruchu (krótki po numerze albo cała partia w linku), z testem; obrazek z wynikiem |
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
+| `show.js`, `show-data.js` | żywa partia na ekranie startowym; ruchy i oceny tej partii, z testem |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |
@@ -39,6 +40,8 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `i18n.js`, `install.js`, `polish.js`, `awake.js`, `nozoom.js`, `backup.js` | tłumaczenia debiutów, instalacja, animacje i gesty, wygaszanie ekranu, blokada przybliżania, kopia zapasowa |
 
 Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`; motyw „Autorski” („Blankiet”) w całości w `own.css`, a motyw „Drewno” w `wood.css` (tekstury i czcionka cyfr zegara w `docs/css/wood/`); oba wczytywane na końcu.
+
+Pozostałe projekty ekranu startowego („Zegar szachowy”, „Zagadka na start”) leżą w `projekty/ekran-startowy/`, poza stroną.
 
 ## Każda zmiana w `docs/`
 

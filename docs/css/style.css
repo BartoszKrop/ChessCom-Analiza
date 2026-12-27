@@ -486,7 +486,7 @@ body.noscroll #to-top { display: none; }
   .sf-panel.full {
     --bw: clamp(420px, calc(100dvh - 215px), 58vw); /* szerokość samej planszy */
     display: grid; align-content: start; justify-content: center; column-gap: 24px;
-    grid-template-columns: calc(var(--bw) + 30px) minmax(340px, 540px);
+    grid-template-columns: calc(var(--bw) + 34px) minmax(340px, 540px);
     grid-template-rows: auto auto auto 1fr;
     grid-template-areas: "head head" "board chart" "board side" "board source";
     padding-bottom: 20px;
@@ -839,7 +839,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 /* Pełna analiza na telefonie: plansza zawsze widoczna, pod nią zakładki z treścią, a strzałki przyklejone na dole. */
 .sf-brief, .sf-ptabs { display: none; }
 @media (max-width: 760px) {
-  .sf-panel.full { --st: max(6px, env(safe-area-inset-top)); --hh: calc(var(--st) + 44px); --ch: clamp(66px, calc(100dvh - var(--hh) - 100vw - 200px), 96px); --bd: min(calc(100vw - 48px), calc(100dvh - var(--hh) - var(--ch) - 222px - env(safe-area-inset-bottom))); padding: 0 8px; }
+  .sf-panel.full { --st: max(6px, env(safe-area-inset-top)); --hh: calc(var(--st) + 44px); --ch: clamp(66px, calc(100dvh - var(--hh) - 100vw - 200px), 96px); --bd: min(calc(100vw - 52px), calc(100dvh - var(--hh) - var(--ch) - 222px - env(safe-area-inset-bottom))); padding: 0 8px; }
   .sf-panel.full .sf-main, .sf-panel.full .sf-boardcol, .sf-panel.full .sf-side { display: contents; }
   .sf-panel.full > *, .sf-panel.full .sf-boardcol > *, .sf-panel.full .sf-side > * { flex-shrink: 0; }
   .sf-panel.full .sf-fullhead { order: -3; top: 0; z-index: 7; box-sizing: border-box; height: var(--hh); margin: 0; padding: var(--st) 0 0; box-shadow: none; }
@@ -1032,7 +1032,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full .sf-main, .sf-panel.full .sf-boardcol, .sf-panel.full .sf-side { display: contents; }
   .sf-panel.full > *, .sf-panel.full .sf-boardcol > *, .sf-panel.full .sf-side > * { flex-shrink: 0; }
   .sf-panel.full .sf-fullhead { order: -3; position: sticky; top: 0; height: auto; margin: 0; padding: 4px 0; z-index: 7; }
-  .sf-panel.full .sf-boardwrap { position: fixed; top: 6px; left: var(--lx); width: calc(var(--bd) + 30px); z-index: 8; }
+  .sf-panel.full .sf-boardwrap { position: fixed; top: 6px; left: var(--lx); width: calc(var(--bd) + 34px); z-index: 8; }
   .sf-panel.full .sf-boardwrap > .board { flex: 0 0 var(--bd); width: var(--bd); }
   .sf-panel.full > .sf-evaltitle { display: none; }
   .sf-panel.full > .sf-evalchart { order: -1; position: static; height: 72px; min-height: 0; margin: 0 0 6px; box-shadow: none; }
@@ -1101,3 +1101,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   button:not(:disabled), select, summary { cursor: pointer; }
   .rc-row:not(:disabled):hover, .rc-key:hover { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 }
+/* Pasek oceny: napis typu „−M12” musi się zmieścić z zapasem po bokach. */
+.evalbar span { font-family: "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif; font-size: 10.5px; letter-spacing: -.2px; white-space: nowrap; }
+.sf-panel .evalbar { width: 28px; }

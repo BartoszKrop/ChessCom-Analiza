@@ -1,0 +1,75 @@
+// Podsumowanie partii: arkusz po skończonej analizie (celność obu stron, liczba świetnych ruchów i błędów, przełom).
+import { state, store, esc, num, uiIcon } from "./ui.js";
+import { openLayer } from "./layers.js";
+import { badge, KIND, moveLabel, savedAnalysis } from "./analysis.js";
+import { trainingItems } from "./trainer.js";
+import { tReason } from "./i18n.js";
+import { countUp } from "./polish.js";
+import { recapRows, recapNote, turningPoint } from "./recap-data.js";
+
+// Zapisana analiza pokazuje podsumowanie tylko przy pierwszym otwarciu partii (pamiętamy ostatnie 300).
+const SEEN = "recapSeen", MIN_PLIES = 6;
+const seen = () => { try { return [].concat(JSON.parse(store.get(SEEN, "[]"))); } catch { return []; } };
+export const recapDue = (g, r, fresh) => r.plies.length >= MIN_PLIES && (fresh || !seen().includes(g.link));
+
+const errorsPl = (n) => (n === 1 ? "1 błąd" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} błędy` : `${n} błędów`);
+function noteText(n, r, result) {
+  const mv = n.ply ? `<b>${esc(moveLabel(r.plies[n.ply - 1], n.ply - 1))}</b>` : "";
+  return {
+    brilliant: () => `${KIND.brilliant.name}: ${mv}. Takie ruchy zdarzają się rzadko!`,
+    record: () => `Najwyższa celność z ostatnich ${n.n} przeanalizowanych partii!`,
+    comeback: () => `Odwrócona partia: było już tylko ${n.low}% szans na wygraną.`,
+    clean: () => "Czysta partia, bez ani jednego poważnego błędu.",
+    great: () => `${KIND.great.name}: ${mv}. Dobrze wypatrzone!`,
+    above: () => `Lepiej niż zwykle: Twoja średnia celność to ${num(n.avg)}%.`,
+    unlucky: () => "Celność wyższa niż u rywala, a jednak porażka. Zobacz, co zdecydowało.",
+    fix: () => `${errorsPl(n.n)} do poprawy. Najlepiej przećwiczyć od razu.`,
+    plain: () => (result === "W" ? "Pewna wygrana. Zobacz, co ją dało." : "Zobacz, gdzie dało się wycisnąć więcej."),
+  }[n.code]();
+}
+
+// Celności innych ostatnich partii, które mają już analizę.
+async function pastAccuracy(g) {
+  const games = (state.data?.games || []).filter((x) => x.link && x.link !== g.link).slice(-30);
+  const all = await Promise.all(games.map((x) => savedAnalysis(x).catch(() => null)));
+  return all.map((x) => x?.accuracy).filter((x) => typeof x === "number");
+}
+
+// go(ruch) przechodzi do ruchu w analizie, train() zaczyna ćwiczenie błędów; alive() mówi, czy okno analizy jeszcze jest.
+export async function openRecap(g, r, { go, train, share, alive, done }) {
+  const note = g.shared ? null : recapNote(r, g.result, await pastAccuracy(g));
+  if (!alive() || document.querySelector(".rc-back")) return;
+  store.set(SEEN, JSON.stringify([g.link, ...seen().filter((x) => x !== g.link)].slice(0, 300)));
+
+  const title = g.shared ? (g.result === "D" ? "Remis" : `Wygrał ${esc(g.result === "W" ? g.me : g.opp)}`) : { W: "Wygrana!", D: "Remis", L: "Porażka" }[g.result] || "Koniec partii";
+  const how = g.reason ? tReason(g.reason).toLowerCase() : "";
+  const acc = (label, v, cls) => `<div class="rc-acc ${cls}"><span>${esc(label)}</span><b>${typeof v === "number" ? v.toLocaleString("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "–"}</b><small>celność %</small></div>`;
+  const rows = recapRows(r).map((x) => `<button type="button" class="rc-row" data-go="${x.ply}"${x.ply ? "" : " disabled"} aria-label="${KIND[x.kind].short}: ${esc(g.shared ? g.me : "Ty")} ${x.me}, ${esc(g.opp)} ${x.opp}">
+      <b class="${x.me ? "" : "zero"}">${x.me}</b><span>${badge(x.kind)} ${KIND[x.kind].short}</span><b class="${x.opp ? "" : "zero"}">${x.opp}</b></button>`).join("");
+  const key = turningPoint(r.plies), kp = key ? r.plies[key - 1] : null;
+  const items = g.shared ? 0 : trainingItems(r).length;
+
+  const root = document.createElement("div");
+  root.className = "os-back rc-back";
+  root.innerHTML = `<div class="os rc" role="dialog" aria-modal="true" aria-label="Podsumowanie partii" tabindex="-1">
+    <header><h3 class="${g.shared ? "" : g.result}">${title}${how ? ` <small>${esc(how)}</small>` : ""}</h3><button type="button" class="os-close rc-share" aria-label="Udostępnij wynik" title="Udostępnij wynik">${uiIcon("udostepnij")}</button><button type="button" class="os-close" aria-label="Zamknij podsumowanie">${uiIcon("zamknij")}</button></header>
+    <div class="rc-clock">${acc(g.shared ? g.me : "Ty", r.accuracy, "me")}${acc(g.opp || "Rywal", r.accuracyOpp, "opp")}</div>
+    ${note ? `<p class="rc-note">${noteText(note, r, g.result)}</p>` : ""}
+    <div class="rc-rows">${rows}</div>
+    ${kp ? `<button type="button" class="rc-key" data-go="${key}">${badge(kp.kind)}<span><small>Przełom partii</small><b>${esc(moveLabel(kp, key - 1))}</b> ${esc(g.shared ? (kp.mine ? g.me : g.opp) : kp.mine ? "Twój ruch" : "ruch rywala")}, −${Math.round(kp.drop)}% szans</span>${uiIcon("dalej")}</button>` : ""}
+    <div class="rc-actions">${items ? `<button type="button" class="rc-train">${uiIcon("cel", 18)} Ćwicz błędy (${items})</button>` : ""}<button type="button" class="primary rc-start">Zobacz partię</button></div>
+  </div>`;
+  document.body.appendChild(root);
+  const close = openLayer(() => { root.remove(); done(); });
+  root.querySelector(".os").focus({ preventScroll: true });
+  countUp(root, ".rc-acc b");
+  const ready = share(note?.ply || r.plies.length); // plansza na obrazku: najładniejszy ruch albo koniec partii
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
+  root.addEventListener("click", (e) => {
+    if (e.target.closest(".rc-share")) return void ready.then((send) => send());
+    if (e.target === root || e.target.closest(".os-close, .rc-start")) return close();
+    if (e.target.closest(".rc-train")) { close(); return train(); }
+    const b = e.target.closest("[data-go]");
+    if (b) { close(); go(Number(b.dataset.go)); }
+  });
+}

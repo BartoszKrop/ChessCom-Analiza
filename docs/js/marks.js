@@ -40,7 +40,7 @@ const lost = (n) => SVG(`<g transform="matrix(1 0 0 -1 0 16)">${BARS[n]}<path d=
 
 const own = {
   kind: {
-    brilliant: { mark: "✺", name: "Błysk", short: "Błyski", color: "#8f5600", list: true },
+    brilliant: { mark: "✺", name: "Poświęcenie", short: "Poświęcenia", color: "#8f5600", list: true },
     great: { mark: "⚿", name: "Kluczowy ruch", short: "Kluczowe", color: "#0a6c74", list: true },
     best: { mark: "▲▲▲", name: "W punkt", short: "W punkt", color: "#1d3bbd", list: true },
     excellent: { mark: "▲▲", name: "Mocny ruch", short: "Mocne", color: "#2b67a8", list: true },

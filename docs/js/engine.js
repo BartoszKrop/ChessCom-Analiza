@@ -148,8 +148,8 @@ export function namedAt(fen) {
 // drop: utrata szansy wygranej (0–100), isBest: zagrany ruch == najlepszy silnika, gap: przewaga najlepszego
 // ruchu nad drugim (szansa wygranej, null gdy nieznana), winBefore/winAfter: szansa wygranej gracza przed/po ruchu,
 // sacrifice: ruch poświęca materiał, prevOppError: poprzedni ruch rywala był błędem,
-// inCheck: gracz był szachowany przed ruchem, legal: liczba możliwych ruchów, kingMove: ruszał się król.
-export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore = 50, winAfter = 50, sacrifice = false, prevOppError = false, recapture = false, inCheck = false, legal = 99, kingMove = false, tactic = null, reactive = false, book = false }) {
+// mating: po ruchu jest wymuszony mat, inCheck: gracz był szachowany przed ruchem, legal: liczba możliwych ruchów, kingMove: ruszał się król.
+export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore = 50, winAfter = 50, sacrifice = false, prevOppError = false, recapture = false, inCheck = false, legal = 99, kingMove = false, tactic = null, reactive = false, book = false, mating = false, checkmate = false }) {
   const err = classify(drop, cpLoss);
   // Ruch z teorii debiutowej: „książkowy”, bez pochwał i bez drobnych zarzutów. Baza zawiera też pułapki i wątpliwe
   // linie (np. ruch królem w 2. ruchu), więc wyraźny błąd lub błąd rażący zostaje błędem.
@@ -157,15 +157,19 @@ export function classifyMove({ drop, cpLoss = 0, isBest, gap = null, winBefore =
   if (err === "blunder") return "blunder";
   if (err === "mistake") return prevOppError ? "miss" : "mistake";
   if (err === "inaccuracy") return "inaccuracy";
-  // Genialny: dobrowolne poświęcenie, które daje wyraźną przewagę (po ruchu co najmniej 65% szans) i coś zyskuje:
-  // poprawia pozycję albo jest wyraźnie lepsze od innych ruchów. Nie: ucieczka królem, odpowiedź na szach
-  // (strata jest wtedy wymuszona wcześniejszym ruchem, a nie poświęceniem), jedyny możliwy ruch ani pozycja już wygrana.
-  const gains = winAfter - winBefore >= 5 || (gap !== null && gap >= 10);
-  if (sacrifice && !kingMove && !inCheck && legal > 1 && (isBest || drop < 1) && winBefore >= 35 && winBefore < 80 && winAfter >= 65 && gains) return "brilliant";
+  // `alt`: szansa wygranej po drugim najlepszym ruchu. Ocena przed ruchem zakłada już najlepszą grę, więc to nie ona, tylko
+  // `alt` mówi, czy partia była wygrana także bez tego ruchu (wtedy nie ma pochwały).
+  const alt = gap === null ? winBefore : winBefore - gap;
+  // Poświęcenie (!!): oddany z wyboru materiał, po którym jest wyraźna przewaga (co najmniej 60% szans), wyraźnie lepszy
+  // od innych ruchów. Gdy prowadzi do mata, liczy się też w wygranej pozycji. Nie: ucieczka królem, odpowiedź na szach
+  // (strata jest wtedy wymuszona wcześniejszym ruchem) ani jedyny możliwy ruch.
+  const worth = gap === null ? winBefore >= 35 && winBefore < 80 && winAfter - winBefore >= 5 : gap >= (mating ? 3 : 8) && alt < (mating ? 97 : 88);
+  if (sacrifice && !kingMove && !inCheck && legal > 1 && (isBest || drop < 1) && winAfter >= 60 && worth) return "brilliant";
+  if (checkmate && isBest) return "best"; // sam mat kończy partię, pochwała należy się ruchom, które do niego prowadzą
   if (legal <= 1) return isBest ? "best" : drop < 2 ? "excellent" : "good"; // jedyny ruch: bez pochwał
   // Świetny: jedyny dobry ruch (nie zwykłe odbicie bierki ani ucieczka królem przed szachem) albo wyraźne wykorzystanie błędu rywala.
   // Zbicie niebronionej lub cenniejszej bierki (tactic "capture") jest oczywiste, więc bez „!”.
-  if (isBest && !recapture && !reactive && tactic !== "capture" && !(inCheck && kingMove) && gap !== null && winAfter >= 25 && ((gap >= 15 && winBefore < 75) || (prevOppError && gap >= 10 && winBefore < 90))) return "great";
+  if (isBest && !recapture && !reactive && tactic !== "capture" && !(inCheck && kingMove) && gap !== null && winAfter >= 25 && ((gap >= 15 && alt < 75) || (prevOppError && gap >= 10 && alt < 80))) return "great";
   // Widełki, szach/atak z odsłony lub podwójny szach jako najlepszy ruch silnika, wyraźnie lepszy od reszty: też „!”,
   // z niższym progiem przewagi. Nie w pozycji już rozstrzygniętej i nie gdy widełki prowadzą do gorszej sytuacji (winAfter).
   if (isBest && ["fork", "discovered", "double"].includes(tactic) && !recapture && !(inCheck && kingMove) && gap !== null && gap >= 8 && winBefore < 85 && winAfter >= 40) return "great";
@@ -214,6 +218,29 @@ export function isSacrifice(fenBefore, fenAfter, line, moverWhite) {
     }
     const sign = moverWhite ? 1 : -1;
     return sign * (materialDiff(c.fen()) - materialDiff(fenBefore)) <= -2;
+  } catch { return false; }
+}
+
+// Ile zyska strona na ruchu, bijąc na polu `sq` i licząc dalsze odbicia (tylko legalne ruchy, najpierw najtańszą bierką).
+function takeGain(c, sq) {
+  const takes = c.moves({ verbose: true }).filter((m) => m.to === sq && m.captured);
+  if (!takes.length) return 0;
+  const m = takes.reduce((a, b) => ((PIECE_VALUE[b.piece] ?? 99) < (PIECE_VALUE[a.piece] ?? 99) ? b : a));
+  c.move(m);
+  const gain = PIECE_VALUE[m.captured] - takeGain(c, sq);
+  c.undo();
+  return Math.max(0, gain);
+}
+// Czy ruch `mv` wystawia figurę, którą rywal może zabrać z zyskiem co najmniej 2 punktów? Najlepszą odpowiedzią na dobre
+// poświęcenie bywa jego odrzucenie, więc sama linia silnika (isSacrifice) by go nie pokazała.
+// Figura stracona już wcześniej (także ta, która właśnie odeszła i coś jeszcze zbiła) to nie poświęcenie.
+export function isOffer(fenBefore, mv) {
+  try {
+    const c = new Chess(fenBefore), white = mv.color === "w";
+    c.move(mv.san);
+    const won = PIECE_VALUE[mv.captured] ?? 0;
+    const targets = new Set(c.moves({ verbose: true }).filter((m) => (PIECE_VALUE[m.captured] ?? 0) >= 3).map((m) => m.to));
+    return [...targets].some((sq) => takeGain(c, sq) - won >= 2 && !wasHanging(fenBefore, sq === mv.to ? mv.from : sq, white));
   } catch { return false; }
 }
 
@@ -543,7 +570,8 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
     const kind0 = classifyMove({
       inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: mv.piece === "k",
       drop: rawDrop, cpLoss, isBest, gap, winBefore, winAfter,
-      sacrifice: isSacrifice(fens[i], fens[i + 1], pv[i + 1], white),
+      sacrifice: isSacrifice(fens[i], fens[i + 1], pv[i + 1], white) || isOffer(fens[i], mv),
+      mating: sign * evals[i + 1] >= MATE_CP - 500, checkmate: mv.san.endsWith("#"),
       reactive: isBest && gap !== null && gap >= 8 && isThreatResponse(fens[i], mv.san),
       tactic: isBest && gap !== null && gap >= 8 ? tacticOf(fens[i], mv.san) : null, // tanio: tylko dla najlepszych ruchów z wyraźną przewagą
       prevOppError: !!prev && ERROR_KINDS.includes(prev.kind) && prev.kind !== "inaccuracy",
@@ -651,7 +679,8 @@ export function judgeAlt({ before, after, move, moverWhite, prevFen = null, prev
   const kind = classifyMove({
     inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: move.piece === "k",
     drop, cpLoss, isBest, gap, winBefore, winAfter,
-    sacrifice: isSacrifice(before.fen, after.fen, after.pv, moverWhite),
+    sacrifice: isSacrifice(before.fen, after.fen, after.pv, moverWhite) || isOffer(before.fen, move),
+    mating: evAfter >= MATE_CP - 500, checkmate: move.san.endsWith("#"),
     reactive: strong && isThreatResponse(before.fen, move.san),
     tactic: strong ? tacticOf(before.fen, move.san) : null,
     prevOppError,

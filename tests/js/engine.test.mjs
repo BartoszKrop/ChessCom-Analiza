@@ -51,11 +51,17 @@ test("classifyMove: kategorie jak na Chess.com", () => {
   assert.equal(classifyMove({ ...fork, winBefore: 92 }), "best");
   assert.equal(classifyMove({ ...fork, winAfter: 30 }), "best");
   assert.equal(classifyMove({ ...fork, isBest: false, drop: 4 }), "good");
-  const good = { ...base, sacrifice: true, winBefore: 55, winAfter: 72 };
+  const good = { ...base, gap: 12, sacrifice: true, winBefore: 72, winAfter: 72 };
   assert.equal(classifyMove(good), "brilliant");                                 // poświęcenie, po którym jest wyraźna przewaga
   assert.equal(classifyMove({ ...base, sacrifice: true }), "best");              // poświęcenie bez zysku (pozycja równa)
-  assert.equal(classifyMove({ ...good, winBefore: 70, winAfter: 72 }), "best");  // nic nie zyskuje i nie jest wyjątkowe
-  assert.equal(classifyMove({ ...good, winBefore: 70, winAfter: 72, gap: 15 }), "brilliant"); // jedyne dobre poświęcenie
+  assert.equal(classifyMove({ ...good, gap: 3 }), "best");                        // inny ruch był równie dobry
+  // Wygrana dopiero dzięki poświęceniu (+6 albo mat) to nadal „!!”; wygrana także bez niego już nie.
+  assert.equal(classifyMove({ ...good, winBefore: 93, winAfter: 93, gap: 30 }), "brilliant");
+  assert.equal(classifyMove({ ...good, winBefore: 99, winAfter: 99, gap: 9 }), "best");
+  assert.equal(classifyMove({ ...good, winBefore: 100, winAfter: 100, gap: 8, mating: true }), "brilliant");
+  // „!” tak samo: liczy się, co byłoby po drugim ruchu. Sam mat na końcu to zwykły najlepszy ruch.
+  assert.equal(classifyMove({ ...base, gap: 40, winBefore: 93, winAfter: 93 }), "great");
+  assert.equal(classifyMove({ ...base, gap: 70, winBefore: 100, winAfter: 100, checkmate: true }), "best");
   assert.equal(classifyMove({ ...base, sacrifice: true, winAfter: 20 }), "best"); // poświęcenie, po którym jest źle
   assert.equal(classifyMove({ ...base, isBest: false, drop: 1 }), "excellent");
   assert.equal(classifyMove({ ...base, isBest: false, drop: 4 }), "good");
@@ -300,4 +306,16 @@ test("zapis ze starszymi zasadami przelicza się bez silnika, zapis bez raw zost
   assert.deepEqual(r, fresh);
   assert.equal(store.get(analysisKey("g2")).rules, RULES);
   assert.equal((await cachedAnalysis({ link: "old" }, 12)).accuracy, 77);
+});
+
+import { isOffer } from "../../docs/js/engine.js";
+import { Chess as ChessO } from "../../docs/vendor/chess.js";
+test("wystawiona figura: poświęcenie widać też wtedy, gdy rywal go nie przyjmuje", () => {
+  const offer = (fen, san) => isOffer(fen, new ChessO(fen).move(san));
+  assert.equal(offer("4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16", "Qb8+"), true); // Partia operowa
+  assert.equal(offer("rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5", "Nxe5"), true); // Légal: hetman pod biciem
+  assert.equal(offer("4k3/8/2n5/8/8/5N2/8/4K3 w - - 0 1", "Nd4"), true);
+  assert.equal(offer("4k3/8/2n5/8/8/4PN2/8/4K3 w - - 0 1", "Nd4"), false); // broniony, zwykła wymiana
+  assert.equal(offer("4k3/8/2p5/3n4/8/4N3/8/4K3 w - - 0 1", "Nxd5"), false); // skoczek za skoczka
+  assert.equal(offer("4k3/2p5/3b4/8/3p4/4N3/8/4K3 w - - 0 1", "Nf5"), false); // odejście skoczka, nic nie wisi
 });

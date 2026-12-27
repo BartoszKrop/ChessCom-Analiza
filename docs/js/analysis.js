@@ -5,6 +5,7 @@ import { marksFor } from "./marks.js";
 import { state, esc, uiIcon } from "./ui.js";
 import { keepAwake } from "./awake.js";
 import { sfViewer } from "./viewer.js";
+import { recapDue } from "./recap.js";
 import { bigErrors } from "./batch.js";
 import { renderBoard } from "./board.js";
 import { openLayer } from "./layers.js";
@@ -130,11 +131,11 @@ function collapse(panel) {
 }
 
 // Wybrany poziom analizy (Szybka / Standard / Głęboka) zapamiętujemy w przeglądarce.
-const SF_LEVEL_KEY = "sfLevel";
+const SF_LEVEL_KEY = "sfLevel2"; // nowy klucz: Szybka stała się domyślna, dawny wybór nie obowiązuje
 export function sfLevel(eng) {
-  let id = "std";
+  let id = "fast";
   try { id = localStorage.getItem(SF_LEVEL_KEY) || id; } catch { /* bez pamięci przeglądarki */ }
-  return eng.LEVELS.find((l) => l.id === id) || eng.LEVELS[1];
+  return eng.LEVELS.find((l) => l.id === id) || eng.LEVELS[0];
 }
 
 export function setSfLevel(id) { try { localStorage.setItem(SF_LEVEL_KEY, id); } catch { /* bez pamięci przeglądarki */ } }
@@ -172,12 +173,15 @@ async function runSf(panel, g, depth = null, fresh = false) {
       },
     });
     if (panel._run !== run) return; // w międzyczasie wybrano inny poziom
+    const counted = !saved && !!res; // policzona teraz, nie z zapisu
     if (!res) res = await eng.cachedAnalysis(g); // anulowano: wracamy do wcześniejszej analizy, jeśli jest
     if (panel._run !== run) return;
     if (!res) return closePanel(panel);
-    sfViewer(panel, g, res, eng, (d, again) => runSf(panel, g, d, again), () => closePanel(panel));
+    const view = sfViewer(panel, g, res, eng, (d, again) => runSf(panel, g, d, again), () => closePanel(panel));
     if (!saved) { state.analysisRev++; document.dispatchEvent(new Event("do-powtorki")); }
     markSf(g.link, res);
+    // Link albo lista błędów prowadzi do konkretnego ruchu: wtedy podsumowanie go nie zasłania.
+    if (!panel.dataset.ply && recapDue(g, res, counted)) view.recap().catch(() => {});
   } catch (err) {
     panel.innerHTML = `${headHtml()}<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
   } finally { release?.(); }

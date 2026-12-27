@@ -22,7 +22,8 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `tab-insights.js`, `tab-stats.js` | zakładki „Wnioski” i „Statystyki” (Ogólne, Historia, Czas) |
 | `tab-openings.js`, `opening-trainer.js` | zakładka „Debiuty” i drzewko; nauka debiutu (`learnBox`) |
 | `tab-compare.js` | zakładki porównania z rywalem |
-| `share.js` | link do jednej partii i ruchu (cała partia w linku), z testem |
+| `recap.js`, `recap-data.js` | arkusz podsumowania po analizie (celność, liczniki ocen, przełom); obliczenia z testem |
+| `share.js`, `share-card.js` | link do jednej partii i ruchu (krótki po numerze albo cała partia w linku), z testem; obrazek z wynikiem |
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
@@ -53,5 +54,6 @@ Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej
 - Próg telefonu to 760px, w CSS i w JS (`bottomNav`).
 - W motywie „Drewno” plansza (`.bd`) ma ramę z `border`: położenie na planszy licz od `clientLeft` i `clientWidth`.
 - Domyślny motyw to „Drewno”. Motyw „Chess.com” zostaje dla przyszłej wersji admina: nie usuwaj go bez polecenia.
+- `og:image` w `index.html` ma pełny adres: po zmianie domeny trzeba go poprawić.
 - Teksty prawne to `docs/licencje.html` i `docs/prywatnosc.html` (style w `css/doc.css`). Nowa biblioteka albo nowy zewnętrzny serwis: dopisz je tam.
 - Motywy „Autorski” (`[data-theme="own"]`) i „Drewno” (`[data-theme="wood"]`) nie mogą używać nazw ani kolorów Chess.com.

@@ -1,5 +1,5 @@
 // Test strony w prawdziwej przeglądarce, bez sieci: zmyślone partie zamiast API Chess.com, przejście po wszystkich widokach.
-// Uruchomienie: node tests/browser/smoke.mjs [--shots KATALOG] [--desktop] [--theme own]
+// Uruchomienie: node tests/browser/smoke.mjs [--shots KATALOG] [--desktop] [--theme own|wood]
 // Sprawdza, czy nic nie rzuca błędów i czy każdy widok coś pokazuje; --shots zapisuje zrzut każdego widoku.
 // Wymaga pakietu playwright (w środowisku Claude jest zainstalowany globalnie). Nie działa w CI.
 import { createServer } from "node:http";
@@ -177,6 +177,7 @@ await view("link-do-ruchu", async () => {
   await other.close();
 }, "#tab-content");
 await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
+await view("motyw-drewno", async () => { await click(".settings summary")(); await page.selectOption("#theme", "wood"); await click(".settings summary")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("zmiana-gracza", click("#change-btn"), "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=smoke&latest=1`), ".sf-panel.full .board");

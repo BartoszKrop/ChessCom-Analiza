@@ -1,0 +1,292 @@
+/* Motyw Drewno: „Zegar i drewno”.
+   Blat z klonu, na nim zegar szachowy z orzecha: przełącznik widoku to dźwignie, rankingi i czasy świecą na wyświetlaczu.
+   Mosiężne przyciski mają grubość i wciskają się, wciśnięty zostaje wybrany. Zakładki to bierki, a wynik pokazuje król:
+   stoi po wygranej, leży po porażce. Tekstury (kafelkowane bez szwu) i czcionka cyfr zegara są w css/wood/.
+   Bierki: Colin M.L. Burnett (CC BY-SA 3.0), przemalowane. */
+
+@font-face { font-family: "Zegar"; src: url("wood/zegar.woff") format("woff"); font-display: block; unicode-range: U+20, U+A0, U+2B-3A, U+2013, U+2212; }
+
+[data-theme="wood"] {
+  color-scheme: light;
+  --bg: #e3bd84; --card: #f4deb4; --text: #2a160c; --muted: #5a381c; --grid: #cda468; --border: #cda468;
+  --accent: #74320f; --win: #2f6334; --draw: #7d5f3c; --loss: #a92d17; --p1: #3f2111; --p2: #bd5316;
+  --mistake: #a92d17; --inacc: #c98a1c; --sq-light: #e6c28c; --sq-dark: #a3633a; --chart-fill: rgba(116, 50, 15, .2);
+  --blat: url("wood/klon.webp") 50% 0 / 500px 700px; --orzech: url("wood/orzech.webp") 50% 0 / 400px 450px;
+  --ciemny: #3a1e0f; --na-ciemnym: #f1d3a0; --mosiadz: #f5d88f; --zloto: #ecb944; --kant: #a3762a; --wcisniety: #bd8d34; --na-mosiadzu: #24130a;
+  --lcd: #bcc7a9; --na-lcd: #182015; --wneka: inset 0 2px 4px rgba(15, 20, 8, .5);
+  --cien: 0 3px 8px rgba(20, 8, 2, .35);
+  --druk: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
+  --wP: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48cGF0aCBkPSJNMjIuNSA5Yy0yLjIxIDAtNCAxLjc5LTQgNCAwIC44OS4yOSAxLjcxLjc4IDIuMzhDMTcuMzMgMTYuNSAxNiAxOC41OSAxNiAyMWMwIDIuMDMuOTQgMy44NCAyLjQxIDUuMDMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDcgMS40Ny0xLjE5IDIuNDEtMyAyLjQxLTUuMDMgMC0yLjQxLTEuMzMtNC41LTMuMjgtNS42Mi40OS0uNjcuNzgtMS40OS43OC0yLjM4IDAtMi4yMS0xLjc5LTQtNC00eiIgZmlsbD0iI2Y0ZThkMCIgc3Ryb2tlPSIjMjQxNDJiIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+');
+  --wB: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzI0MTQyYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGcgZmlsbD0iI2Y0ZThkMCIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiPjxwYXRoIGQ9Ik05IDM2YzMuMzktLjk3IDEwLjExLjQzIDEzLjUtMiAzLjM5IDIuNDMgMTAuMTEgMS4wMyAxMy41IDIgMCAwIDEuNjUuNTQgMyAyLS42OC45Ny0xLjY1Ljk5LTMgLjUtMy4zOS0uOTctMTAuMTEuNDYtMTMuNS0xLTMuMzkgMS40Ni0xMC4xMS4wMy0xMy41IDEtMS4zNTQuNDktMi4zMjMuNDctMy0uNSAxLjM1NC0xLjk0IDMtMiAzLTJ6Ii8+PHBhdGggZD0iTTE1IDMyYzIuNSAyLjUgMTIuNSAyLjUgMTUgMCAuNS0xLjUgMC0yIDAtMiAwLTIuNS0yLjUtNC0yLjUtNCA1LjUtMS41IDYtMTEuNS01LTE1LjUtMTEgNC0xMC41IDE0LTUgMTUuNSAwIDAtMi41IDEuNS0yLjUgNCAwIDAtLjUuNSAwIDJ6Ii8+PHBhdGggZD0iTTI1IDhhMi41IDIuNSAwIDEgMS01IDAgMi41IDIuNSAwIDEgMSA1IDB6Ii8+PC9nPjxwYXRoIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+');
+  --wN: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzI0MTQyYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDEwYzEwLjUgMSAxNi41IDggMTYgMjlIMTVjMC05IDEwLTYuNSA4LTIxIiBmaWxsPSIjZjRlOGQwIi8+PHBhdGggZD0iTTI0IDE4Yy4zOCAyLjkxLTUuNTUgNy4zNy04IDktMyAyLTIuODIgNC4zNC01IDQtMS4wNDItLjk0IDEuNDEtMy4wNCAwLTMtMSAwIC4xOSAxLjIzLTEgMi0xIDAtNC4wMDMgMS00LTQgMC0yIDYtMTIgNi0xMnMxLjg5LTEuOSAyLTMuNWMtLjczLS45OTQtLjUtMi0uNS0zIDEtMSAzIDIuNSAzIDIuNWgycy43OC0xLjk5MiAyLjUtM2MxIDAgMSAzIDEgMyIgZmlsbD0iI2Y0ZThkMCIvPjxwYXRoIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMHptNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNXoiIGZpbGw9IiMyNDE0MmIiLz48L2c+PC9zdmc+');
+  --wR: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSIjZjRlOGQwIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzI0MTQyYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTkgMzloMjd2LTNIOXYzem0zLTN2LTRoMjF2NEgxMnptLTEtMjJWOWg0djJoNVY5aDV2Mmg1VjloNHY1IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0zNCAxNGwtMyAzSDE0bC0zLTMiLz48cGF0aCBkPSJNMzEgMTd2MTIuNUgxNFYxNyIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMzEgMjkuNWwxLjUgMi41aC0yMGwxLjUtMi41Ii8+PHBhdGggZD0iTTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==');
+  --wQ: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSIjZjRlOGQwIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzI0MTQyYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTggMTJhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwem0xNi41LTQuNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTQxIDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHpNMTYgOC41YTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHpNMzMgOWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6Ii8+PHBhdGggZD0iTTkgMjZjOC41LTEuNSAyMS0xLjUgMjcgMGwyLTEyLTcgMTFWMTFsLTUuNSAxMy41LTMtMTUtMyAxNS01LjUtMTRWMjVMNyAxNGwyIDEyeiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExLjUgMzBjMy41LTEgMTguNS0xIDIyIDBNMTIgMzMuNWM2LTEgMTUtMSAyMSAwIiBmaWxsPSJub25lIi8+PC9nPjwvc3ZnPg==');
+  --wK: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzI0MTQyYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyLjUgMTEuNjNWNk0yMCA4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjZjRlOGQwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiNmNGU4ZDAiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiLz48L2c+PC9zdmc+');
+  --bP: url('data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDMyMTBmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48cGF0aCBkPSJNMjIuNSA5Yy0yLjIxIDAtNCAxLjc5LTQgNCAwIC44OS4yOSAxLjcxLjc4IDIuMzhDMTcuMzMgMTYuNSAxNiAxOC41OSAxNiAyMWMwIDIuMDMuOTQgMy44NCAyLjQxIDUuMDMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDcgMS40Ny0xLjE5IDIuNDEtMyAyLjQxLTUuMDMgMC0yLjQxLTEuMzMtNC41LTMuMjgtNS42Mi40OS0uNjcuNzgtMS40OS43OC0yLjM4IDAtMi4yMS0xLjc5LTQtNC00eiIgc3Ryb2tlPSIjMWEwYjA1IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+');
+  --bB: url('data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDMyMTBmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzFhMGIwNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGcgZmlsbD0iIzQzMjEwZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiPjxwYXRoIGQ9Ik05IDM2YzMuMzktLjk3IDEwLjExLjQzIDEzLjUtMiAzLjM5IDIuNDMgMTAuMTEgMS4wMyAxMy41IDIgMCAwIDEuNjUuNTQgMyAyLS42OC45Ny0xLjY1Ljk5LTMgLjUtMy4zOS0uOTctMTAuMTEuNDYtMTMuNS0xLTMuMzkgMS40Ni0xMC4xMS4wMy0xMy41IDEtMS4zNTQuNDktMi4zMjMuNDctMy0uNSAxLjM1NC0xLjk0IDMtMiAzLTJ6Ii8+PHBhdGggZD0iTTE1IDMyYzIuNSAyLjUgMTIuNSAyLjUgMTUgMCAuNS0xLjUgMC0yIDAtMiAwLTIuNS0yLjUtNC0yLjUtNCA1LjUtMS41IDYtMTEuNS01LTE1LjUtMTEgNC0xMC41IDE0LTUgMTUuNSAwIDAtMi41IDEuNS0yLjUgNCAwIDAtLjUuNSAwIDJ6Ii8+PHBhdGggZD0iTTI1IDhhMi41IDIuNSAwIDEgMS01IDAgMi41IDIuNSAwIDEgMSA1IDB6Ii8+PC9nPjxwYXRoIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiIHN0cm9rZT0iI2UwYWE2YyIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=');
+  --bN: url('data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDMyMTBmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzFhMGIwNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDEwYzEwLjUgMSAxNi41IDggMTYgMjlIMTVjMC05IDEwLTYuNSA4LTIxIiBmaWxsPSIjNDMyMTBmIi8+PHBhdGggZD0iTTI0IDE4Yy4zOCAyLjkxLTUuNTUgNy4zNy04IDktMyAyLTIuODIgNC4zNC01IDQtMS4wNDItLjk0IDEuNDEtMy4wNCAwLTMtMSAwIC4xOSAxLjIzLTEgMi0xIDAtNC4wMDMgMS00LTQgMC0yIDYtMTIgNi0xMnMxLjg5LTEuOSAyLTMuNWMtLjczLS45OTQtLjUtMi0uNS0zIDEtMSAzIDIuNSAzIDIuNWgycy43OC0xLjk5MiAyLjUtM2MxIDAgMSAzIDEgMyIgZmlsbD0iIzQzMjEwZiIvPjxwYXRoIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMHptNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNXoiIGZpbGw9IiNlMGFhNmMiIHN0cm9rZT0iI2UwYWE2YyIvPjxwYXRoIGQ9Ik0yNC41NSAxMC40bC0uNDUgMS40NS41LjE1YzMuMTUgMSA1LjY1IDIuNDkgNy45IDYuNzVTMzUuNzUgMjkuMDYgMzUuMjUgMzlsLS4wNS41aDIuMjVsLjA1LS41Yy41LTEwLjA2LS44OC0xNi44NS0zLjI1LTIxLjM0LTIuMzctNC40OS01Ljc5LTYuNjQtOS4xOS03LjE2bC0uNTEtLjF6IiBmaWxsPSIjZTBhYTZjIiBzdHJva2U9Im5vbmUiLz48L2c+PC9zdmc+');
+  --bR: url('data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDMyMTBmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzFhMGIwNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTkgMzloMjd2LTNIOXYzem0zLjUtN2wxLjUtMi41aDE3bDEuNSAyLjVoLTIwem0tLjUgNHYtNGgyMXY0SDEyeiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTQgMjkuNXYtMTNoMTd2MTNIMTR6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xNCAxNi41TDExIDE0aDIzbC0zIDIuNUgxNHpNMTEgMTRWOWg0djJoNVY5aDV2Mmg1VjloNHY1SDExeiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTIgMzUuNWgyMW0tMjAtNGgxOW0tMTgtMmgxN20tMTctMTNoMTdNMTEgMTRoMjMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UwYWE2YyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==');
+  --bQ: url('data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDMyMTBmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzFhMGIwNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGcgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI2IiBjeT0iMTIiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIxNCIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIyMi41IiBjeT0iOCIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjMxIiBjeT0iOSIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjM5IiBjeT0iMTIiIHI9IjIuNzUiLz48L2c+PHBhdGggZD0iTTkgMjZjOC41LTEuNSAyMS0xLjUgMjcgMGwyLjUtMTIuNUwzMSAyNWwtLjMtMTQuMS01LjIgMTMuNi0zLTE0LjUtMyAxNC41LTUuMi0xMy42TDE0IDI1IDYuNSAxMy41IDkgMjZ6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik05IDI2YzAgMiAxLjUgMiAyLjUgNCAxIDEuNSAxIDEgLjUgMy41LTEuNSAxLTEuNSAyLjUtMS41IDIuNS0xLjUgMS41LjUgMi41LjUgMi41IDYuNSAxIDE2LjUgMSAyMyAwIDAgMCAxLjUtMSAwLTIuNSAwIDAgLjUtMS41LTEtMi41LS41LTIuNS0uNS0yIC41LTMuNSAxLTIgMi41LTIgMi41LTQtOC41LTEuNS0xOC41LTEuNS0yNyAweiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMzguNWEzNSAzNSAxIDAgMCAyMyAwIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMSAyOWEzNSAzNSAxIDAgMSAyMyAwbS0yMS41IDIuNWgyMG0tMjEgM2EzNSAzNSAxIDAgMCAyMiAwbS0yMyAzYTM1IDM1IDEgMCAwIDI0IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UwYWE2YyIvPjwvZz48L3N2Zz4=');
+  --bK: url('data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDMyMTBmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzFhMGIwNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyLjUgMTEuNjNWNiIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0yMi41IDI1czQuNS03LjUgMy0xMC41YzAgMC0xLTIuNS0zLTIuNXMtMyAyLjUtMyAyLjVjLTEuNSAzIDMgMTAuNSAzIDEwLjUiIGZpbGw9IiM0MzIxMGYiIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTExLjUgMzdjNS41IDMuNSAxNS41IDMuNSAyMSAwdi03czktNC41IDYtMTAuNWMtNC02LjUtMTMuNS0zLjUtMTYgNFYyN3YtMy41Yy0zLjUtNy41LTEzLTEwLjUtMTYtNC0zIDYgNSAxMCA1IDEwVjM3eiIgZmlsbD0iIzQzMjEwZiIvPjxwYXRoIGQ9Ik0yMCA4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMzIgMjkuNXM4LjUtNCA2LjAzLTkuNjVDMzQuMTUgMTQgMjUgMTggMjIuNSAyNC41bC4wMSAyLjEtLjAxLTIuMUMyMCAxOCA5LjkwNiAxNCA2Ljk5NyAxOS44NWMtMi40OTcgNS42NSA0Ljg1MyA5IDQuODUzIDkiIHN0cm9rZT0iI2UwYWE2YyIvPjxwYXRoIGQ9Ik0xMS41IDMwYzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMCIgc3Ryb2tlPSIjZTBhYTZjIi8+PC9nPjwvc3ZnPg==');
+  --navN: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzJiMTYwYyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDEwYzEwLjUgMSAxNi41IDggMTYgMjlIMTVjMC05IDEwLTYuNSA4LTIxIiBmaWxsPSIjZjBjZjk0Ii8+PHBhdGggZD0iTTI0IDE4Yy4zOCAyLjkxLTUuNTUgNy4zNy04IDktMyAyLTIuODIgNC4zNC01IDQtMS4wNDItLjk0IDEuNDEtMy4wNCAwLTMtMSAwIC4xOSAxLjIzLTEgMi0xIDAtNC4wMDMgMS00LTQgMC0yIDYtMTIgNi0xMnMxLjg5LTEuOSAyLTMuNWMtLjczLS45OTQtLjUtMi0uNS0zIDEtMSAzIDIuNSAzIDIuNWgycy43OC0xLjk5MiAyLjUtM2MxIDAgMSAzIDEgMyIgZmlsbD0iI2YwY2Y5NCIvPjxwYXRoIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMHptNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNXoiIGZpbGw9IiMyYjE2MGMiLz48L2c+PC9zdmc+');
+  --navR: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSIjZjBjZjk0IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzJiMTYwYyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTkgMzloMjd2LTNIOXYzem0zLTN2LTRoMjF2NEgxMnptLTEtMjJWOWg0djJoNVY5aDV2Mmg1VjloNHY1IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0zNCAxNGwtMyAzSDE0bC0zLTMiLz48cGF0aCBkPSJNMzEgMTd2MTIuNUgxNFYxNyIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMzEgMjkuNWwxLjUgMi41aC0yMGwxLjUtMi41Ii8+PHBhdGggZD0iTTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==');
+  --navB: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzJiMTYwYyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGcgZmlsbD0iI2YwY2Y5NCIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiPjxwYXRoIGQ9Ik05IDM2YzMuMzktLjk3IDEwLjExLjQzIDEzLjUtMiAzLjM5IDIuNDMgMTAuMTEgMS4wMyAxMy41IDIgMCAwIDEuNjUuNTQgMyAyLS42OC45Ny0xLjY1Ljk5LTMgLjUtMy4zOS0uOTctMTAuMTEuNDYtMTMuNS0xLTMuMzkgMS40Ni0xMC4xMS4wMy0xMy41IDEtMS4zNTQuNDktMi4zMjMuNDctMy0uNSAxLjM1NC0xLjk0IDMtMiAzLTJ6Ii8+PHBhdGggZD0iTTE1IDMyYzIuNSAyLjUgMTIuNSAyLjUgMTUgMCAuNS0xLjUgMC0yIDAtMiAwLTIuNS0yLjUtNC0yLjUtNCA1LjUtMS41IDYtMTEuNS01LTE1LjUtMTEgNC0xMC41IDE0LTUgMTUuNSAwIDAtMi41IDEuNS0yLjUgNCAwIDAtLjUuNSAwIDJ6Ii8+PHBhdGggZD0iTTI1IDhhMi41IDIuNSAwIDEgMS01IDAgMi41IDIuNSAwIDEgMSA1IDB6Ii8+PC9nPjxwYXRoIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+');
+  --navP: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48cGF0aCBkPSJNMjIuNSA5Yy0yLjIxIDAtNCAxLjc5LTQgNCAwIC44OS4yOSAxLjcxLjc4IDIuMzhDMTcuMzMgMTYuNSAxNiAxOC41OSAxNiAyMWMwIDIuMDMuOTQgMy44NCAyLjQxIDUuMDMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDcgMS40Ny0xLjE5IDIuNDEtMyAyLjQxLTUuMDMgMC0yLjQxLTEuMzMtNC41LTMuMjgtNS42Mi40OS0uNjcuNzgtMS40OS43OC0yLjM4IDAtMi4yMS0xLjc5LTQtNC00eiIgZmlsbD0iI2YwY2Y5NCIgc3Ryb2tlPSIjMmIxNjBjIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+');
+  --navK: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzJiMTYwYyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyLjUgMTEuNjNWNk0yMCA4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjZjBjZjk0IiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiNmMGNmOTQiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiLz48L2c+PC9zdmc+');
+}
+
+/* ---------- blat i pismo ---------- */
+html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var(--bg); }
+[data-theme="wood"] :is(h1, h2, h3, h4, th, .value, .avatar-ph, .tr-title b, .lp-title > b, .duel-score b, .os-score b, .tr-ring b, .gc-name, .ot b, .tabs button, .sf-ptabs button, .tr-msg b, .lp-msg b, .sf-fullhead .ttl) { font-family: var(--druk); }
+[data-theme="wood"] h3 { font-size: 1.35rem; line-height: 1.15; }
+[data-theme="wood"] h4 { font-size: 1.12rem; }
+[data-theme="wood"] .hero h2 { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1; letter-spacing: -.01em; text-wrap: balance; }
+[data-theme="wood"] .hero, [data-theme="wood"] .start-card .hint { text-align: left; }
+[data-theme="wood"] .feats, [data-theme="wood"] .start-card .recent { justify-content: flex-start; }
+[data-theme="wood"] .brand h1 { font-size: 1.5rem; }
+[data-theme="wood"] .settings summary { color: var(--text); }
+[data-theme="wood"] .settings-body { z-index: 46; border: none; box-shadow: 0 10px 24px rgba(20, 8, 2, .45); }
+[data-theme="wood"] :focus-visible { outline-color: var(--accent); }
+
+/* ---------- karty i pola ---------- */
+[data-theme="wood"] :is(.card, .chart, .hbars, .callout, .metrics.strip, .table-wrap, .ot, .lp-msg, .duel-matches button) { border-radius: 8px; border-color: transparent; box-shadow: var(--cien); }
+[data-theme="wood"] .card .card, [data-theme="wood"] .card :is(.hbars, .chart, .table-wrap) { box-shadow: 0 0 0 1px var(--grid); }
+[data-theme="wood"] .info { background: none; }
+[data-theme="wood"] .callout { background: var(--lcd); color: var(--na-lcd); }
+[data-theme="wood"] .error { background: #f3c3a4; }
+[data-theme="wood"] :is(input, select) { background-color: var(--card); border: 1.5px solid #7a5029; border-radius: 6px; }
+[data-theme="wood"] .card :is(input, select) { background-color: #fbecca; }
+[data-theme="wood"] ::placeholder { color: var(--muted); opacity: 1; }
+[data-theme="wood"] :is(input[type="checkbox"], input[type="range"]) { accent-color: var(--accent); }
+[data-theme="wood"] .progress { background: var(--ciemny); color: #fff; border-radius: 4px; }
+[data-theme="wood"] .progress .bar { background: var(--kant); opacity: 1; }
+[data-theme="wood"] :is(.wdl, .hb-t, .duel-bar, .duel-tug, .istack) { border-radius: 2px; background: #dcb87e; }
+[data-theme="wood"] .toast { background: var(--ciemny); color: #fff; border-radius: 6px; }
+[data-theme="wood"] thead th { border-bottom: 1.5px solid var(--ciemny); }
+[data-theme="wood"] tr.clickable:hover td { background: #ecca92; }
+[data-theme="wood"] .avatar-ph { background: var(--orzech), var(--ciemny); color: var(--na-ciemnym); border-radius: 8px; font-size: 1.7rem; }
+[data-theme="wood"] .profile img { border-radius: 8px; }
+[data-theme="wood"] .profile h2 { font-size: 1.75rem; line-height: 1.05; }
+[data-theme="wood"] .metric { border: none; }
+
+/* ---------- mosiężne przyciski ---------- */
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .presets button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle), [data-theme="wood"] :is(#to-top, #rival-change) {
+  padding-bottom: 6px; border: none; border-radius: 6px; background: var(--mosiadz); color: var(--na-mosiadzu); font-family: var(--druk); font-weight: 700;
+  box-shadow: inset 0 -5px 0 var(--kant), 0 2px 4px rgba(20, 8, 2, .35); transition: transform .06s, box-shadow .06s;
+}
+[data-theme="wood"] :is(button.primary, .open-analysis, .os-full, .tr-bar .primary) { background: var(--zloto); box-shadow: inset 0 -5px 0 #8f6212, 0 2px 4px rgba(20, 8, 2, .35); font-size: 1.15rem; }
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .presets button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--kant), 0 1px 1px rgba(20, 8, 2, .35); }
+[data-theme="wood"] :is(.seg button.on, .toggle.on, .presets button.on, .bf-bar button.on, .sf-levels button.on, .gp-toggle.on) { padding-top: 6px; background: var(--wcisniety); color: #1d0e06; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .5); }
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .presets button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):disabled { opacity: .55; }
+[data-theme="wood"] :is(.presets button, .recent button, .seg.small button, .bf-bar button, .ins-ex button, .month-pick button, .month-pick select) { min-height: 44px; }
+[data-theme="wood"] .month-pick button { min-width: 44px; }
+[data-theme="wood"] .start-card #start-btn { min-height: 56px; font-size: 1.3rem; }
+[data-theme="wood"] #to-top { border-radius: 6px; }
+[data-theme="wood"] .gp-toggle b { background: var(--loss); }
+[data-theme="wood"] .gc-color { border-color: var(--ciemny); }
+[data-theme="wood"] .gc-color.w { background: #fff8e8; }
+[data-theme="wood"] .gc-color.b { background: #2a160c; }
+[data-theme="wood"] footer .link-btn { min-height: 44px; padding: 0 8px; }
+[data-theme="wood"] footer { color: var(--text); }
+[data-theme="wood"] :is(.sf-batch > summary, #tab-content details > summary[style]) { min-height: 44px; margin: 0 !important; line-height: 44px; color: var(--text); }
+[data-theme="wood"] .sf-batch { padding-top: 0; padding-bottom: 0; }
+[data-theme="wood"] .sf-batch[open] { padding-bottom: 10px; }
+[data-theme="wood"] .sf-ptabs button, [data-theme="wood"] .icon-btn { color: var(--text); }
+
+/* ---------- zegar: dźwignie i wyświetlacz z rankingami (widać go w każdej zakładce) ---------- */
+[data-theme="wood"] .view-row { align-items: flex-end; gap: 10px; margin: 0 18px; }
+[data-theme="wood"] #view { gap: 18px; max-width: none; align-items: flex-end; padding: 0; background: none; border: none; }
+[data-theme="wood"] #view button { min-height: 52px; padding: 4px 8px 14px; border-radius: 8px 8px 0 0; background: var(--mosiadz); color: var(--na-mosiadzu); font-size: 1.08rem; box-shadow: inset 0 -11px 0 var(--kant); }
+[data-theme="wood"] #view button.on { min-height: 40px; padding: 6px 8px 4px; background: var(--wcisniety); color: #1d0e06; font-weight: 700; box-shadow: inset 0 4px 6px rgba(40, 18, 2, .45); }
+[data-theme="wood"] #view button:active { transform: none; box-shadow: inset 0 -4px 0 var(--kant); }
+[data-theme="wood"] #rival-change { flex: none; min-height: 44px; margin-bottom: 6px; }
+[data-theme="wood"] #elo-cards { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 12px; border-radius: 9px; background: var(--orzech), var(--ciemny); box-shadow: inset 0 1px 0 rgba(255, 220, 170, .35), 0 5px 12px rgba(20, 8, 2, .4); }
+[data-theme="wood"] #elo-cards .metric { min-width: 0; padding: 7px 8px; border-radius: 4px; background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); }
+[data-theme="wood"] #elo-cards :is(.label, .sub) { color: var(--na-lcd); font-size: .78rem; font-weight: 600; }
+[data-theme="wood"] #elo-cards .metric { position: relative; }
+[data-theme="wood"] #elo-cards .sub { white-space: nowrap; }
+[data-theme="wood"] #elo-cards .sep { display: none; }
+[data-theme="wood"] #elo-cards .trend { position: absolute; top: 7px; right: 7px; font-family: var(--druk); font-size: .85rem; }
+[data-theme="wood"] #elo-cards .trend.up { color: #1c4a20; }
+[data-theme="wood"] #elo-cards .trend.down { color: #7d1c0c; }
+[data-theme="wood"] #elo-cards .value { margin: 5px 0 4px; font: 400 1.95rem/1 "Zegar", var(--druk); white-space: nowrap; }
+[data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards .value { font-size: clamp(.92rem, 4.3vw, 1.6rem); }
+/* W „Debiutach” zegar jest niski, żeby plansza była wyżej. */
+[data-theme="wood"] #results:has(#tabs [data-tab$="open"].on) #elo-cards { padding: 9px 12px; }
+[data-theme="wood"] #results:has(#tabs [data-tab$="open"].on) #elo-cards :is(.sub, .ui) { display: none; }
+[data-theme="wood"] #results:has(#tabs [data-tab="open"].on) #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
+[data-theme="wood"] #results:has(#tabs [data-tab="open"].on) #elo-cards .value { margin: 0; font-size: 1.3rem; }
+@media (max-width: 385px) { [data-theme="wood"] #elo-cards .label .ui { display: none; } [data-theme="wood"] #elo-cards .value { font-size: 1.75rem; } }
+@media (min-width: 761px) { [data-theme="wood"] .view-row, [data-theme="wood"] #elo-cards { max-width: 620px; } [data-theme="wood"] .view-row { margin-right: 0; padding-right: 36px; } }
+
+/* ---------- zakładki: bierki ---------- */
+[data-theme="wood"] .tabs button { color: var(--text); font-size: 1rem; }
+[data-theme="wood"] .tabs button .ui { display: none; }
+[data-theme="wood"] .tabs button::before { content: ""; width: 34px; height: 34px; background: var(--navN) center / contain no-repeat; }
+[data-theme="wood"] .tabs [data-tab$="stats"]::before { background-image: var(--navR); }
+[data-theme="wood"] .tabs [data-tab$="ins"]::before { background-image: var(--navB); }
+[data-theme="wood"] .tabs [data-tab$="open"]::before { background-image: var(--navP); }
+[data-theme="wood"] .tabs [data-tab="duel"]::before { background-image: var(--navK); }
+[data-theme="wood"] .tabs .badge { background: var(--loss); font-family: var(--druk); font-size: .8rem; }
+@media (min-width: 761px) {
+  [data-theme="wood"] .tabs { gap: 4px; padding: 0; border: none; border-radius: 8px; background: var(--orzech), var(--ciemny); overflow: hidden; }
+  [data-theme="wood"] .tabs button { padding: 6px 18px; border: none; border-radius: 0; color: var(--na-ciemnym); }
+  [data-theme="wood"] .tabs button.on { background: #e9c791; color: var(--text); box-shadow: inset 0 3px 6px rgba(40, 18, 2, .4); }
+}
+@media (max-width: 760px) {
+  [data-theme="wood"] { --nav: calc(70px + env(safe-area-inset-bottom)); }
+  [data-theme="wood"] .tabs { padding-left: 0; padding-right: 0; border: none; background: var(--orzech), var(--ciemny); box-shadow: 0 -4px 10px rgba(20, 8, 2, .4), inset 0 1px 0 rgba(255, 220, 170, .35); }
+  [data-theme="wood"] .tabs button { min-height: 70px; gap: 0; padding: 3px 0 5px; border-radius: 0; color: var(--na-ciemnym); font-size: .98rem; font-weight: 600; }
+  [data-theme="wood"] .tabs button::before { width: 40px; height: 40px; }
+  [data-theme="wood"] .tabs button.on { background: #e9c791; color: var(--text); font-weight: 700; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .4); }
+  [data-theme="wood"] .tabs button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+  [data-theme="wood"] #results { padding-bottom: 70px; }
+}
+
+/* ---------- lista partii: król na polu szachownicy ---------- */
+[data-theme="wood"] .game-list { gap: 0; border-radius: 8px; overflow: hidden; background: var(--card); box-shadow: var(--cien); }
+[data-theme="wood"] .game-card { min-height: 70px; padding: 0 2px 0 0; border: none; border-radius: 0; border-bottom: 1px solid var(--grid); background: none; }
+[data-theme="wood"] .game-card:active { transform: none; background: #ecca92; }
+[data-theme="wood"] .gc-res, [data-theme="wood"] .game-card:is(.win, .loss) .gc-res { position: relative; align-self: stretch; width: 62px; height: auto; min-height: 70px; border-radius: 0; font-size: 0; background: url("wood/plansza.webp") 0 0 / 576px; }
+[data-theme="wood"] .game-card:nth-child(even) .gc-res { background-position: -72px 0; }
+[data-theme="wood"] .gc-res::before { content: ""; width: 54px; height: 54px; background: var(--wK) center / contain no-repeat; }
+[data-theme="wood"] .game-card:has(.gc-color.b) .gc-res::before { background-image: var(--bK); }
+[data-theme="wood"] .game-card.loss .gc-res::before { transform: translateY(9px) rotate(-82deg); }
+[data-theme="wood"] .game-card.draw .gc-res::after { content: "½"; position: absolute; right: 2px; bottom: 2px; padding: 0 4px; border-radius: 3px; background: var(--lcd); color: var(--na-lcd); font: 700 1rem/1.25 var(--druk); }
+[data-theme="wood"] .gc-opp .gc-color { display: none; }
+[data-theme="wood"] .gc-name { font-size: 1.22rem; }
+[data-theme="wood"] .gc-meta { font-size: .9rem; }
+[data-theme="wood"] .gc-sf { min-width: 78px; min-height: 42px; }
+[data-theme="wood"] .gc-sf.done { min-height: 42px; padding: 2px 8px 6px; background: var(--lcd); color: var(--na-lcd); font-weight: 700; font-size: 1.05rem; box-shadow: inset 0 -5px 0 var(--kant), inset 0 2px 4px rgba(15, 20, 8, .45); }
+[data-theme="wood"] .game-card.fresh { box-shadow: none; background: #fbeec3; animation: none; }
+[data-theme="wood"] .gc-new { border-radius: 3px; text-transform: none; color: #fff; }
+[data-theme="wood"] .fav-btn.on { color: #a5620a; }
+
+/* ---------- arkusze ---------- */
+[data-theme="wood"] .os-back { background: rgba(30, 14, 5, .6); }
+[data-theme="wood"] .os { border-radius: 12px 12px 0 0; }
+[data-theme="wood"] .os-list button { background: #fbecca; border-radius: 6px; }
+
+/* ---------- szachownica: drewniane pola, litery i cyfry na ramie ---------- */
+[data-theme="wood"] .bd { box-sizing: border-box; overflow: visible; border: 17px solid transparent; border-radius: 4px; background: url("wood/plansza.webp") 0 0 / 100% 100% padding-box, var(--orzech) border-box, var(--ciemny) border-box; }
+[data-theme="wood"] .bd .sq:is(.l, .d) { background: none; }
+[data-theme="wood"] .bd .pc.wP { background-image: var(--wP); }
+[data-theme="wood"] .bd .pc.wB { background-image: var(--wB); }
+[data-theme="wood"] .bd .pc.wN { background-image: var(--wN); }
+[data-theme="wood"] .bd .pc.wR { background-image: var(--wR); }
+[data-theme="wood"] .bd .pc.wQ { background-image: var(--wQ); }
+[data-theme="wood"] .bd .pc.wK { background-image: var(--wK); }
+[data-theme="wood"] .bd .pc.bP { background-image: var(--bP); }
+[data-theme="wood"] .bd .pc.bB { background-image: var(--bB); }
+[data-theme="wood"] .bd .pc.bN { background-image: var(--bN); }
+[data-theme="wood"] .bd .pc.bR { background-image: var(--bR); }
+[data-theme="wood"] .bd .pc.bQ { background-image: var(--bQ); }
+[data-theme="wood"] .bd .pc.bK { background-image: var(--bK); }
+[data-theme="wood"] .bd .sq :is(.cr, .cf) { display: grid; place-items: center; color: var(--na-ciemnym); font: 700 11.5px/1 var(--druk); }
+[data-theme="wood"] .bd .sq .cr { left: -17px; top: 0; width: 17px; height: 100%; }
+[data-theme="wood"] .bd .sq .cf { right: 0; bottom: -17px; width: 100%; height: 17px; }
+[data-theme="wood"] .bd .sq.hl::after { background: var(--hl, #ffdd30); opacity: .55; }
+[data-theme="wood"] .bd .sq.hl:not([style])::after { opacity: .62; }
+[data-theme="wood"] .bd.hypo { outline-color: #5b2a86; outline-offset: -8px; background: linear-gradient(rgba(91, 42, 134, .22), rgba(91, 42, 134, .22)) padding-box, url("wood/plansza.webp") 0 0 / 100% 100% padding-box, var(--orzech) border-box; }
+[data-theme="wood"] .ot-bd .bd { border-width: 5px; border-radius: 3px; }
+[data-theme="wood"] :is(.ot-bd, .tr-msg) .bd .sq :is(.cr, .cf) { display: none; }
+[data-theme="wood"] .promo.bd { border: none; background: rgba(30, 14, 5, .6); }
+[data-theme="wood"] .promo > div { background: var(--card); }
+[data-theme="wood"] .promo button { background: #e6c28c; }
+[data-theme="wood"] .evalbar { background: #24130a; border-radius: 3px; box-shadow: 0 0 0 1.5px #24130a; }
+[data-theme="wood"] .evalbar .fill { background: #fff3d9; }
+[data-theme="wood"] .evalbar span.w { color: #24130a; }
+[data-theme="wood"] .evalbar span.b { color: #fff3d9; }
+
+/* ---------- znaczki ocen: okrągłe pieczątki, liczbę słupków rysuje marks.js ---------- */
+[data-theme="wood"] .bdg { box-shadow: 0 0 0 1.5px #fff3d9; }
+[data-theme="wood"] .best-mini, [data-theme="wood"] .hint-mv, [data-theme="wood"] .var-mv { border-radius: 5px; }
+[data-theme="wood"] .best-mini.alt { border-color: #5b2a86; color: #5b2a86; }
+[data-theme="wood"] .alt-head b { color: #5b2a86; }
+[data-theme="wood"] :is(.best-mini.threat, .hint-mv.sug) { border-color: #8a3f00; color: #7a3800; }
+
+/* ---------- pełna analiza ---------- */
+[data-theme="wood"] .sf-panel.full { background: var(--blat), var(--bg); }
+[data-theme="wood"] .sf-panel.full .sf-fullhead { background: var(--orzech), var(--ciemny); color: var(--na-ciemnym); border-image: none; }
+[data-theme="wood"] .sf-panel.full .sf-fullhead :is(button, a) { color: var(--na-ciemnym); background: none; border: none; }
+[data-theme="wood"] .sf-panel.full .sf-fullhead .fav-btn.on { color: var(--zloto); }
+[data-theme="wood"] .sf-info, [data-theme="wood"] .sf-movelist { background: var(--card); border-radius: 6px; }
+[data-theme="wood"] .sf-headclk .clk { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 5px; padding: 3px 8px 5px; border: none; border-radius: 4px; background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font-size: .7rem; line-height: 1.1; white-space: nowrap; }
+[data-theme="wood"] .sf-headclk .clk :is(span, em) { color: var(--na-lcd); font-weight: 600; }
+[data-theme="wood"] .sf-headclk .clk b { grid-area: 2 / 1 / auto / -1; color: var(--na-lcd); font: 400 1.35rem/1 "Zegar", var(--druk); }
+[data-theme="wood"] .sf-headclk .clk i { display: none; }
+[data-theme="wood"] .sf-headclk .clk.low { background: #e8b59b; }
+[data-theme="wood"] .mv.on { background: var(--ciemny); color: #fff; }
+[data-theme="wood"] .sf-nav { gap: 10px; }
+[data-theme="wood"] .sf-nav button { border-radius: 6px; }
+[data-theme="wood"] .sf-nav button.dim { opacity: .55; }
+[data-theme="wood"] .sf-mate { background: var(--loss); }
+@media (max-width: 760px) {
+  [data-theme="wood"] .sf-panel.full .sf-fullhead { margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
+  [data-theme="wood"] .sf-panel.full > .sf-evalchart { margin: 0 0 6px; border-radius: 0 0 6px 6px; box-shadow: none; }
+  [data-theme="wood"] .sf-panel.full .sf-boardwrap { margin: 0 -8px; width: auto; padding: 0 8px; background: var(--orzech), var(--ciemny); }
+  [data-theme="wood"] .sf-panel.full .sf-boardwrap .bd { background: url("wood/plansza.webp") 0 0 / 100% 100% padding-box; }
+  [data-theme="wood"] .sf-panel.full .sf-ptabs { background: var(--card); border-bottom-color: var(--grid); }
+  [data-theme="wood"] .sf-panel.full .sf-ptabs button { font-size: 1.05rem; }
+  [data-theme="wood"] .sf-panel.full .sf-ptabs button.on { border-bottom: 4px solid var(--kant); }
+  [data-theme="wood"] .sf-panel.full:not(.training) .sf-side > .sf-info { background: none; }
+  [data-theme="wood"] .sf-panel.full .sf-nav { padding-left: 16px; padding-right: 16px; border-top: none; background: var(--orzech), var(--ciemny); }
+  [data-theme="wood"] .sf-panel.full .sf-nav button { min-height: 52px; }
+}
+
+/* ---------- zadania ---------- */
+[data-theme="wood"] .tr-full { background: var(--blat), var(--bg); gap: 12px; }
+[data-theme="wood"] .tr-head :is(button, .tr-title span) { color: var(--text); }
+[data-theme="wood"] .tr-title b { font-size: 1.35rem; }
+[data-theme="wood"] .tr-segs i { height: 8px; background: var(--card); box-shadow: 0 0 0 1px #7a5029; }
+[data-theme="wood"] .tr-segs .ok { background: var(--win); }
+[data-theme="wood"] .tr-segs .part { background: var(--draw); }
+[data-theme="wood"] .tr-segs .fail { background: var(--loss); }
+[data-theme="wood"] .tr-segs .cur { box-shadow: 0 0 0 2px var(--ciemny); }
+[data-theme="wood"] .tr-msg { border: 10px solid transparent; border-radius: 9px; color: var(--na-lcd); background: linear-gradient(var(--lcd), var(--lcd)) padding-box, var(--orzech) border-box, var(--ciemny) border-box; box-shadow: var(--cien); }
+[data-theme="wood"] .tr-msg b { font-size: 1.3rem; }
+[data-theme="wood"] .tr-msg div > span { color: var(--na-lcd); font-size: .95rem; }
+[data-theme="wood"] .tr-msg.ask > i { background: none; }
+[data-theme="wood"] .tr-msg > i { background: none; }
+[data-theme="wood"] .tr-msg i .bd { border: none; background: none; }
+[data-theme="wood"] .tr-msg.good { background: linear-gradient(#cfe0b0, #cfe0b0) padding-box, var(--orzech) border-box, var(--ciemny) border-box; }
+[data-theme="wood"] .tr-msg.bad { background: linear-gradient(#e8b59b, #e8b59b) padding-box, var(--orzech) border-box, var(--ciemny) border-box; }
+[data-theme="wood"] .tr-board { border-radius: 4px; }
+[data-theme="wood"] .tr-board .bd { border-radius: 4px; }
+[data-theme="wood"] .tr-bar button { min-height: 58px; font-size: 1.2rem; }
+[data-theme="wood"] .tr-ring { background: conic-gradient(var(--win) calc(var(--p) * 1%), var(--card) 0); }
+[data-theme="wood"] .tr-ring > div { background: var(--bg); }
+
+/* ---------- nauka debiutu ---------- */
+[data-theme="wood"] .ot { background: var(--card); }
+[data-theme="wood"] .ot.top { background: #fbeec3; }
+[data-theme="wood"] .ot b { font-size: 1rem; }
+[data-theme="wood"] .ot-bd em { border-radius: 3px; background: var(--ciemny); }
+[data-theme="wood"] .lp-head i { border-color: var(--ciemny); }
+[data-theme="wood"] .lp-msg b { font-size: 1.2rem; }
+[data-theme="wood"] .lp-msg:not(.good, .bad) > i { border-color: var(--kant); background: var(--mosiadz); color: var(--na-mosiadzu); }
+[data-theme="wood"] .lp-msg:not(.good, .bad) > i::before { content: "?"; }
+[data-theme="wood"] .lp-msg.bad { background: #f3c3a4; }
+[data-theme="wood"] .lp-hints button { border-radius: 6px; background: var(--card); }
+[data-theme="wood"] .lp-title select { inset: -12px 0 -10px; height: calc(100% + 22px); }
+[data-theme="wood"] :is(.lp-title label, .lp-path, .lp-bar button) { color: var(--muted); }
+[data-theme="wood"] .lp-bar button.on { color: var(--accent); }
+@media (max-width: 760px) {
+  [data-theme="wood"] .learn-play { background: var(--blat), var(--bg); }
+  [data-theme="wood"] .lp-bar { border-top-color: #a3762a; }
+}
+
+/* ---------- pojedynek i wykresy ---------- */
+[data-theme="wood"] .duel-face { background: var(--card); }
+[data-theme="wood"] .duel-matches button { background: var(--card); }
+[data-theme="wood"] .duel-form i { text-shadow: none; }
+[data-theme="wood"] .rangeselector .button rect { stroke: #7a5029 !important; }
+[data-theme="wood"] .rangeselector .button rect[style*="116, 50, 15"] { fill: var(--zloto) !important; }
+@media (prefers-reduced-motion: reduce) { [data-theme="wood"] button { transition: none; } }
+[data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards :is(.label, .sub) { font-family: var(--druk); font-size: .8rem; letter-spacing: -.01em; }
+@media (min-width: 761px) { [data-theme="wood"] .sf-panel.full .sf-fullhead { padding-left: 14px; padding-right: 8px; border-radius: 6px; } }
+/* Pola dotyku */
+[data-theme="wood"] :is(.start-card .seg button, .sf-tools button, .sf-batch-head select) { min-height: 44px; }
+[data-theme="wood"] .filters > summary { margin: -13px -12px; padding: 13px 12px; }
+[data-theme="wood"] .filters[open] > summary { margin-bottom: 0; }
+[data-theme="wood"] .mv { min-height: 36px; }

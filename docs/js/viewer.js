@@ -533,9 +533,9 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   function moveGhost(x, y) {
     const bd = boardEl.querySelector(".bd");
     if (!bd || !drag?.ghost) return;
-    const rc = bd.getBoundingClientRect(), sz = rc.width / 8;
-    drag.ghost.style.left = `${x - rc.left - sz / 2}px`;
-    drag.ghost.style.top = `${y - rc.top - sz / 2}px`;
+    const rc = bd.getBoundingClientRect(), edge = bd.clientLeft, sz = bd.clientWidth / 8; // edge: rama planszy (motyw Drewno)
+    drag.ghost.style.left = `${x - rc.left - edge - sz / 2}px`;
+    drag.ghost.style.top = `${y - rc.top - edge - sz / 2}px`;
     const over = sqOf(x, y);
     boardEl.querySelector(".sq.drag-over")?.classList.remove("drag-over");
     if (over) boardEl.querySelector(`[data-sq="${over}"]`)?.classList.add("drag-over");

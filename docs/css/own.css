@@ -59,13 +59,13 @@
 [data-theme="own"] .icon-btn:hover { background: var(--zolty); }
 
 /* Żółty zakreślacz: główny przycisk i to, co wybrane. */
-[data-theme="own"] :is(button.primary, .open-analysis, .seg button.on, .toggle.on, .sf-levels button.on, .bf-bar button.on, .start-card .seg button.on, .gp-toggle b, .gp-toggle.on, .ot.top em, .sf-tools [data-nav="full"].on), [data-theme="own"] #view button.on { background: var(--zolty); color: var(--tusz); border-color: var(--tusz); }
+[data-theme="own"] :is(button.primary, .open-analysis, .seg button.on, .toggle.on, .sf-levels button.on, .bf-bar button.on, .gp-toggle b, .gp-toggle.on, .ot.top em, .sf-tools [data-nav="full"].on), [data-theme="own"] #view button.on { background: var(--zolty); color: var(--tusz); border-color: var(--tusz); }
 [data-theme="own"] :is(button.primary, .open-analysis) { border: 1.5px solid var(--tusz); font-size: 1.15rem; font-weight: 700; }
 [data-theme="own"] .start-card #start-btn { min-height: 52px; font-size: 1.3rem; }
 [data-theme="own"] button.primary:active { background: #f2c51c; }
 [data-theme="own"] .month-pick :is(button, select) { min-height: 40px; }
 [data-theme="own"] .month-pick button { min-width: 40px; }
-[data-theme="own"] [data-theme="own"] .recent button, [data-theme="own"] .seg.small button { min-height: 40px; border-radius: 3px; }
+[data-theme="own"] .recent button, [data-theme="own"] .seg.small button { min-height: 40px; border-radius: 3px; }
 [data-theme="own"] #to-top { background: var(--zolty); color: var(--tusz); border: 1.5px solid var(--tusz); box-shadow: none; }
 [data-theme="own"] .toggle .gc-color, [data-theme="own"] .gc-color { border-color: var(--tusz); }
 [data-theme="own"] .gc-color.w { background: #fff; }
@@ -76,16 +76,12 @@
 }
 
 /* Przełączniki: przedziały jednego pola, bez wyspy w tle. */
-[data-theme="own"] #view, [data-theme="own"] .start-card .seg { gap: 0; padding: 0; background: var(--card); border: 1px solid var(--tusz); border-radius: 3px; overflow: hidden; }
-[data-theme="own"] #view button, [data-theme="own"] .start-card .seg button { min-height: 44px; border-radius: 0; color: var(--text); box-shadow: none; }
-[data-theme="own"] #view button + button, [data-theme="own"] .start-card .seg button + button { border-left: 1px solid var(--tusz); }
+[data-theme="own"] #view { gap: 0; padding: 0; background: var(--card); border: 1px solid var(--tusz); border-radius: 3px; overflow: hidden; }
+[data-theme="own"] #view button { min-height: 44px; border-radius: 0; color: var(--text); box-shadow: none; }
+[data-theme="own"] #view button + button { border-left: 1px solid var(--tusz); }
 
 /* ---------- start ---------- */
 /* Nad kartką jeden rząd szachownicy w tym samym kreskowaniu co plansza. */
-[data-theme="own"] .start-card { position: relative; padding-top: 62px; border-color: var(--tusz); overflow: hidden; }
-[data-theme="own"] .start-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 38px; border-bottom: 1px solid var(--tusz); background: repeating-linear-gradient(90deg, transparent 0 12.5%, var(--sq-light) 12.5% 25%), repeating-linear-gradient(135deg, var(--szraf) 0 1.3px, var(--sq-dark) 1.3px 5.5px); }
-[data-theme="own"] .hero, [data-theme="own"] .start-card .hint { text-align: left; }
-[data-theme="own"] .feats, [data-theme="own"] .start-card .recent { justify-content: flex-start; }
 [data-theme="own"] .start-card .row > select { border-radius: 3px 0 0 3px; }
 [data-theme="own"] .start-card .row > input { border-radius: 0 3px 3px 0; }
 

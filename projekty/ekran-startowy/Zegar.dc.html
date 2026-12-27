@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Zegar szachowy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;600;700&display=swap">
+<style>
+@font-face{font-family:"Zegar";src:url("/_blob/e2c4b69f5e339dd7ce66ee0b9cb37d65") format("woff")}
+body{margin:0}
+a{color:#74320f}a:hover{color:#3a1e0f}
+.klon{background:url("/_blob/100940f631c632ea9355bb0365375c99") 50% 0/500px 700px,#e3bd84}
+.orzech{background:url("/_blob/1142dbecfcfecd650b75676b189063da") 50% 0/400px 450px,#3a1e0f}
+input::placeholder{color:#3c472f;opacity:1}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #74320f;outline-offset:2px}
+@keyframes skok{0%,100%{transform:none}40%{transform:translateY(-13px) rotate(-4deg)}75%{transform:translateY(0) scaleY(.95)}}
+@keyframes kursor{50%{opacity:0}}
+@keyframes wola{50%{transform:translateY(7px)}}
+@keyframes napis{from{transform:translateY(9px);opacity:0}}
+@keyframes drzy{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.skok{animation:skok .42s ease-out both;transform-origin:50% 100%}.kursor{animation:kursor 1.1s steps(1) infinite}.wola{animation:wola 1s ease-in-out infinite}.napis{animation:napis .3s ease-out}.drzy{animation:drzy .36s}
+@media (prefers-reduced-motion:reduce){.skok,.kursor,.wola,.napis,.drzy{animation:none}.ruch{transition:none!important}}
+</style>
+</helmet>
+<div class="klon" style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; padding: 0 14px 10px; display: flex; flex-direction: column; color: #2a160c; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <div style="flex: none; display: flex; align-items: center; justify-content: space-between; height: 60px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <svg viewBox="4 4 36 36" width="30" height="30" fill="#2a160c" aria-hidden="true"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.500 8-21"></path><path d="M24 18c.38 2.910-5.550 7.370-8 9-3 2-2.820 4.340-5 4-1.042-.940 1.410-3.040 0-3-1 0 .190 1.230-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.890-1.900 2-3.500c-.730-.994-.500-2-.500-3 1-1 3 2.500 3 2.500h2s.780-1.992 2.500-3c1 0 1 3 1 3"></path></svg>
+      <span style="font: 700 24px/1 'Avenir Next Condensed', 'Roboto Condensed', sans-serif">ChessStats</span>
+    </div>
+    <button type="button" aria-label="Ustawienia" style="width: 44px; height: 44px; border: none; background: none; color: #2a160c; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg></button>
+  </div>
+  <h1 style="margin: 14px 4px 0; font: 700 42px/.98 'Avenir Next Condensed', 'Roboto Condensed', sans-serif; letter-spacing: -.01em">Wpisz nick<br>i&nbsp;wciśnij zegar</h1>
+  <p style="margin: 10px 4px 0; font-size: 17px; line-height: 1.4; color: #4a2c14">Policzymy Twoją formę, debiuty i&nbsp;błędy. Bez zakładania konta.</p>
+
+  <form onSubmit="{{send}}" style="margin: 26px 0 0">
+    <div style="position: relative; height: 92px; display: flex; justify-content: space-between; padding: 0 24px">
+      <div style="position: relative; width: 142px">
+        <div class="{{callClass}}">
+          <button type="submit" class="ruch" style="display: block; width: 142px; height: 112px; padding: 0 0 38px; border: none; border-radius: 12px 12px 0 0; background: #ecb944; color: #24130a; box-shadow: inset 0 5px 0 #f9dc92, inset 0 -44px 26px -18px rgba(90, 52, 4, .75), inset 8px 0 10px -8px #fff3c9, inset -8px 0 10px -6px #8f6212, 0 -1px 3px rgba(20, 8, 2, .35); font: 700 27px/1 'Avenir Next Condensed', 'Roboto Condensed', sans-serif; transition: transform .13s cubic-bezier(.3, 1.5, .6, 1); transform: {{leftT}}">{{startLabel}}</button>
+        </div>
+      </div>
+      <button type="button" onClick="{{rival}}" class="ruch" aria-pressed="{{duel}}" style="width: 142px; height: 112px; padding: 0 0 38px; border: none; border-radius: 12px 12px 0 0; background: #f0d698; color: #24130a; box-shadow: inset 0 5px 0 #fdeecb, inset 0 -44px 26px -18px rgba(90, 52, 4, .7), inset 8px 0 10px -8px #fff8e2, inset -8px 0 10px -6px #a3762a, 0 -1px 3px rgba(20, 8, 2, .35); font: 700 21px/1 'Avenir Next Condensed', 'Roboto Condensed', sans-serif; transition: transform .13s cubic-bezier(.3, 1.5, .6, 1); transform: {{rightT}}">{{rivalLabel}}</button>
+    </div>
+
+    <div class="orzech" style="position: relative; border-radius: 16px 16px 10px 10px; padding: 18px 16px 20px; box-shadow: inset 0 2px 0 rgba(255, 220, 170, .5), inset 0 -10px 14px -4px rgba(0, 0, 0, .55), 0 16px 26px -4px rgba(40, 18, 4, .6), 0 3px 5px rgba(20, 8, 2, .5)">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="box-sizing: border-box; height: 152px; padding: 13px 12px 12px; border-radius: 6px; background: {{lcdL}}; color: #182015; box-shadow: inset 0 3px 7px rgba(15, 20, 8, .6), 0 1px 0 rgba(255, 220, 170, .3); display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nameL}}</span>
+          <span style="font: 400 68px/1 'Zegar', monospace; white-space: nowrap">{{digL}}</span>
+          <span style="height: 4px; border-radius: 2px; background: rgba(24, 32, 21, .22); overflow: hidden"><span style="display: block; height: 100%; background: #182015; transform-origin: 0 50%; transform: {{barL}}"></span></span>
+        </div>
+        <div style="box-sizing: border-box; height: 152px; padding: 13px 12px 12px; border-radius: 6px; background: {{lcdR}}; color: #182015; box-shadow: inset 0 3px 7px rgba(15, 20, 8, .6), 0 1px 0 rgba(255, 220, 170, .3); display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nameR}}</span>
+          <span style="font: 400 68px/1 'Zegar', monospace; white-space: nowrap">{{digR}}</span>
+          <span style="height: 4px; border-radius: 2px; background: rgba(24, 32, 21, .22); overflow: hidden"><span style="display: block; height: 100%; background: #182015; transform-origin: 0 50%; transform: {{barR}}"></span></span>
+        </div>
+      </div>
+
+      <div class="{{fieldClass}}" style="display: flex; align-items: center; height: 60px; margin-top: 14px; border-radius: 6px; overflow: hidden; background: #cdd7ba; box-shadow: inset 0 3px 7px rgba(15, 20, 8, .55), 0 1px 0 rgba(255, 220, 170, .3)">
+        <button type="button" onClick="{{swap}}" aria-label="Zmień serwis" style="flex: none; width: 118px; height: 100%; border: none; border-right: 1.5px solid rgba(24, 32, 21, .35); background: none; color: #182015; font: 600 16px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px">{{site}}<svg viewBox="0 0 12 16" width="10" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 6 6 2.500 9.500 6M2.500 10 6 13.500 9.500 10"></path></svg></button>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{true}}"><span class="kursor" aria-hidden="true" style="flex: none; width: 2.500px; height: 26px; margin-left: 14px; background: #182015"></span></sc-if>
+        <input id="nick" aria-label="Twój nick" placeholder="Twój nick" autocomplete="off" value="{{nick}}" onChange="{{type}}" style="flex: 1; min-width: 0; height: 100%; border: none; background: none; padding: 0 12px 0 8px; color: #182015; font: 600 19px/1 system-ui, sans-serif">
+      </div>
+      <sc-if value="{{duel}}" hint-placeholder-val="{{false}}">
+        <div class="napis" style="display: flex; align-items: center; height: 60px; margin-top: 10px; border-radius: 6px; overflow: hidden; background: #cdd7ba; box-shadow: inset 0 3px 7px rgba(15, 20, 8, .55), 0 1px 0 rgba(255, 220, 170, .3)">
+          <span style="flex: none; width: 116px; text-align: center; font: 600 16px/1 system-ui, sans-serif">Rywal</span>
+          <input id="nick2" aria-label="Nick rywala" placeholder="Nick rywala" autocomplete="off" value="{{nick2}}" onChange="{{type2}}" style="flex: 1; min-width: 0; height: 100%; border: none; border-left: 1.5px solid rgba(24, 32, 21, .35); background: none; padding: 0 12px; color: #182015; font: 600 19px/1 system-ui, sans-serif">
+        </div>
+      </sc-if>
+    </div>
+    <div style="display: flex; justify-content: space-between; padding: 0 28px" aria-hidden="true">
+      <div style="width: 46px; height: 9px; border-radius: 0 0 6px 6px; background: #1d0e06"></div>
+      <div style="width: 46px; height: 9px; border-radius: 0 0 6px 6px; background: #1d0e06"></div>
+    </div>
+  </form>
+  <div aria-hidden="true" style="margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 6px">
+    <sc-for list="{{men}}" as="m" hint-placeholder-count="6">
+      <div style="position: relative; width: 52px; height: 56px"><div style="position: absolute; left: 6px; right: 0; bottom: 0; height: 9px; border-radius: 50%; background: rgba(60, 28, 6, .38)"></div><img class="{{m.cls}}" src="{{m.src}}" alt="" style="position: absolute; left: 0; bottom: 1px; width: 52px; height: 52px; animation-delay: {{m.delay}}"></div>
+    </sc-for>
+  </div>
+  <div style="display: flex; justify-content: center">
+    <a href="#nick" style="display: flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 600">Połącz konta z obu serwisów</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const MEN = ["03cd87731a245fc32eba69b76366bcbd", "c68612cf5681d9d32ac965e7c7dc5b9e", "d88f05f90c97c6b74be02998c24ed716", "bc981b1de55a1fccc985028281660457", "8f664d13f75fc9305c2fca8064893292", "7d7b430ca75b6679e313b8fdbe1ae83d"];
+const fmt = (t) => `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, "0")}`;
+class Component extends DCLogic {
+  // side: czyj zegar idzie. Wciśnięty jest zawsze klawisz drugiej strony, jak w prawdziwym zegarze.
+  state = { l: 1794, r: 1767, side: 0, left: 17, nick: "", nick2: "", site: "Chess.com", duel: false, mode: "idle", p: 0, shake: false };
+  componentDidMount() {
+    this.mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this.iv = setInterval(() => this.tick(), 100);
+  }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.sh); }
+  tick() {
+    const s = this.state;
+    if (s.mode === "count") {
+      const p = this.mq.matches ? 1 : Math.min(1, s.p + 0.035);
+      return this.setState({ p, mode: p >= 1 ? "done" : "count" });
+    }
+    if (s.mode !== "idle" || this.mq.matches) return;
+    const next = { left: s.left - 1 };
+    if (s.side) next.r = s.r - 1 < 0 ? 1800 : s.r - 1; else next.l = s.l - 1 < 0 ? 1800 : s.l - 1;
+    if (next.left <= 0) { next.side = 1 - s.side; next.left = 9 + Math.floor(Math.random() * 22); }
+    this.setState(next);
+  }
+  renderVals() {
+    const s = this.state, idle = s.mode === "idle", counting = s.mode === "count" || s.mode === "done";
+    const ease = 1 - (1 - s.p) ** 3, name = s.nick.trim();
+    const up = "translateY(0)", down = "translateY(34px)";
+    const leftDown = idle ? s.side === 1 : counting, on = "#c6d2b0", off = "#aab596";
+    const typed = (key) => (e) => { const v = e.target.value; this.setState({ [key]: v, p: 0, mode: (key === "nick" ? v : s.nick).trim() ? "ready" : "idle" }); };
+    return {
+      leftT: leftDown ? down : up, rightT: s.duel || !leftDown ? down : up,
+      // Bierki po stronie, której zegar właśnie ruszył, podskakują po kolei.
+      men: MEN.map((id, i) => ({ src: `/_blob/${id}`, cls: (idle ? (i > 2) === (s.side === 1) : counting) ? "skok" : "", delay: `${(i % 3) * 60}ms` })),
+      callClass: s.mode === "ready" ? "wola" : "",
+      lcdL: idle && s.side ? off : on, lcdR: idle && !s.side ? off : on,
+      digL: counting ? String(Math.round(1248 * ease)) : fmt(s.l), digR: counting ? String(Math.round(53 * ease)) : fmt(s.r),
+      barL: `scaleX(${counting ? ease : s.l / 1800})`, barR: `scaleX(${counting ? 0.53 * ease : s.r / 1800})`,
+      nameL: counting ? "Twoje partie" : name || "Ty", nameR: counting ? "Wygrane, %" : s.nick2.trim() || "Rywal",
+      startLabel: s.mode === "count" ? "Liczę…" : s.mode === "done" ? "Gotowe" : "Start",
+      rivalLabel: s.duel ? "Bez rywala" : "Z rywalem",
+      duel: s.duel, empty: !s.nick, nick: s.nick, nick2: s.nick2, site: s.site, fieldClass: s.shake ? "drzy" : "",
+      type: typed("nick"), type2: typed("nick2"),
+      swap: () => this.setState({ site: s.site === "Lichess" ? "Chess.com" : "Lichess" }),
+      rival: () => this.setState({ duel: !s.duel, nick2: "" }),
+      send: (e) => {
+        e.preventDefault();
+        if (name) return this.setState({ mode: "count", p: 0 });
+        this.setState({ shake: true });
+        clearTimeout(this.sh); this.sh = setTimeout(() => this.setState({ shake: false }), 400);
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

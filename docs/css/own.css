@@ -330,8 +330,7 @@
 [data-theme="own"] .lp-msg.bad > i { border-color: var(--loss); background: var(--loss); }
 [data-theme="own"] .lp-hints button { border-radius: 3px; }
 [data-theme="own"] .lp-hints button b { font-family: var(--druk); font-size: 1.25rem; }
-[data-theme="own"] .lp-hints button[data-mv] { border-color: var(--hc, var(--grid)); background: var(--card); }
-[data-theme="own"] .lp-hints button[data-mv].top { border-color: var(--hc, var(--grid)); background: var(--blekit); }
+[data-theme="own"] .lp-hints button[data-mv] { border-color: var(--hc, var(--grid)); background: color-mix(in srgb, var(--hc, var(--card)) 28%, var(--card)); }
 [data-theme="own"] .lp-bar button.on { color: var(--accent); }
 @media (max-width: 760px) {
   [data-theme="own"] .learn-play { background: linear-gradient(var(--tusz), var(--tusz)) 0 0 / 100% calc(max(6px, env(safe-area-inset-top)) + 48px) no-repeat, var(--bg); }

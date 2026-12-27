@@ -14,10 +14,17 @@ import { tabAnalysis } from "./tab-analysis.js";
 import { endLatestSession, resetFilters } from "./session.js";
 import { enter, countUp } from "./polish.js";
 
+// Nowy klucz: stary zapisywał się sam przy każdym wejściu, więc „Chess.com” w nim nie znaczy, że ktoś go wybrał.
+const THEME_KEY = "theme2";
+export function savedTheme() {
+  const old = store.get("theme", "chesscom");
+  return store.get(THEME_KEY, old === "chesscom" ? "wood" : old);
+}
+
 export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
-  store.set("theme", theme);
+  store.set(THEME_KEY, theme);
   setMarks(theme);
   if (state.data) renderTab();
 }

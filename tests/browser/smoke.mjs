@@ -110,6 +110,19 @@ await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
 await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
 await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
+// Własny ruch: cała plansza zmienia kolory, nie tylko podświetlenie pól.
+await view("wlasny-ruch", async () => {
+  const look = () => page.evaluate(() => { const b = document.querySelector(".sf-panel.full .bd"); return getComputedStyle(b).backgroundImage + getComputedStyle(b.querySelector(".sq.d:not(.hl)")).backgroundColor; });
+  const before = await look();
+  await click('.sf-panel.full [data-sq="d7"]')();
+  await click('.sf-panel.full [data-sq="d5"]')();
+  await page.locator(".sf-panel.full .bd.hypo").waitFor();
+  if ((await look()) === before) throw new Error("plansza nie zmieniła kolorów");
+}, ".sf-panel.full .bd.hypo");
+await view("powrot-do-partii", async () => {
+  await click('.sf-panel.full .sf-nav [data-nav="first"]')();
+  await page.locator(".sf-panel.full .bd:not(.hypo)").waitFor();
+}, ".sf-panel.full .board");
 // Obrót telefonu przy otwartej analizie: okno zostaje, plansza jest duża, a po zamknięciu strona się przewija.
 if (!desktop) await view("obrot-poziomo", async () => {
   await page.setViewportSize({ width: 844, height: 390 });

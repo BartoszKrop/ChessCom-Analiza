@@ -117,8 +117,26 @@ async function get(url, init = {}) {
 }
 
 // ---------------------------------------------------------------- Chess.com
+const CC = "https://api.chess.com/pub/player/";
+const CLOSE_MS = 2 * 86400 * 1000; // tyle po końcu miesiąca Chess.com może jeszcze dopisywać partie
+const monthUrl = (user, t) => { const d = new Date(t); return `${CC}${encodeURIComponent(user.toLowerCase())}/games/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+// Miesiące, w których mogą pojawić się nowe partie: bieżący, a tuż po przełomie także poprzedni.
+export const openMonths = (user, now = Date.now()) => [...new Set([monthUrl(user, now - CLOSE_MS), monthUrl(user, now)])];
+const monthOf = (url) => url.split("/").slice(-2).join("/");
+// Serwery Chess.com bywają nierówno odświeżone: starsza odpowiedź nie może usunąć partii, którą już mamy.
+const joinGames = (old, rows) => { const links = new Set(rows.map((g) => g.link)); return [...(old || []).filter((g) => g.link && !links.has(g.link)), ...rows]; };
+
+// Otwarty miesiąc: zawsze świeżo z sieci, zapis osobno (cur|), żeby następne wejście od razu pokazało dane z pamięci.
+async function openMonth(url, user) {
+  const key = `cur|${url}|${user.toLowerCase()}`;
+  const rows = joinGames(await cacheGet(key), await chesscomMonth(url, user, true));
+  if (rows.length) cacheSet(key, rows);
+  return rows;
+}
+
 async function chesscomMonth(url, user, fresh = false) {
   const res = await get(url, fresh ? { cache: "no-cache" } : {});
+  if (fresh && res.status === 404) return []; // w tym miesiącu nie ma jeszcze żadnej partii
   if (!res.ok) throw new ApiError(`Chess.com zwrócił błąd ${res.status} dla archiwum ${url.split("/").slice(-2).join("/")}.`);
   const data = await res.json();
   const account = `${user} (C)`;
@@ -126,17 +144,22 @@ async function chesscomMonth(url, user, fresh = false) {
 }
 
 async function fetchChesscom(user, onProgress) {
-  const base = `https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}`;
+  const base = `${CC}${encodeURIComponent(user.toLowerCase())}`;
+  // Otwarte miesiące pobieramy od razu, równolegle z profilem i listą archiwów: ta lista odświeża się rzadko
+  // i na początku miesiąca może jeszcze nie znać nowego.
+  const open = openMonths(user), live = new Map(open.map((u) => [monthOf(u), openMonth(u, user)]));
+  for (const m of live.values()) m.catch(() => {}); // błąd zgłosi się niżej, przy czekaniu na miesiąc
+  const listReq = get(`${base}/games/archives`, { cache: "no-cache" });
+  listReq.catch(() => {});
   const p = await get(base);
   if (p.status === 404 || p.status === 410) throw new PlayerNotFound(user);
   if (!p.ok) throw new ApiError(`Chess.com zwrócił błąd ${p.status}.`);
   const profile = await p.json();
-  const a = await get(`${base}/games/archives`, { cache: "no-cache" });
+  const a = await listReq;
   if (!a.ok) throw new ApiError(`Chess.com zwrócił błąd ${a.status} (lista archiwów).`);
   const archives = (await a.json()).archives || [];
 
-  const now = new Date();
-  const current = `/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  for (const u of open) if (!archives.some((x) => monthOf(x) === monthOf(u)) && (await live.get(monthOf(u))).length) archives.push(u);
   const months = new Array(archives.length);
   let next = 0, done = 0;
 
@@ -144,14 +167,12 @@ async function fetchChesscom(user, onProgress) {
     while (next < archives.length) {
       const i = next++;
       const url = archives[i];
-      const finished = !url.endsWith(current) && i !== archives.length - 1;
       const key = `${url}|${user.toLowerCase()}`;
-      let rows = finished ? await cacheGet(key) : undefined;
+      let rows = live.has(monthOf(url)) ? await live.get(monthOf(url)) : await cacheGet(key);
       if (!rows) {
-        rows = await chesscomMonth(url, user, !finished);
-        // Bieżący miesiąc też zapisujemy (osobno), żeby następne wejście mogło od razu pokazać dane z pamięci.
-        cacheSet(finished ? key : `cur|${key}`, rows);
-      }
+        rows = await chesscomMonth(url, user);
+        cacheSet(key, rows);
+      } else if (live.has(monthOf(url))) cacheSet(`cur|${key}`, rows);
       months[i] = rows;
       onProgress?.(++done, archives.length, `Chess.com: archiwum ${done}/${archives.length}`);
     }
@@ -160,6 +181,12 @@ async function fetchChesscom(user, onProgress) {
   const prof = { avatar: profile.avatar || "", name: profile.username || user };
   cacheSet(`cc|${user.toLowerCase()}`, { profile: prof, archives, fetchedAt: Date.now() });
   return { profile: prof, games: months.flat() };
+}
+
+// Same partie z otwartych miesięcy: jedno lekkie zapytanie, gdy czekamy, aż Chess.com opublikuje nową partię.
+export async function fetchLatest(user) {
+  user = user.trim();
+  return finish({ games: (await Promise.all(openMonths(user).map((u) => openMonth(u, user)))).flat() }).games;
 }
 
 // ---------------------------------------------------------------- Lichess

@@ -158,7 +158,7 @@ async function init() {
 }
 
 // Powrót do aplikacji po dłuższej przerwie (np. po partii na Chess.com): nowe partie dociągają się same.
-const RESYNC_MS = 20 * 1000;
+const RESYNC_MS = 5 * 1000;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !state.data || $("#results").classList.contains("hidden")) return;
   if (Date.now() - lastSync > RESYNC_MS) sync({ silent: true });

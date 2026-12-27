@@ -6,7 +6,7 @@ import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
 import { openSfPanel } from "./analysis.js";
 import { decodeShare, parseShort, SHARE_PREFIX, SHORT_PREFIX } from "./share.js";
-import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
+import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
@@ -70,10 +70,7 @@ async function init() {
     switchTab(b.dataset.tab);
   });
   $("#rival-change").addEventListener("click", () => { state.rival = null; renderResults(); });
-  ["#f-from", "#f-to"].forEach((s) => $(s).addEventListener("change", () => {
-    document.querySelectorAll("#presets button").forEach((b) => b.classList.remove("on"));
-    readFilters();
-  }));
+  ["#f-from", "#f-to"].forEach((s) => $(s).addEventListener("change", () => readFilters()));
   ["f-mode", "f-color", "f-hours"].forEach((g) => $(`#${g}`).addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) { pickChip(g, b.dataset.v); readFilters(); }
@@ -90,7 +87,7 @@ async function init() {
   });
   $("#f-done").addEventListener("click", closeFilters);
   filters.querySelector(".filters-back").addEventListener("click", closeFilters);
-  document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { setPreset(Number(b.dataset.days)); readFilters(); }));
+  document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.days === "own") markPreset("own"); else setPreset(Number(b.dataset.days)); readFilters(); }));
   $("#share-btn").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("Link skopiowany"); }
     catch { toast("Nie udało się skopiować. Skopiuj adres z paska przeglądarki."); }

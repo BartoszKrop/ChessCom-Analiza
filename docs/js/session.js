@@ -239,7 +239,7 @@ function markFresh(games) {
 // Otwarta analiza leży nad stroną, więc przerysowanie jej nie rusza.
 function applyNewGames(added, oldMax) {
   const preset = document.querySelector("#presets button.on");
-  if (preset) setPreset(Number(preset.dataset.days));
+  if (preset.dataset.days !== "own") setPreset(Number(preset.dataset.days));
   else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
   const y = scrollY;
@@ -283,6 +283,12 @@ function dataRange() {
   return [min, max];
 }
 
+// Zaznaczony okres; pola dat widać tylko przy własnym zakresie („own”).
+export function markPreset(days) {
+  document.querySelectorAll("#presets button").forEach((b) => { const on = b.dataset.days === String(days); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  $("#f-dates").classList.toggle("hidden", days !== "own");
+}
+
 export function setPreset(days) {
   const [min, max] = dataRange();
   let from = min;
@@ -292,7 +298,7 @@ export function setPreset(days) {
     from = k > min ? k : min;
   }
   $("#f-from").value = from; $("#f-to").value = max;
-  document.querySelectorAll("#presets button").forEach((b) => b.classList.toggle("on", Number(b.dataset.days) === days));
+  markPreset(days);
 }
 
 // Grupy przycisków w filtrach: w każdej zaznaczony jest dokładnie jeden.
@@ -316,12 +322,15 @@ export function readFilters(render = true) {
   const [min, max] = dataRange();
   const parts = [];
   const preset = document.querySelector("#presets button.on");
-  if (preset && preset.dataset.days !== "0") parts.push(preset.textContent);
-  else if (f.from !== min || f.to !== max) parts.push(`${f.from} – ${f.to}`);
+  const day = (d) => d.replace(/^\d\d(\d\d)-(\d\d)-(\d\d)$/, "$3.$2.$1");
+  if (Number(preset.dataset.days)) parts.push(preset.textContent);
+  else if (f.from !== min || f.to !== max) parts.push([f.from !== min && f.from && `od ${day(f.from)}`, f.to !== max && f.to && `do ${day(f.to)}`].filter(Boolean).join(" ") || "bez dat");
   if (f.mode) parts.push(f.mode);
-  if (color) parts.push(color === "w" ? "tylko białe" : "tylko czarne");
-  if (hours) parts.push(chip("f-hours").textContent);
+  if (color) parts.push(color === "w" ? "białe" : "czarne");
+  if (hours) parts.push(chip("f-hours").querySelector("span").textContent.toLowerCase());
   $("#filter-summary").textContent = parts.length ? `· ${parts.join(" · ")}` : "";
+  $("#filters").classList.toggle("active", parts.length > 0);
+  $("#f-reset").classList.toggle("hidden", !parts.length);
   const n = filterGames(state.data.games, f).length;
   $("#f-done").textContent = n ? `Pokaż ${plGames(n)}` : "Brak partii dla tych filtrów";
   if (render) renderTab();

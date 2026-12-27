@@ -315,3 +315,5 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
   [data-theme="wood"] .tabs button:not(.on):hover { background: rgba(255, 220, 170, .14); }
   [data-theme="wood"] .game-card:hover { background: #f9e7c1; }
 }
+/* Pasek oceny sięga tylko przez pola planszy (17px to rama .bd), nie przez całą ramę aż za jej krawędzie. */
+[data-theme="wood"] .sf-panel .sf-boardwrap .evalbar { margin: 17px 0; }

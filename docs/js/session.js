@@ -295,20 +295,22 @@ export function setPreset(days) {
   document.querySelectorAll("#presets button").forEach((b) => b.classList.toggle("on", Number(b.dataset.days) === days));
 }
 
+// Grupy przycisków w filtrach: w każdej zaznaczony jest dokładnie jeden.
+export const pickChip = (group, v) => document.querySelectorAll(`#${group} button`).forEach((b) => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
+const chip = (group) => document.querySelector(`#${group} button.on`);
+
 export function resetFilters() {
   setPreset(0);
-  $("#f-mode").value = ""; $("#f-h1").value = 0; $("#f-h2").value = 23;
-  $("#f-white").classList.add("on"); $("#f-black").classList.add("on");
+  for (const g of ["f-mode", "f-color", "f-hours"]) pickChip(g, "");
   readFilters(false);
 }
 
 export function readFilters(render = true) {
   const f = state.filters;
-  f.from = $("#f-from").value; f.to = $("#f-to").value; f.mode = $("#f-mode").value;
-  f.colors = [$("#f-white").classList.contains("on") && "w", $("#f-black").classList.contains("on") && "b"].filter(Boolean);
-  const h1 = Number($("#f-h1").value), h2 = Number($("#f-h2").value);
-  f.hourMin = Math.min(h1, h2); f.hourMax = Math.max(h1, h2);
-  $("#f-hours-label").textContent = `${f.hourMin}:00 – ${f.hourMax}:59`;
+  f.from = $("#f-from").value; f.to = $("#f-to").value; f.mode = chip("f-mode").dataset.v;
+  const color = chip("f-color").dataset.v, hours = chip("f-hours").dataset.v;
+  f.colors = color ? [color] : ["w", "b"];
+  [f.hourMin, f.hourMax] = hours ? hours.split("-").map(Number) : [0, 23];
 
   // Krótkie podsumowanie widoczne przy zwiniętym panelu.
   const [min, max] = dataRange();
@@ -317,9 +319,8 @@ export function readFilters(render = true) {
   if (preset && preset.dataset.days !== "0") parts.push(preset.textContent);
   else if (f.from !== min || f.to !== max) parts.push(`${f.from} – ${f.to}`);
   if (f.mode) parts.push(f.mode);
-  if (f.colors.length === 1) parts.push(f.colors[0] === "w" ? "tylko białe" : "tylko czarne");
-  if (!f.colors.length) parts.push("brak koloru!");
-  if (f.hourMin > 0 || f.hourMax < 23) parts.push(`${f.hourMin}:00–${f.hourMax}:59`);
+  if (color) parts.push(color === "w" ? "tylko białe" : "tylko czarne");
+  if (hours) parts.push(chip("f-hours").textContent);
   $("#filter-summary").textContent = parts.length ? `· ${parts.join(" · ")}` : "";
   const n = filterGames(state.data.games, f).length;
   $("#f-done").textContent = n ? `Pokaż ${plGames(n)}` : "Brak partii dla tych filtrów";

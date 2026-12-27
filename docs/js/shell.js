@@ -79,25 +79,26 @@ export function renderHeader() {
       if (!s) return metric(m, "–", "brak partii", "", MODE_ICON[m]);
       const ch = eloChange(d.games, m);
       const trend = ch ? `<span class="sep"> · </span><span class="trend ${ch > 0 ? "up" : "down"}" title="Zmiana w ostatnich 30 dniach">${ch > 0 ? "▲\uFE0E" : "▼\uFE0E"}${Math.abs(ch)}</span>` : "";
-      return metric(m, s.current, "", `peak ${s.peak}${trend}`, MODE_ICON[m]);
+      return metric(m, s.current, "", `rekord ${s.peak}${trend}`, MODE_ICON[m]);
     }
     const r = eloSummary(state.rival.games, m);
-    return metric(`${m}: obecne`, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `peak ${s?.peak ?? "–"}/${r?.peak ?? "–"}`);
+    return metric(`${m}: obecne`, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `rekord ${s?.peak ?? "–"}/${r?.peak ?? "–"}`);
   }).join("");
 }
 
-// Lista partii i debiuty mają sam profil i przełącznik; ranking i filtry dat są w pozostałych zakładkach.
-const SLIM_TABS = ["ana", "open"];
+// Lista partii i debiuty mają sam profil i przełącznik, bez kafelków rankingu. Filtry ustawia się tylko w Statystykach.
+const SLIM_TABS = ["ana", "open"], STATS_TABS = ["stats", "cstats"];
 function slimHeader() {
   const slim = SLIM_TABS.includes(state.tab);
   $("#elo-cards").classList.toggle("hidden", slim);
-  $("#filters").classList.toggle("hidden", slim);
-  if (slim) $("#filters").open = false;
+  const noFilters = !STATS_TABS.includes(state.tab);
+  $("#filters").classList.toggle("hidden", noFilters);
+  if (noFilters) $("#filters").open = false;
 }
 // Filtry ustawione w Statystykach działają też tutaj, więc nie mogą być niewidoczne.
 function filterNote(el) {
   const text = $("#filter-summary").textContent.replace(/^· /, "");
-  if (!SLIM_TABS.includes(state.tab) || !text) return;
+  if (STATS_TABS.includes(state.tab) || !text) return;
   el.insertAdjacentHTML("beforeend", `<div class="filter-note"><span>Filtry ze Statystyk: <b></b></span><button type="button" class="link-btn">Wyczyść</button></div>`);
   el.lastElementChild.querySelector("b").textContent = text;
   el.lastElementChild.querySelector("button").addEventListener("click", () => { resetFilters(); renderResults(); });
@@ -125,10 +126,9 @@ export function renderResults() {
   const cmp = state.view === "compare";
 
   const showContent = !cmp || state.rival;
-  $("#filters").classList.toggle("hidden", !showContent);
   $("#tabs").classList.toggle("hidden", !showContent);
   $("#tab-content").classList.toggle("hidden", !showContent);
-  if (!showContent) { $("#rival-change").classList.add("hidden"); return; }
+  if (!showContent) { $("#filters").classList.add("hidden"); $("#rival-change").classList.add("hidden"); return; }
 
   const tabs = cmp ? CMP_TABS : MY_TABS;
   $("#rival-change").classList.toggle("hidden", !cmp);

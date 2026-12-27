@@ -26,7 +26,7 @@ function opponentsBox(el, games) {
   const nem = opps.filter((o) => o.n >= 5).sort((a, b) => a.score - b.score || b.n - a.n)[0];
   if (nem && nem.score < 0) el.insertAdjacentHTML("beforeend", `<div class="callout">Nemezis: <b>${esc(nem.opp)}</b> · ${nem.n} partii · W ${nem.w} / R ${nem.d} / P ${nem.l} · ${nem.winPct}% wygranych</div>`);
   table(el, [
-    { key: "opp", label: "Rywal" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` },
+    { key: "opp", label: "Rywal" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
     { key: "bar", label: "W / R / P", html: wdlBar }, { key: "last", label: "Ostatnio", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` },
   ], opps.slice(0, 20), { onRow: (r) => { state.anaPreset = { opp: r.opp }; switchTab("ana"); } });
   el.insertAdjacentHTML("beforeend", `<div class="info small">Kliknij rywala, żeby zobaczyć wasze partie.</div>`);
@@ -36,7 +36,7 @@ export function tabStats(el, games) {
   const c = counts(games);
   el.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", c.n)}${metric("W / R / P", `${c.W} / ${c.D} / ${c.L}`)}
-    ${metric("Win%", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${num(totalHours(games))} h`)}</div>`);
+    ${metric("Wygrane", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${num(totalHours(games))} h`)}</div>`);
   const favW = mostCommon(games.filter((g) => g.color === "w").map((g) => g.group));
   const favB = mostCommon(games.filter((g) => g.color === "b").map((g) => g.group));
   el.insertAdjacentHTML("beforeend", `<div class="callout"><b>Ulubione debiuty:</b><div class="fav"><span>${colorDot("w")}<b>${esc(favW ? tOpening(favW, state.opLang) : "Brak")}</b></span><span>${colorDot("b")}<b>${esc(favB ? tOpening(favB, state.opLang) : "Brak")}</b></span></div></div>`);
@@ -94,7 +94,7 @@ export function tabHist(el, games) {
     .map(([month, e]) => ({ month, n: e.n, w: e.w, d: e.d, l: e.l, winPct: e.winPct }));
   table(el, [
     { key: "month", label: "Miesiąc", nowrap: true, fmt: (m) => `${MONTHS_PL[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}` }, { key: "n", label: "Gry", num: true }, { key: "w", label: "W", num: true },
-    { key: "d", label: "R", num: true }, { key: "l", label: "P", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` },
+    { key: "d", label: "R", num: true }, { key: "l", label: "P", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
   ], months, { scroll: true });
 }
 
@@ -102,9 +102,9 @@ export function tabTime(el, games) {
   timeResultsBox(el, games);
   const hours = Array.from({ length: 24 }, (_, i) => i);
   el.insertAdjacentHTML("beforeend", `<div class="info small">Zielone słupki: powyżej 50% wygranych, czerwone: poniżej. Przygaszone: mniej niż ${SMALL_SAMPLE} partii, więc wynik jest mało wiarygodny.</div>`);
-  plot(chartBox(el, "Skuteczność wg godzin"), [winBar(groupWin(games, (g) => g.hour), hours, "Win%")], { ...LINE50, yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { dtick: isNarrow() ? 3 : 1, title: { text: "Godzina" } } });
-  const dayBar = winBar(groupWin(games, (g) => g.dow), [0, 1, 2, 3, 4, 5, 6], "Win%");
-  plot(chartBox(el, "Skuteczność wg dni"), [{ ...dayBar, x: dayBar.x.map((d) => DAYS[d]) }], { ...LINE50, yaxis: { range: [0, 100], title: { text: "Win %" } } });
+  plot(chartBox(el, "Skuteczność wg godzin"), [winBar(groupWin(games, (g) => g.hour), hours, "Wygrane")], { ...LINE50, yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { dtick: isNarrow() ? 3 : 1, title: { text: "Godzina" } } });
+  const dayBar = winBar(groupWin(games, (g) => g.dow), [0, 1, 2, 3, 4, 5, 6], "Wygrane");
+  plot(chartBox(el, "Skuteczność wg dni"), [{ ...dayBar, x: dayBar.x.map((d) => DAYS[d]) }], { ...LINE50, yaxis: { range: [0, 100], title: { text: "% wygranych" } } });
 
   const hm = dayHourGrid(games);
   const hmBox = chartBox(el, "Kiedy grasz najlepiej (dzień × godzina)");
@@ -113,7 +113,7 @@ export function tabTime(el, games) {
     type: "heatmap", x: hours, y: DAYS, z: hm.z, customdata: hm.n, zmin: 30, zmax: 70, xgap: 2, ygap: 2,
     colorscale: [[0, css("--loss")], [0.5, css("--grid")], [1, css("--win")]],
     hovertemplate: "%{y}, %{x}:00 · win %{z}% (%{customdata} partii)<extra></extra>", hoverongaps: false,
-    colorbar: { title: { text: "Win %" }, thickness: 10, outlinewidth: 0 },
+    colorbar: { title: { text: "% wygranych" }, thickness: 10, outlinewidth: 0 },
   }], { yaxis: { autorange: "reversed", showgrid: false }, xaxis: { dtick: isNarrow() ? 3 : 1, showgrid: false }, margin: { l: 40, r: 10, t: 10, b: 30 } });
   el.insertAdjacentHTML("beforeend", `<div class="info small">Puste pola: mniej niż 3 partie w danej godzinie i dniu.</div>`);
 
@@ -130,5 +130,5 @@ export function tabTime(el, games) {
   plot(box, ["Po serii wygranych", "Po serii porażek"].map((type, i) => {
     const r = st.filter((x) => x.type === type);
     return { type: "bar", name: type, x: r.map((x) => x.streak), y: r.map((x) => x.winPct), text: r.map((x) => `${x.winPct}%`), customdata: r.map((x) => x.n), hovertemplate: "%{x}: %{y}% (%{customdata} partii)<extra></extra>", textposition: "outside", marker: { color: i ? css("--loss") : css("--win") } };
-  }), { barmode: "group", yaxis: { range: [0, 118], title: { text: "Win % następnej partii" } } });
+  }), { barmode: "group", yaxis: { range: [0, 118], title: { text: "% wygranych następnej partii" } } });
 }

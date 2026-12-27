@@ -20,7 +20,7 @@
 
 /* ---------- pismo: nagłówki, liczby i przyciski wąskim drukiem, zdania czcionką systemu ---------- */
 [data-theme="own"] :is(h1, h2, h3, h4, th, .value, .avatar-ph, .tr-title b, .lp-title > b, .duel-score b, .os-score b, .tr-ring b, .gc-name, .mvgrid .no, .hb b, .race tbody th) { font-family: var(--druk); letter-spacing: .005em; }
-[data-theme="own"] :is(.tabs button, .seg button, .presets button, .toggle, button.primary, .open-analysis, .gc-sf, .sf-ptabs button, .tr-bar button, .lp-bar button, .tree-nav button, .sf-tools button, .sf-levels button, .more, .os-full) { font-family: var(--druk); font-size: 1.06rem; font-weight: 600; }
+[data-theme="own"] :is(.tabs button, .seg button, .chips button, .toggle, button.primary, .open-analysis, .gc-sf, .sf-ptabs button, .tr-bar button, .lp-bar button, .tree-nav button, .sf-tools button, .sf-levels button, .more, .os-full) { font-family: var(--druk); font-size: 1.06rem; font-weight: 600; }
 [data-theme="own"] h3 { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
 [data-theme="own"] h4 { font-size: 1.12rem; }
 [data-theme="own"] .hero h2 { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
@@ -59,13 +59,13 @@
 [data-theme="own"] .icon-btn:hover { background: var(--zolty); }
 
 /* Żółty zakreślacz: główny przycisk i to, co wybrane. */
-[data-theme="own"] :is(button.primary, .open-analysis, .seg button.on, .toggle.on, .presets button.on, .sf-levels button.on, .bf-bar button.on, .start-card .seg button.on, .gp-toggle b, .gp-toggle.on, .ot.top em, .sf-tools [data-nav="full"].on), [data-theme="own"] #view button.on { background: var(--zolty); color: var(--tusz); border-color: var(--tusz); }
+[data-theme="own"] :is(button.primary, .open-analysis, .seg button.on, .toggle.on, .chips button.on, .sf-levels button.on, .bf-bar button.on, .start-card .seg button.on, .gp-toggle b, .gp-toggle.on, .ot.top em, .sf-tools [data-nav="full"].on), [data-theme="own"] #view button.on { background: var(--zolty); color: var(--tusz); border-color: var(--tusz); }
 [data-theme="own"] :is(button.primary, .open-analysis) { border: 1.5px solid var(--tusz); font-size: 1.15rem; font-weight: 700; }
 [data-theme="own"] .start-card #start-btn { min-height: 52px; font-size: 1.3rem; }
 [data-theme="own"] button.primary:active { background: #f2c51c; }
 [data-theme="own"] .month-pick :is(button, select) { min-height: 40px; }
 [data-theme="own"] .month-pick button { min-width: 40px; }
-[data-theme="own"] .presets button, [data-theme="own"] .recent button, [data-theme="own"] .seg.small button { min-height: 40px; border-radius: 3px; }
+[data-theme="own"] .chips button, [data-theme="own"] .recent button, [data-theme="own"] .seg.small button { min-height: 40px; border-radius: 3px; }
 [data-theme="own"] #to-top { background: var(--zolty); color: var(--tusz); border: 1.5px solid var(--tusz); box-shadow: none; }
 [data-theme="own"] .toggle .gc-color, [data-theme="own"] .gc-color { border-color: var(--tusz); }
 [data-theme="own"] .gc-color.w { background: #fff; }
@@ -370,7 +370,7 @@
 [data-theme="own"] footer .link-btn { min-height: 44px; padding: 0 8px; }
 [data-theme="own"] .lp-title select { inset: -12px 0 -10px; height: calc(100% + 22px); }
 /* Podzakładki i filtry w tuszu: żółty zostaje dla głównego przycisku, trybu i ostatniego ruchu. */
-[data-theme="own"] :is(.seg.small button.on, .presets button.on, .bf-bar button.on) { background: var(--tusz); color: #fff; }
+[data-theme="own"] :is(.seg.small button.on, .chips button.on, .bf-bar button.on) { background: var(--tusz); color: #fff; }
 [data-theme="own"] .seg.small button.on .gc-color.b { box-shadow: 0 0 0 1.5px #fff; }
 /* „Twój ruch” w nauce debiutu: pytajnik zamiast pustego kwadratu. */
 [data-theme="own"] .lp-msg:not(.good, .bad) > i::before { content: "?"; font-family: var(--druk); font-size: 1.2rem; }

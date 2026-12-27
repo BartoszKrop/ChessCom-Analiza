@@ -22,8 +22,8 @@ import { renderTab, switchTab } from "./shell.js";
 export function tabCompareIns(el, g1, g2) {
   const [u1, u2] = names();
   const pair = (fn, order) => [[g1, u1, "--p1"], [g2, u2, "--p2"]].map(([l, n, c]) => winBar(fn(l), order, n, css(c)));
-  plot(chartBox(el, "Win% wg numeru partii w sesji"), pair(sessionIndexWin, SESSION_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { type: "category", title: { text: "Która partia w sesji (przerwa > 2 h = nowa sesja)" } } });
-  plot(chartBox(el, "Win% wg siły rywala"), pair(ratingDiffWin, DIFF_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { type: "category", title: { text: "Ranking rywala minus własny" } } });
+  plot(chartBox(el, "Wygrane wg numeru partii w sesji"), pair(sessionIndexWin, SESSION_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { type: "category", title: { text: "Która partia w sesji (przerwa > 2 h = nowa sesja)" } } });
+  plot(chartBox(el, "Wygrane wg siły rywala"), pair(ratingDiffWin, DIFF_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { type: "category", title: { text: "Ranking rywala minus własny" } } });
 
   el.insertAdjacentHTML("beforeend", "<h3>Partie rozstrzygnięte na czas</h3>");
   const tr = (l) => timeResults(l);
@@ -44,8 +44,8 @@ export function tabCompareIns(el, g1, g2) {
   el.insertAdjacentHTML("beforeend", "<h3>Wspólni rywale</h3>");
   if (!common.length) return info(el, "Brak wspólnych rywali z co najmniej 3 partiami u obu graczy.");
   table(el, [
-    { key: "opp", label: "Rywal" }, { key: "an", label: `Gry ${shortName(u1, 8)}`, num: true }, { key: "aw", label: "Win%", num: true, fmt: (v) => `${v}%` },
-    { key: "bn", label: `Gry ${shortName(u2, 8)}`, num: true }, { key: "bw", label: "Win%", num: true, fmt: (v) => `${v}%` },
+    { key: "opp", label: "Rywal" }, { key: "an", label: `Gry ${shortName(u1, 8)}`, num: true }, { key: "aw", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
+    { key: "bn", label: `Gry ${shortName(u2, 8)}`, num: true }, { key: "bw", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
   ], common.map((o) => { const a = o1.get(o.opp.toLowerCase()); return { opp: o.opp, an: a.n, aw: a.winPct, bn: o.n, bw: o.winPct }; }), { scroll: true });
 }
 
@@ -75,7 +75,7 @@ export function tabCompareStats(el, g1, g2) {
   const c1 = counts(g1), c2 = counts(g2);
   el.insertAdjacentHTML("beforeend", `<div class="metrics">
     ${metric("Partie", `${c1.n} / ${c2.n}`)}
-    ${metric("Win%", `${pct(c1.W, c1.n)}% / ${pct(c2.W, c2.n)}%`)}
+    ${metric("Wygrane", `${pct(c1.W, c1.n)}% / ${pct(c2.W, c2.n)}%`)}
     ${metric("Remisy", `${pct(c1.D, c1.n)}% / ${pct(c2.D, c2.n)}%`)}
     ${metric("Porażki", `${pct(c1.L, c1.n)}% / ${pct(c2.L, c2.n)}%`)}
     ${metric("Czas gry", `${num(totalHours(g1))} h / ${num(totalHours(g2))} h`)}</div>`);
@@ -127,9 +127,9 @@ export function tabCompareTime(el, g1, g2) {
     const t = winBar(groupWin(l, keyFn), order, n, css(c));
     return { ...t, x: t.x.map(labelFn) };
   });
-  plot(chartBox(el, "Skuteczność wg godzin"), pair((g) => g.hour, Array.from({ length: 24 }, (_, i) => i)), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { dtick: isNarrow() ? 3 : 1 } });
-  plot(chartBox(el, "Skuteczność wg dni"), pair((g) => g.dow, [0, 1, 2, 3, 4, 5, 6], (d) => DAYS[d]), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { categoryorder: "array", categoryarray: DAYS } });
-  plot(chartBox(el, "Skuteczność wg długości partii"), pair((g) => lengthBin(g.moves), LENGTH_BINS), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "Win %" } }, xaxis: { type: "category", categoryorder: "array", categoryarray: LENGTH_BINS } });
+  plot(chartBox(el, "Skuteczność wg godzin"), pair((g) => g.hour, Array.from({ length: 24 }, (_, i) => i)), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { dtick: isNarrow() ? 3 : 1 } });
+  plot(chartBox(el, "Skuteczność wg dni"), pair((g) => g.dow, [0, 1, 2, 3, 4, 5, 6], (d) => DAYS[d]), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { categoryorder: "array", categoryarray: DAYS } });
+  plot(chartBox(el, "Skuteczność wg długości partii"), pair((g) => lengthBin(g.moves), LENGTH_BINS), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { type: "category", categoryorder: "array", categoryarray: LENGTH_BINS } });
   const p = [[g1, u1, "--p1"], [g2, u2, "--p2"]].map(([l, n, c]) => { const r = movePace(l); return { type: "scatter", mode: "lines+markers", name: n, x: r.map((x) => x.label), y: r.map((x) => x.avg), line: { color: css(c) } }; });
   if (p.some((t) => t.x.length)) plot(chartBox(el, "Tempo ruchu w trakcie partii"), p, { yaxis: { title: { text: "Śr. sekundy / ruch" } }, xaxis: { type: "category" } });
 }
@@ -152,7 +152,7 @@ function rivalPlanBox(el, g1, g2) {
   if (q.losses >= 10 && q.pct >= 25) tips.push(`${q.pct}% porażek to poddania przed 20. ruchem: warto cisnąć od początku.`);
   if (drop) tips.push(`Od ${drop.k}. partii z rzędu gra słabiej (${drop.winPct}% zamiast ${drop.beforePct}%): proś o rewanż.`);
   const draw = (eng) => {
-    const name = (path) => { if (!eng) return null; const c = new Chess(), fens = [c.fen()]; try { for (const m of path) { c.move(m); fens.push(c.fen()); } } catch { return null; } return eng.openingName(fens); };
+    const name = (path) => { if (!eng) return null; const c = new Chess(), fens = [c.fen()]; try { for (const m of path) { c.move(m); fens.push(c.fen()); } } catch { return null; } const n = eng.openingName(fens); return n && tOpening(n.replace(/^[A-E]\d\d /, ""), state.opLang); };
     const row = (x, good) => { const nm = name(x.path); return `<div class="fc"><span class="ii ${good ? "good" : "bad"}">${good ? "▲\uFE0E" : "▼\uFE0E"}</span><span><b>${esc(nm || fmtPath(x.path))}</b>${nm ? `<small>${esc(fmtPath(x.path))}</small>` : ""}<small>Ty ${x.me.score}% punktów (${plGames(x.me.n)}), ${esc(shortName(u2, 14))} ${x.opp.score}% (${plGames(x.opp.n)})</small></span></div>`; };
     box.innerHTML = `<h3>Plan na rywala: ${esc(shortName(u2, 18))}</h3>${plans.map((p) => `<h4>${p.c === "w" ? `${colorDot("w")}Gdy grasz białymi` : `${colorDot("b")}Gdy grasz czarnymi`}</h4>${p.facts.map((f) => `<div class="muted">${f}</div>`).join("")}${
       p.play.map((x) => row(x, true)).join("")}${p.avoid.map((x) => row(x, false)).join("")}${p.play.length || p.avoid.length ? "" : `<div class="muted">Za mało wspólnych linii z wyraźną różnicą.</div>`}`).join("")}

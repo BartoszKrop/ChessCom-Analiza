@@ -1,6 +1,6 @@
 // Podgląd przeanalizowanej partii: zwykły widok, pełna analiza, wykres, lista ruchów i hipoteza „Zagraj inaczej”.
 import { KIND_ICON, KIND, badge, engineMod, isBadMove, moveLabel, levelPicker, whyText, whyFull, setSfLevel, sfLevel } from "./analysis.js";
-import { tReason } from "./i18n.js";
+import { tReason, tOpening } from "./i18n.js";
 import { favBtn, esc, toast, uiIcon, state, num } from "./ui.js";
 import { encodeShare, shortShare, plainNick, SHARE_PREFIX } from "./share.js";
 import { shareCard } from "./share-card.js";
@@ -473,7 +473,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     let html = "";
     if (!last) html = `<div class="sf-move">Pozycja początkowa</div>`;
     else if (last.kind === "book") html = `<div class="sf-move">${badge("book")} <b>${esc(moveLabel(last, cur - 1))}</b> <span class="muted">${g.shared ? esc(last.mine ? g.me : g.opp) : last.mine ? "Twój ruch" : "ruch rywala"}</span></div>
-        <div class="sf-verdict" style="--k:${KIND.book.color}"><b>${KIND.book.name}</b>${r.opening ? ` · ${esc(r.opening.replace(/^[A-E]\d\d /, ""))}` : ""}</div>`;
+        <div class="sf-verdict" style="--k:${KIND.book.color}"><b>${KIND.book.name}</b>${r.opening ? ` · ${esc(tOpening(r.opening.replace(/^[A-E]\d\d /, ""), state.opLang))}` : ""}</div>`;
     else {
       const k = KIND[last.kind];
       html = `<div class="sf-move">${badge(last.kind)} <b>${esc(moveLabel(last, cur - 1))}</b> <span class="muted">${g.shared ? esc(last.mine ? g.me : g.opp) : last.mine ? "Twój ruch" : "ruch rywala"}</span></div>

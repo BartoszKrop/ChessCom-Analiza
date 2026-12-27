@@ -70,15 +70,15 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .metric { border: none; }
 
 /* ---------- mosiężne przyciski ---------- */
-[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .presets button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle), [data-theme="wood"] :is(#to-top, #rival-change) {
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .chips button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle), [data-theme="wood"] :is(#to-top, #rival-change) {
   padding-bottom: 6px; border: none; border-radius: 6px; background: var(--mosiadz); color: var(--na-mosiadzu); font-family: var(--druk); font-weight: 700;
   box-shadow: inset 0 -5px 0 var(--kant), 0 2px 4px rgba(20, 8, 2, .35); transition: transform .06s, box-shadow .06s;
 }
 [data-theme="wood"] :is(button.primary, .open-analysis, .os-full, .tr-bar .primary) { background: var(--zloto); box-shadow: inset 0 -5px 0 #8f6212, 0 2px 4px rgba(20, 8, 2, .35); font-size: 1.15rem; }
-[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .presets button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--kant), 0 1px 1px rgba(20, 8, 2, .35); }
-[data-theme="wood"] :is(.seg button.on, .toggle.on, .presets button.on, .bf-bar button.on, .sf-levels button.on, .gp-toggle.on) { padding-top: 6px; background: var(--wcisniety); color: #1d0e06; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .5); }
-[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .presets button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):disabled { opacity: .55; }
-[data-theme="wood"] :is(.presets button, .recent button, .seg.small button, .bf-bar button, .ins-ex button, .month-pick button, .month-pick select) { min-height: 44px; }
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .chips button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--kant), 0 1px 1px rgba(20, 8, 2, .35); }
+[data-theme="wood"] :is(.seg button.on, .toggle.on, .chips button.on, .bf-bar button.on, .sf-levels button.on, .gp-toggle.on) { padding-top: 6px; background: var(--wcisniety); color: #1d0e06; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .5); }
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .chips button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):disabled { opacity: .55; }
+[data-theme="wood"] :is(.chips button, .recent button, .seg.small button, .bf-bar button, .ins-ex button, .month-pick button, .month-pick select) { min-height: 44px; }
 [data-theme="wood"] .month-pick button { min-width: 44px; }
 [data-theme="wood"] .start-card #start-btn { min-height: 56px; font-size: 1.3rem; }
 [data-theme="wood"] #to-top { border-radius: 6px; }
@@ -294,8 +294,6 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 @media (min-width: 761px) { [data-theme="wood"] .sf-panel.full .sf-fullhead { padding-left: 14px; padding-right: 8px; border-radius: 6px; } }
 /* Pola dotyku */
 [data-theme="wood"] :is(.start-card .seg button, .sf-tools button, .sf-batch-head select) { min-height: 44px; }
-[data-theme="wood"] .filters > summary { margin: -13px -12px; padding: 13px 12px; }
-[data-theme="wood"] .filters[open] > summary { margin-bottom: 0; }
 [data-theme="wood"] .mv { min-height: 36px; }
 
 /* ---------- podsumowanie partii: zegar z dwoma wyświetlaczami, na nich celność ---------- */

@@ -111,7 +111,7 @@ function openingTreeBox(el, games) {
     const c = counts(here), mine = (path.length % 2 === 0) === (color === "w");
 
     box.querySelectorAll("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === color));
-    main.innerHTML = `<div class="tree-pos"><b>${path.length ? esc(name || fmtPath(path)) : "Pozycja początkowa"}</b>
+    main.innerHTML = `<div class="tree-pos"><b>${path.length ? esc(name ? tOpening(name.replace(/^[A-E]\d\d /, ""), state.opLang) : fmtPath(path)) : "Pozycja początkowa"}</b>
         ${path.length ? `<div class="crumbs">${path.map((m, i) => `<button data-d="${i + 1}">${esc(i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)}</button>`).join("")}</div>` : ""}
         <div class="tree-sum">${wdlBar({ w: c.W, d: c.D, l: c.L, n: c.n })}<span>${pct(c.W, c.n)}% wygranych</span></div>
         ${eng && path.length && theory !== -1 ? `<div class="muted">Poza teorią od ruchu ${esc(`${Math.floor(theory / 2) + 1}.${theory % 2 ? ".." : ""} ${path[theory]}`)}</div>` : ""}
@@ -124,7 +124,7 @@ function openingTreeBox(el, games) {
     main.insertAdjacentHTML("beforeend", `<div class="tree-turn muted">${mine ? "Twój ruch" : "Ruch rywala"}</div>`);
     table(main, [
       { key: "move", label: "Ruch", nowrap: true, html: (r) => `<b>${esc(r.move)}</b>${leaves(r.move) ? ` <span class="off-book" title="Tego ruchu nie ma w bazie debiutów">poza teorią</span>` : ""}` },
-      { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar },
+      { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar },
       ...(path.length ? [{ key: "ev", label: "Ocena", num: true, nowrap: true, html: (r) => `<span data-ev="${esc(r.move)}">·</span>` }] : []),
     ], rows.slice(0, 12), { onRow: (r) => step(r.move) });
     main.insertAdjacentHTML("beforeend", gamesBtn);
@@ -168,7 +168,7 @@ export function tabOpen(el, games) {
   const grid = document.createElement("div");
   grid.className = "grid2";
   el.appendChild(grid);
-  const cols = [{ key: "name", label: "Debiut" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Win%", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar }];
+  const cols = [{ key: "name", label: "Debiut" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar }];
   const openGames = (group, color) => { state.anaPreset = { group, color }; switchTab("ana"); };
   for (const [c, label] of [["w", `${colorDot("w")}Białe`], ["b", `${colorDot("b")}Czarne`]]) {
     const box = document.createElement("div");
@@ -181,7 +181,7 @@ export function tabOpen(el, games) {
     const det = document.createElement("details");
     det.innerHTML = `<summary style="cursor:pointer;margin:10px 0">Szczegółowe warianty</summary>`;
     box.appendChild(det);
-    table(det, cols, openingTable(sub, (g) => g.opening, 20));
+    table(det, cols, openingTable(sub, (g) => g.opening, 20).map((r) => ({ ...r, name: tOpening(r.name, state.opLang) })));
     box.insertAdjacentHTML("beforeend", `<div class="info small">Kliknij debiut, żeby zobaczyć jego partie.</div>`);
   }
 }

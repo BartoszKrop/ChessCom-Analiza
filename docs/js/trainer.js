@@ -18,6 +18,32 @@ export function punishLine(r, i, n = 4) {
   return line.slice(0, n);
 }
 
+// Rozwiązanie zadania w SAN: [Twój ruch, odpowiedź, Twój ruch, …], najwyżej 3 Twoje ruchy, zawsze kończy się Twoim.
+// Dalszy ruch dokładamy tylko, gdy nie jest oczywisty (nie jedyny legalny, nie odbicie) i linia jest taktyczna (bicie,
+// szach, promocja albo poprzedni Twój ruch szachował) bez prostego zbierania figury. Gdy w partii także następny Twój
+// ruch był błędem, pierwszy dalszy ruch dokładamy nawet spokojny albo będący zbieraniem figury.
+const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+export function solutionLine(r, i) {
+  const p = r.plies[i], line = p.line?.[0] === p.bestSan ? p.line : [p.bestSan];
+  const again = r.plies[i + 2]?.mine && BAD.includes(r.plies[i + 2].kind);
+  let end = 1;
+  try {
+    const c = new Chess(r.fens[i]);
+    let prev = c.move(line[0]);
+    for (let n = 2; n < Math.min(line.length, 5); n += 2) {
+      const reply = c.move(line[n - 1]), only = c.moves().length === 1, m = c.move(line[n]);
+      const recapture = reply.captured && m.captured && m.to === reply.to;
+      if (only || recapture) break;
+      const free = m.captured && VALUE[m.captured] >= 3 && (VALUE[m.captured] > VALUE[m.piece] || !c.moves({ verbose: true }).some((x) => x.to === m.to));
+      const forcing = m.captured || m.promotion || /[+#]/.test(m.san) || /\+/.test(prev.san);
+      if (!(again && n === 2) && (free || !forcing)) break;
+      end = n + 1;
+      prev = m;
+    }
+  } catch { /* uszkodzona linia: zostaje to, co sprawdzone */ }
+  return line.slice(0, end);
+}
+
 // Pozycje pogrupowane wg motywu (obie strony: przeoczony u siebie i oddany rywalowi). Tylko motywy z co najmniej MIN_MOTIF pozycjami.
 const MIN_MOTIF = 3;
 const MOTIFS = [["mate", "Maty"], ["fork", "Widły"], ["pin", "Związania"], ["discovered", "Ataki z odsłony"], ["double", "Podwójne szachy"], ["capture", "Niebronione bierki"]];
@@ -59,17 +85,24 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
   root.focus({ preventScroll: true });
   const ctl = new AbortController();
   let marks = [], reply = "", wrong = null, ov = null, timer = 0, busy = false, k = 0, sel = null, solved = 0, clean = 0, mistakes = 0, alt = null, kind = null, checking = false, hinted = false, shown = false, done = false;
+  // Zadanie na kilka ruchów: rozwiązanie, numer półruchu w nim, pozycja po dotychczasowych ruchach i ostatni ruch rywala.
+  let line = [], step = 0, pos = null, came = null, moving = false, helped = false;
 
-  const chessAt = () => new Chess(items[k].r.fens[items[k].i]);
+  const chessAt = () => new Chess(pos || items[k].r.fens[items[k].i]);
+  // Oczekiwany ruch w obecnej pozycji. Pierwszy bierzemy z silnika (UCI), dalsze z linii (SAN).
+  const expected = () => {
+    const best = items[k].r.best[items[k].i];
+    return chessAt().move(step ? line[step] : { from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] || "q" });
+  };
   const segs = (cur) => { part("segs").innerHTML = list.map((x, n) => `<i class="${marks[n] || ""}${x === cur ? " cur" : ""}"></i>`).join(""); };
   const coach = (kind, icon, title, text) => { part("coach").innerHTML = `<div class="tr-msg ${kind}"><i>${icon}</i><div><b>${title}</b>${text ? `<span>${text}</span>` : ""}</div></div>`; };
 
   function draw() {
     const { p, i, r, g, flip } = items[k];
-    const best = r.best[i], prev = i ? r.plies[i - 1] : null, color = g.color === "b" ? "b" : "w";
+    const prev = i ? r.plies[i - 1] : null, color = g.color === "b" ? "b" : "w";
     const q = ov?.kind ? mark(ov.kind, "board") : null; // ocena zagranego ruchu przy figurze
-    renderBoard(boardEl, ov ? { fen: ov.fen, flip, last: [ov.from, ov.to], lastColor: q?.color, badge: q && { sq: ov.to, html: q.html }, anim: { from: ov.from, to: ov.to } } : { fen: r.fens[i], flip, last: prev ? [prev.from, prev.to] : null });
-    if (hinted && !done && !shown) boardEl.querySelector(`[data-sq="${best.slice(0, 2)}"]`)?.classList.add("tr-hint");
+    renderBoard(boardEl, ov ? { fen: ov.fen, flip, last: [ov.from, ov.to], lastColor: q?.color, badge: q && { sq: ov.to, html: q.html }, anim: { from: ov.from, to: ov.to } } : { fen: pos || r.fens[i], flip, last: came ? [came.from, came.to] : prev ? [prev.from, prev.to] : null });
+    if (hinted && !done && !shown && !moving) boardEl.querySelector(`[data-sq="${expected().from}"]`)?.classList.add("tr-hint");
     if (sel) {
       boardEl.querySelector(`[data-sq="${sel}"]`)?.classList.add("sel");
       for (const m of chessAt().moves({ square: sel, verbose: true })) boardEl.querySelector(`[data-sq="${m.to}"]`)?.classList.add("tgt");
@@ -77,17 +110,20 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
     part("title").innerHTML = `<b>${k < total ? `Zadanie ${k + 1} z ${total}` : `Powtórka ${k - total + 1} z ${items.length - total}`}</b><span>${many ? `vs ${esc(g.opp)} · ${g.day.slice(8, 10)}.${g.day.slice(5, 7)} · ` : ""}ruch ${p.no}</span>`;
     segs(items[k]);
     const answer = reply ? `Rywal odpowiada: ${esc(reply)}` : "";
-    if (done) coach("good", mark(kind).html, `${mark(kind).name}: ${esc(alt || p.bestSan)}`, alt ? `Praktycznie tak samo dobry jak ${esc(p.bestSan)}` : answer);
-    else if (shown) coach("", ico("show"), `Najlepszy ruch: ${esc(p.bestSan)}`, answer || "To zadanie wróci na końcu");
+    const whole = line.length > 1 ? `Cała linia: ${esc(line.join(" "))}` : "";
+    if (done) coach("good", mark(kind).html, `${mark(kind).name}: ${esc(alt || line[step])}`, alt ? `Praktycznie tak samo dobry jak ${esc(line[step])}` : whole || answer);
+    else if (shown) coach("", ico("show"), `Najlepszy ruch: ${esc(line[step])}`, whole || answer || "To zadanie wróci na końcu");
+    else if (moving) coach("good", mark(kind).html, `${mark(kind).name}: ${esc(line[step])}`, "Jest ciąg dalszy…");
     else if (checking) coach("", `<span class="tr-spin"></span>`, `Sprawdzam ${esc(checking)}…`, "Czy to równie dobry ruch");
     else if (wrong?.failed) coach("", "?", `Nie udało się ocenić ${esc(wrong.san)}`, "Spróbuj ponownie");
     else if (wrong) coach(wrong.kind === "good" ? "" : "bad", mark(wrong.kind).html, `${mark(wrong.kind).name}: ${esc(wrong.san)}`, wrong.same ? "To samo zagrałeś w partii. Spróbuj inaczej" : wrong.kind === "good" ? "Niezły, ale jest lepszy. Szukaj dalej" : "Są lepsze ruchy. Spróbuj jeszcze raz");
+    else if (step) coach("ask", `<span class="bd"><span class="pc ${color}K"></span></span>`, `Rywal gra ${esc(came.san)}. Co dalej?`, hinted ? "Rusz podświetloną figurą" : "Znajdź kolejny ruch");
     else coach("ask", `<span class="bd"><span class="pc ${color}K"></span></span>`, `Znajdź najlepszy ruch ${color === "b" ? "czarnych" : "białych"}`, hinted ? "Rusz podświetloną figurą" : "W partii popełniłeś tu błąd");
     const punish = punishLine(r, i, 1)[0];
     part("note").innerHTML = done || shown ? `<div><small>W partii zagrałeś</small><b>${esc(p.san)}</b> ${mark(p.kind, "sm").html}<p>${esc(explain(p) || "Wyraźnie pogarsza pozycję")}.${punish ? ` Najlepsza odpowiedź rywala: ${esc(punish)}.` : ""}</p></div>` : "";
     part("bar").innerHTML = done || shown
       ? `<button type="button" class="primary" data-tr="next">${k === items.length - 1 ? "Zobacz wynik" : "Następne zadanie"}${ico("next")}</button>`
-      : `<button type="button" data-tr="hint"${hinted || checking ? " disabled" : ""}>${ico("hint")}Podpowiedź</button><button type="button" data-tr="show"${checking ? " disabled" : ""}>${ico("show")}Rozwiązanie</button>`;
+      : `<button type="button" data-tr="hint"${hinted || checking || moving ? " disabled" : ""}>${ico("hint")}Podpowiedź</button><button type="button" data-tr="show"${checking || moving ? " disabled" : ""}>${ico("show")}Rozwiązanie</button>`;
   }
 
   // Zamknięcie (✕, Escape albo „wstecz”). next: od razu otwiera się kolejna seria, więc bez onExit.
@@ -111,8 +147,8 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
       <p>Bez podpowiedzi i pomyłek: <b>${clean}</b>${clean < total ? "<br>Pozostałe wrócą w kolejnych seriach" : ""}</p></div>`;
     part("bar").innerHTML = `<button type="button" data-tr="exit">${many ? "Zamknij" : "Wróć do analizy"}</button>${onNext && hasNext() ? `<button type="button" class="primary" data-tr="more">Następna seria${ico("next")}</button>` : `<button type="button" class="primary" data-tr="again">Jeszcze raz</button>`}`;
   }
-  const stop = () => { clearTimeout(timer); ov = null; busy = false; reply = ""; wrong = alt = kind = null; checking = false; };
-  const reset = () => { stop(); sel = null; hinted = shown = done = false; mistakes = 0; };
+  const stop = () => { clearTimeout(timer); ov = null; busy = false; reply = ""; wrong = alt = kind = null; checking = moving = false; };
+  const reset = () => { stop(); sel = null; hinted = helped = shown = done = false; mistakes = step = 0; pos = came = null; line = solutionLine(items[k].r, items[k].i); };
   // Poprawny ruch: figura faktycznie się przesuwa, po chwili odpowiada rywal (kolejny ruch linii silnika).
   // Wynik liczy się tylko w pierwszym podejściu do pozycji; powtórki na końcu serii go nie zmieniają.
   const settle = (ok) => {
@@ -120,10 +156,10 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
     if (ok) clean++; else items.push(items[k]);
     Promise.resolve(onResult?.(items[k], ok)).catch(() => {});
   };
-  const solveOk = (m, count = true, rep = items[k].p.line?.[1]) => {
+  const solveOk = (m, count = true, rep = step ? line[step + 1] : items[k].p.line?.[1]) => {
     if (count) { done = true; if (k < total) solved++; }
-    if (k < total) marks[k] = !count ? "fail" : hinted || mistakes ? "part" : "ok";
-    settle(count && !hinted && !mistakes);
+    if (k < total) marks[k] = !count ? "fail" : helped || mistakes ? "part" : "ok";
+    settle(count && !helped && !mistakes);
     sel = null; wrong = null;
     kind = alt ? "excellent" : "best";
     ov = { fen: m.after, from: m.from, to: m.to, kind };
@@ -134,6 +170,20 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
       try { const c = new Chess(m.after), rm = c.move(rep); reply = rm.san; ov = { fen: c.fen(), from: rm.from, to: rm.to }; } catch { /* brak odpowiedzi */ }
       busy = false; draw();
     }, 700);
+  };
+
+  // Dobry ruch w środku linii: po chwili rywal odpowiada i szukasz dalej.
+  const advance = (m) => {
+    sel = null; wrong = null; busy = moving = true; kind = "best";
+    ov = { fen: m.after, from: m.from, to: m.to, kind };
+    draw();
+    timer = setTimeout(() => {
+      const c = new Chess(m.after);
+      came = c.move(line[step + 1]);
+      pos = c.fen(); step += 2;
+      ov = kind = null; hinted = busy = moving = false;
+      draw();
+    }, 900);
   };
 
   const legalTo = (from, to) => from && to && from !== to && chessAt().moves({ square: from, verbose: true }).some((m) => m.to === to);
@@ -147,11 +197,12 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
         busy = false;
         if (!promotion) { sel = null; draw(); return; }
       }
-      const best = items[k].r.best[items[k].i], hit = best === from + sq + (promotion || "");
+      const want = expected();
       const m = c.move({ from, to: sq, promotion });
       m.after = c.fen();
-      if (hit || m.san === items[k].p.bestSan) return solveOk(m);
-      if (!check || m.san === items[k].p.san) return miss(m, items[k].p.san === m.san ? items[k].p.kind : "mistake");
+      if (m.san === want.san) return step + 1 < line.length ? advance(m) : solveOk(m);
+      const asPlayed = !step && m.san === items[k].p.san;
+      if (!check || asPlayed) return miss(m, asPlayed ? items[k].p.kind : "mistake");
       // Inny ruch niż wskazany przez silnik: sprawdzamy, czy nie jest równie dobry.
       const at = k;
       sel = null; wrong = null; busy = true; checking = m.san;
@@ -220,7 +271,7 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
   function miss(m, q) {
     if (q !== "good") mistakes++; // dobry ruch to nie pomyłka, tylko zachęta do szukania dalej
     sel = null; busy = true;
-    wrong = { san: m.san, kind: q, same: m.san === items[k].p.san };
+    wrong = { san: m.san, kind: q, same: !step && m.san === items[k].p.san };
     ov = { fen: m.after, from: m.from, to: m.to, kind: q };
     draw();
     timer = setTimeout(() => { ov = null; busy = false; draw(); }, 1300);
@@ -235,11 +286,11 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
     const t = e.target.closest("[data-tr]")?.dataset.tr;
     if (!t) return;
     boardEl.parentElement.querySelector(".promo")?.remove();
-    if (t === "hint") { if (!checking && !ov) busy = false; hinted = true; draw(); }
+    if (t === "hint") { if (!checking && !ov) busy = false; hinted = helped = true; draw(); }
     else if (t === "show") {
       stop(); shown = true; sel = null;
-      const c = chessAt(), b = items[k].r.best[items[k].i], m = c.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || "q" });
-      m.after = c.fen(); solveOk(m, false);
+      const m = expected();
+      solveOk(m, false);
     }
     else if (t === "next") { if (k >= items.length - 1) summary(); else { k++; reset(); draw(); } }
     else if (t === "exit") finish();
@@ -247,5 +298,6 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
     else if (t === "again") { root.classList.remove("end"); k = 0; marks = []; items = list.slice(); solved = clean = 0; reset(); draw(); }
   }, { signal: ctl.signal });
 
+  reset();
   draw();
 }

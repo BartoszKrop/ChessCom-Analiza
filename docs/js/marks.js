@@ -67,5 +67,9 @@ const own = {
   },
 };
 
-export const MARK_SETS = { classic, own };
-export const marksFor = (theme) => (theme === "own" ? own : classic);
+// Motyw Drewno: nazwy i słupki z własnego zestawu, kolory jak bejce i kamionka.
+const WOOD = { brilliant: "#7a4a00", great: "#1f5f66", best: "#2a5c2f", excellent: "#446b2c", good: "#5f6a3a", book: "#6b4a2e", inaccuracy: "#9a5b00", mistake: "#b0471a", miss: "#8a4a5a", blunder: "#9c2314", mate: "#4d1010" };
+const wood = { kind: Object.fromEntries(Object.entries(own.kind).map(([k, v]) => [k, { ...v, color: WOOD[k] }])), icon: own.icon };
+
+export const MARK_SETS = { classic, own, wood };
+export const marksFor = (theme) => (theme === "own" ? own : theme === "wood" ? wood : classic);

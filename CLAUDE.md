@@ -30,20 +30,20 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `parse.js`, `stats.js`, `math.js`, `noise.js` | wspólny format partii, statystyki, wzory, test przypadku |
 | `engine.js` | Stockfish w workerze, ocena ruchów, motywy, zapis analiz |
 | `rules.js` | klucz zapisu analiz i wersja zasad `RULES` |
-| `board.js`, `marks.js` | rysowanie szachownicy, znaczki ocen (zestaw klasyczny i „Autorski”) |
+| `board.js`, `marks.js` | rysowanie szachownicy, znaczki ocen (zestaw klasyczny, „Autorski” i „Drewno”) |
 | `trainer.js`, `progress.js` | zadania na pełnym ekranie, powtórki |
 | `insights.js`, `focus.js`, `deep.js` | wzorce błędów, „Co teraz poprawić”, ślepe plamy i rachunek za ranking |
 | `learn.js`, `plan.js` | dane do nauki debiutu, plan na rywala |
 | `duel.js`, `duelview.js` | pojedynek: obliczenia i widok |
 | `i18n.js`, `install.js`, `polish.js`, `awake.js`, `nozoom.js`, `backup.js` | tłumaczenia debiutów, instalacja, animacje i gesty, wygaszanie ekranu, blokada przybliżania, kopia zapasowa |
 
-Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`; motyw „Autorski” („Blankiet”) w całości w `own.css`, wczytywanym na końcu.
+Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`; motyw „Autorski” („Blankiet”) w całości w `own.css`, a motyw „Drewno” w `wood.css` (tekstury i czcionka cyfr zegara w `docs/css/wood/`); oba wczytywane na końcu.
 
 ## Każda zmiana w `docs/`
 
 1. `node tools/bump.mjs` podnosi wersję (`index.html`, `sw.js`, mapa importów). Nie wpisuj `?v=` w importach. Nowy plik w `docs/js` też wymaga tego polecenia. Przy konflikcie w tych liniach weź wersję z `main` i uruchom je ponownie.
 2. `node --test tests/js/*.test.mjs` (to samo sprawdza CI).
-3. `node tests/browser/smoke.mjs` przechodzi po wszystkich widokach na zmyślonych partiach, ok. 1–2 min. Opcje: `--shots /tmp/zrzuty`, `--desktop`, `--theme own`. Nowy widok dopisz do listy kroków.
+3. `node tests/browser/smoke.mjs` przechodzi po wszystkich widokach na zmyślonych partiach, ok. 1–2 min. Opcje: `--shots /tmp/zrzuty`, `--desktop`, `--theme own`, `--theme wood`. Nowy widok dopisz do listy kroków.
 
 ## Pułapki
 
@@ -51,4 +51,5 @@ Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej
 - `checkVersion()` szuka w `index.html` tekstu `app.js?v=LICZBA`, nie zmieniaj tego zapisu.
 - Pola tekstowe na telefonie muszą mieć co najmniej 16px, inaczej iPhone przybliża ekran.
 - Próg telefonu to 760px, w CSS i w JS (`bottomNav`).
-- Motyw „Autorski” (`[data-theme="own"]`) nie może używać nazw ani kolorów Chess.com.
+- W motywie „Drewno” plansza (`.bd`) ma ramę z `border`: położenie na planszy licz od `clientLeft` i `clientWidth`.
+- Motywy „Autorski” (`[data-theme="own"]`) i „Drewno” (`[data-theme="wood"]`) nie mogą używać nazw ani kolorów Chess.com.

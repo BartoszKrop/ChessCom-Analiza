@@ -239,7 +239,7 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
     if (!drag?.from || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
     e.preventDefault();
-    const bd = boardEl.querySelector(".bd"), rc = bd.getBoundingClientRect(), half = rc.width / 16;
+    const bd = boardEl.querySelector(".bd"), rc = bd.getBoundingClientRect(), edge = bd.clientLeft, half = bd.clientWidth / 16; // edge: rama planszy (motyw Drewno)
     if (!drag.moved) {
       drag.moved = true;
       const pc = boardEl.querySelector(`[data-sq="${drag.from}"] .pc`);
@@ -248,8 +248,8 @@ export function startTrainer(list, { onExit, check = null, onResult = null, many
       bd.appendChild(drag.ghost);
       pc.classList.add("lifted");
     }
-    drag.ghost.style.left = `${e.clientX - rc.left - half}px`;
-    drag.ghost.style.top = `${e.clientY - rc.top - half}px`;
+    drag.ghost.style.left = `${e.clientX - rc.left - edge - half}px`;
+    drag.ghost.style.top = `${e.clientY - rc.top - edge - half}px`;
     boardEl.querySelector(".drag-over")?.classList.remove("drag-over");
     const over = sqAt(e);
     if (over) boardEl.querySelector(`[data-sq="${over}"]`)?.classList.add("drag-over");

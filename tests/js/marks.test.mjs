@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { MARK_SETS, marksFor } from "../../docs/js/marks.js";
 import { KIND_ORDER, ERROR_KINDS } from "../../docs/js/engine.js";
 
-test("oba zestawy znaczków opisują wszystkie oceny silnika", () => {
+test("wszystkie zestawy znaczków opisują wszystkie oceny silnika", () => {
   for (const set of Object.values(MARK_SETS)) {
     assert.deepEqual(Object.keys(set.kind).sort(), [...KIND_ORDER].sort());
     for (const k of KIND_ORDER) {
@@ -23,7 +23,8 @@ test("własny zestaw nie powtarza kolorów ani ikon klasycznego (poza królem pr
   }
 });
 
-test("własny zestaw jest tylko w motywie Autorski", () => {
+test("własne zestawy są tylko w motywach Autorski i Drewno", () => {
   assert.equal(marksFor("own"), MARK_SETS.own);
+  assert.equal(marksFor("wood"), MARK_SETS.wood);
   for (const t of ["chesscom", "neon", "sea", "dark", "light", ""]) assert.equal(marksFor(t), MARK_SETS.classic);
 });

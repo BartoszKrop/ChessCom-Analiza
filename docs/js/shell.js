@@ -71,7 +71,7 @@ export function renderHeader() {
     if (!cmp || !state.rival) {
       if (!s) return metric(m, "–", "brak partii", "", MODE_ICON[m]);
       const ch = eloChange(d.games, m);
-      const trend = ch ? ` · <span class="trend ${ch > 0 ? "up" : "down"}" title="Zmiana w ostatnich 30 dniach">${ch > 0 ? "▲\uFE0E" : "▼\uFE0E"}${Math.abs(ch)}</span>` : "";
+      const trend = ch ? `<span class="sep"> · </span><span class="trend ${ch > 0 ? "up" : "down"}" title="Zmiana w ostatnich 30 dniach">${ch > 0 ? "▲\uFE0E" : "▼\uFE0E"}${Math.abs(ch)}</span>` : "";
       return metric(m, s.current, "", `peak ${s.peak}${trend}`, MODE_ICON[m]);
     }
     const r = eloSummary(state.rival.games, m);

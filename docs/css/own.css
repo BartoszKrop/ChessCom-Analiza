@@ -361,3 +361,17 @@
   [data-theme="own"] .sf-panel.full > .sf-evalchart { border-top: none; }
   [data-theme="own"] .sf-panel.full .sf-ptabs button { font-size: 1.06rem; }
 }
+
+/* ---------- przyciski: wygodne do trafienia palcem i wyraźnie klikalne ---------- */
+/* Wynik analizy („95%”) otwiera analizę, więc wygląda jak przycisk. */
+[data-theme="own"] .gc-sf.done { min-height: 38px; padding: 0 8px; background: var(--card); border-color: var(--kreska); }
+[data-theme="own"] :is(.sf-batch > summary, #tab-content details > summary[style]) { min-height: 44px; margin: 0 !important; line-height: 44px; }
+[data-theme="own"] .sf-batch { padding-top: 0; padding-bottom: 0; }
+[data-theme="own"] .sf-batch[open] { padding-bottom: 10px; }
+[data-theme="own"] footer .link-btn { min-height: 44px; padding: 0 8px; }
+[data-theme="own"] .lp-title select { inset: -12px 0 -10px; height: calc(100% + 22px); }
+/* Podzakładki i filtry w tuszu: żółty zostaje dla głównego przycisku, trybu i ostatniego ruchu. */
+[data-theme="own"] :is(.seg.small button.on, .presets button.on, .bf-bar button.on) { background: var(--tusz); color: #fff; }
+[data-theme="own"] .seg.small button.on .gc-color.b { box-shadow: 0 0 0 1.5px #fff; }
+/* „Twój ruch” w nauce debiutu: pytajnik zamiast pustego kwadratu. */
+[data-theme="own"] .lp-msg:not(.good, .bad) > i::before { content: "?"; font-family: var(--druk); font-size: 1.2rem; }

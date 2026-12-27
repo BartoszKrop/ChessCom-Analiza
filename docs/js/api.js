@@ -283,6 +283,22 @@ export async function fetchPlayer(user, platform, onProgress) {
   return finish(platform === "Lichess" ? await fetchLichess(user, onProgress) : await fetchChesscom(user, onProgress));
 }
 
+// Jedna partia z krótkiego linku (share.js), widziana oczami gracza `user`.
+export async function fetchShared({ platform, user, year, month, id }) {
+  let g = null;
+  if (platform === "Lichess") {
+    const res = await get(`https://lichess.org/game/export/${id}?opening=true&clocks=true`, { headers: { Accept: "application/json" } });
+    if (res.ok) g = parseLichessGame(await res.json(), user, "");
+  } else {
+    const rows = await chesscomMonth(`${CC}${encodeURIComponent(user.toLowerCase())}/games/${year}/${month}`, user);
+    g = rows.find((x) => x.link.endsWith(`/${id}`));
+  }
+  if (!g) throw new ApiError("Nie ma takiej partii.");
+  const [game] = finish({ games: [g] }).games;
+  if (!game) throw new ApiError("Nie ma takiej partii.");
+  return { ...game, shared: true, me: user, url: game.link, link: `share:${game.link}` };
+}
+
 export async function importToLichess(pgn) {
   try {
     const res = await fetch("https://lichess.org/api/import", {

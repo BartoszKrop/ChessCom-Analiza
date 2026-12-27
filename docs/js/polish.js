@@ -2,9 +2,9 @@
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Liczby w kafelkach narastają od zera (tylko zwykłe liczby, np. "3282", "48%", "114.3 h").
-export function countUp(root) {
+export function countUp(root, sel = ".metric .value") {
   if (reduced()) return;
-  root.querySelectorAll(".metric .value").forEach((el) => {
+  root.querySelectorAll(sel).forEach((el) => {
     const m = el.textContent.trim().match(/^(-?\d+(?:[.,]\d+)?)(\s?(?:%|h))?$/);
     if (!m) return;
     const end = parseFloat(m[1].replace(",", "."));

@@ -3,11 +3,13 @@ import { KIND_ICON, KIND, badge, engineMod, isBadMove, moveLabel, levelPicker, w
 import { tReason } from "./i18n.js";
 import { favBtn, esc, toast, uiIcon, state, num } from "./ui.js";
 import { importToLichess } from "./api.js";
-import { encodeShare, SHARE_PREFIX } from "./share.js";
+import { encodeShare, shortShare, plainNick, SHARE_PREFIX } from "./share.js";
+import { shareCard } from "./share-card.js";
 import { chartBox, css, plot } from "./charts.js";
 import { Chess } from "../vendor/chess.js";
 import { punishLine, trainingItems, startTrainer } from "./trainer.js";
 import { renderBoard, pickPromotion } from "./board.js";
+import { openRecap } from "./recap.js";
 import { checkAlt, saveResult, trainMark } from "./training.js";
 
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
@@ -45,7 +47,7 @@ export const fmtEval = (v) => {
 // Tabela ocen ruchów: Ty kontra rywal, jak podsumowanie partii na Chess.com.
 // Co oznacza każda ocena ruchu (pokazywane po kliknięciu w wiersz podsumowania).
 const KIND_HELP = {
-  brilliant: "Poświęcenie materiału z wyboru, które daje wyraźną przewagę. Silnik uznaje je za najlepszy lub prawie najlepszy ruch, a figura nie była i tak stracona.",
+  brilliant: "Materiał oddany z wyboru, po którym masz wyraźną przewagę. To najlepszy albo prawie najlepszy ruch, bez niego partia nie byłaby jeszcze wygrana, a figura nie była i tak stracona.",
   great: "Jedyny dobry ruch w pozycji, wyraźne wykorzystanie błędu rywala albo skuteczne widełki, wyraźnie lepsze od innych ruchów. Inne ruchy byłyby wyraźnie słabsze.",
   best: "Ruch, który wybrał silnik (nie tracisz nic).",
   excellent: "Prawie tak dobry jak najlepszy: strata poniżej 2% szans na wygraną.",
@@ -87,14 +89,29 @@ async function sendToLichess(btn, g) {
 }
 
 // Link otwiera u odbiorcy samą tę partię na tym ruchu (patrz share.js).
+const myNick = (g) => plainNick(g.shared ? g.me : g.account || state.data?.name);
+async function shareUrl(g, ply) {
+  return `${location.origin}${location.pathname}${shortShare(g, myNick(g), ply) || SHARE_PREFIX + await encodeShare(g, myNick(g), ply)}`;
+}
 async function shareMove(g, ply) {
-  const url = `${location.origin}${location.pathname}${SHARE_PREFIX}${await encodeShare(g, g.account || state.data?.name, ply)}`;
-  const title = `${g.shared ? g.me : g.account || state.data?.name} – ${g.opp}${ply ? `, ruch ${Math.ceil(ply / 2)}` : ""}`;
+  const url = await shareUrl(g, ply), who = `${myNick(g)} – ${g.opp}`;
+  await send({ title: who, text: ply ? `${who}, ruch ${Math.ceil(ply / 2)}. Zobacz na planszy:` : `Partia ${who}:`, url }, url);
+}
+async function send(data, url) {
   try {
-    if (navigator.share) return await navigator.share({ title, url });
+    if (navigator.share) return await navigator.share(data);
   } catch (e) { if (e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(url); toast("Link do tego ruchu skopiowany"); }
+  try { await navigator.clipboard.writeText(url); toast("Link skopiowany"); }
   catch { toast("Nie udało się skopiować linku."); }
+}
+// Obrazek z wynikiem i link. Przygotowany z góry, bo iPhone pozwala udostępniać tylko tuż po stuknięciu.
+async function prepareShare(g, r, ply) {
+  const url = await shareUrl(g, 0), pct = (v) => (typeof v === "number" ? `${num(v)}%` : "–");
+  const res = { W: "Wygrana", D: "Remis", L: "Porażka" }[g.result], how = g.reason ? tReason(g.reason).toLowerCase() : "";
+  const good = [["brilliant", r.counts.brilliant], ["great", r.counts.great]].filter(([, n]) => n).map(([k, n]) => `${KIND[k].short}: ${n}`).join(" · ");
+  const file = await shareCard({ title: how && how !== res.toLowerCase() ? `${res} · ${how}` : res, sub: good || g.mode || "", me: { name: myNick(g), acc: r.accuracy }, opp: { name: g.opp, acc: r.accuracyOpp }, r, ply, flip: g.color === "b" }).catch(() => null);
+  const text = `${myNick(g)} – ${g.opp}: celność ${pct(r.accuracy)} i ${pct(r.accuracyOpp)}`;
+  return () => (file && navigator.canShare?.({ files: [file] }) ? send({ files: [file], text: `${text}\n${url}` }, url) : send({ title: "ChessStats", text, url }, url));
 }
 
 export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
@@ -481,7 +498,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || uiIcon("flaga", 18)} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
     html += `<div class="muted sf-now">Ocena: <b>${ev4me(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
-    html += `<div class="sf-tryrow">${last && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
+    html += `<div class="sf-tryrow">${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie partii</button>` : ""}${last && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
     setInfo(html);
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));
@@ -505,6 +522,18 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     box.classList.toggle("hidden", !selKind);
     if (selKind) box.innerHTML = `<div>${badge(selKind)} <b>${KIND[selKind].name}</b></div><div>${KIND_HELP[selKind]}</div><div class="muted">${esc(names(g).me)}: ${r.counts[selKind]} · ${esc(names(g).opp)}: ${r.countsOpp[selKind]}. Te ruchy są podświetlone na liście. Kliknij wiersz jeszcze raz, żeby wyłączyć.</div>`;
   }
+  function train() {
+    const items = trainingItems(r).map((x) => ({ ...x, r, g, flip }));
+    if (!items.length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
+    startTrainer(items, { onExit: () => {}, check: checkAlt, onResult: saveResult, explain: whyFull, mark: trainMark });
+  }
+  // Arkusz z podsumowaniem: sam po analizie (analysis.js) i z przycisku na początku i końcu partii.
+  const recap = () => openRecap(g, r, {
+    go: (i) => { setTab("move"); go(i); }, train,
+    alive: () => !signal.aborted && panel.isConnected && !panel.classList.contains("closing"),
+    share: (ply) => prepareShare(g, r, ply),
+    done: () => panel.focus({ preventScroll: true }),
+  });
   let animate = false;
   function go(i) { vr = null; sel = null; const n = Math.max(0, Math.min(N, i)); animate = n === cur + 1; cur = n; update(); animate = false; }
   // Klawisz F: prawdziwy pełny ekran przeglądarki (iPhone go nie ma, zostaje sama nakładka).
@@ -637,11 +666,8 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     else if (nav === "last") go(N);
     else if (nav === "flip") { flip = !flip; update(); }
     else if (nav === "full") onClose();
-    else if (nav === "train") {
-      const items = trainingItems(r).map((x) => ({ ...x, r, g, flip }));
-      if (!items.length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
-      startTrainer(items, { onExit: () => {}, check: checkAlt, onResult: saveResult, explain: whyFull, mark: trainMark });
-    }
+    else if (nav === "train") train();
+    else if (nav === "recap") recap();
     else if (nav === "err" && bad.length) { setTab("move"); go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1); }
   }, { signal });
   panel.querySelectorAll(".sf-source [data-level]").forEach((b) => b.addEventListener("click", () => {
@@ -693,4 +719,5 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   setTab("move");
   update();
   panel.focus({ preventScroll: true });
+  return { recap };
 }

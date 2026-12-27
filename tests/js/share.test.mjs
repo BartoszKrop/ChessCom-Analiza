@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeShare, decodeShare } from "../../docs/js/share.js";
+import { encodeShare, decodeShare, shortShare, parseShort } from "../../docs/js/share.js";
 
 const g = {
   link: "https://www.chess.com/game/live/1", color: "b", result: "L", elo: 1400, oppElo: 1500, endTs: 1700000000,
@@ -21,4 +21,17 @@ test("link do partii: obcy adres i śmieci odpadają", async () => {
   assert.equal(game.url, "");
   await assert.rejects(decodeShare("zzzz"));
   await assert.rejects(decodeShare(""));
+});
+
+test("krótki link: numer partii zamiast całego zapisu", () => {
+  const link = shortShare({ ...g, account: "ja_1 (C)" }, "ja_1 (C)", 5);
+  assert.equal(link, "#g=c/ja_1/2023-11/1/5");
+  assert.deepEqual(parseShort(link), { platform: "Chess.com", user: "ja_1", year: "2023", month: "11", id: "1", ply: 5 });
+  const li = shortShare({ link: "https://lichess.org/abcd1234", endTs: 1 }, "ktoś (L)"); // nick spoza zakresu: długi link
+  assert.equal(li, null);
+  assert.deepEqual(parseShort(shortShare({ link: "https://lichess.org/abcd1234" }, "kto (L)", 3)), { platform: "Lichess", user: "kto", id: "abcd1234", ply: 3 });
+  assert.equal(shortShare({ ...g, link: "" }, "ja"), null);
+  for (const bad of ["#g=", "#g=c/../2023-11/1", "#g=c/ja/2023-11/x", "#g=l/ja/abc"]) assert.equal(parseShort(bad), null);
+  // Udostępnienie dalej zachowuje gracza, z którego perspektywy jest partia.
+  assert.equal(shortShare({ shared: true, me: "ona", url: g.link, link: `share:${g.link}`, endTs: g.endTs }, "x"), "#g=c/ona/2023-11/1/0");
 });

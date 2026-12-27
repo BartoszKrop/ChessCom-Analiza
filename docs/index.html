@@ -11,16 +11,21 @@
   <meta property="og:title" content="ChessStats">
   <meta property="og:description" content="Statystyki i analiza Twoich partii z Chess.com i Lichess.">
   <meta property="og:type" content="website">
+  <!-- Podgląd linku w komunikatorach: adres musi być pełny, po przejściu na własną domenę trzeba go zmienić. -->
+  <meta property="og:image" content="https://bartoszkrop.github.io/ChessCom-Analiza/icons/podglad.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icons/icon.svg?v=3" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png?v=3">
-  <link rel="stylesheet" href="css/style.css?v=195">
-  <link rel="stylesheet" href="css/pieces.css?v=195">
-  <link rel="stylesheet" href="css/own.css?v=195">
-  <link rel="stylesheet" href="css/wood.css?v=195">
+  <link rel="stylesheet" href="css/style.css?v=199">
+  <link rel="stylesheet" href="css/pieces.css?v=199">
+  <link rel="stylesheet" href="css/own.css?v=199">
+  <link rel="stylesheet" href="css/wood.css?v=199">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <script type="importmap">{"imports":{"./js/analysis.js":"./js/analysis.js?v=195","./js/api.js":"./js/api.js?v=195","./js/app.js":"./js/app.js?v=195","./js/awake.js":"./js/awake.js?v=195","./js/backup-ui.js":"./js/backup-ui.js?v=195","./js/backup.js":"./js/backup.js?v=195","./js/batch.js":"./js/batch.js?v=195","./js/board.js":"./js/board.js?v=195","./js/book.js":"./js/book.js?v=195","./js/bookkey.js":"./js/bookkey.js?v=195","./js/charts.js":"./js/charts.js?v=195","./js/deep.js":"./js/deep.js?v=195","./js/duel.js":"./js/duel.js?v=195","./js/duelview.js":"./js/duelview.js?v=195","./js/engine.js":"./js/engine.js?v=195","./js/focus.js":"./js/focus.js?v=195","./js/i18n.js":"./js/i18n.js?v=195","./js/insights.js":"./js/insights.js?v=195","./js/install.js":"./js/install.js?v=195","./js/layers.js":"./js/layers.js?v=195","./js/learn.js":"./js/learn.js?v=195","./js/lines.js":"./js/lines.js?v=195","./js/marks.js":"./js/marks.js?v=195","./js/math.js":"./js/math.js?v=195","./js/noise.js":"./js/noise.js?v=195","./js/nozoom.js":"./js/nozoom.js?v=195","./js/opening-trainer.js":"./js/opening-trainer.js?v=195","./js/opp-sheet.js":"./js/opp-sheet.js?v=195","./js/parse.js":"./js/parse.js?v=195","./js/plan.js":"./js/plan.js?v=195","./js/polish.js":"./js/polish.js?v=195","./js/progress.js":"./js/progress.js?v=195","./js/rules.js":"./js/rules.js?v=195","./js/session.js":"./js/session.js?v=195","./js/share.js":"./js/share.js?v=195","./js/shell.js":"./js/shell.js?v=195","./js/stats.js":"./js/stats.js?v=195","./js/tab-analysis.js":"./js/tab-analysis.js?v=195","./js/tab-compare.js":"./js/tab-compare.js?v=195","./js/tab-insights.js":"./js/tab-insights.js?v=195","./js/tab-openings.js":"./js/tab-openings.js?v=195","./js/tab-stats.js":"./js/tab-stats.js?v=195","./js/trainer.js":"./js/trainer.js?v=195","./js/training.js":"./js/training.js?v=195","./js/ui.js":"./js/ui.js?v=195","./js/viewer.js":"./js/viewer.js?v=195","./js/watch.js":"./js/watch.js?v=195"}}</script>
-  <script type="module" src="js/app.js?v=195"></script>
+  <script type="importmap">{"imports":{"./js/analysis.js":"./js/analysis.js?v=199","./js/api.js":"./js/api.js?v=199","./js/app.js":"./js/app.js?v=199","./js/awake.js":"./js/awake.js?v=199","./js/backup-ui.js":"./js/backup-ui.js?v=199","./js/backup.js":"./js/backup.js?v=199","./js/batch.js":"./js/batch.js?v=199","./js/board.js":"./js/board.js?v=199","./js/book.js":"./js/book.js?v=199","./js/bookkey.js":"./js/bookkey.js?v=199","./js/charts.js":"./js/charts.js?v=199","./js/deep.js":"./js/deep.js?v=199","./js/duel.js":"./js/duel.js?v=199","./js/duelview.js":"./js/duelview.js?v=199","./js/engine.js":"./js/engine.js?v=199","./js/focus.js":"./js/focus.js?v=199","./js/i18n.js":"./js/i18n.js?v=199","./js/insights.js":"./js/insights.js?v=199","./js/install.js":"./js/install.js?v=199","./js/layers.js":"./js/layers.js?v=199","./js/learn.js":"./js/learn.js?v=199","./js/lines.js":"./js/lines.js?v=199","./js/marks.js":"./js/marks.js?v=199","./js/math.js":"./js/math.js?v=199","./js/noise.js":"./js/noise.js?v=199","./js/nozoom.js":"./js/nozoom.js?v=199","./js/opening-trainer.js":"./js/opening-trainer.js?v=199","./js/opp-sheet.js":"./js/opp-sheet.js?v=199","./js/parse.js":"./js/parse.js?v=199","./js/plan.js":"./js/plan.js?v=199","./js/polish.js":"./js/polish.js?v=199","./js/progress.js":"./js/progress.js?v=199","./js/recap-data.js":"./js/recap-data.js?v=199","./js/recap.js":"./js/recap.js?v=199","./js/rules.js":"./js/rules.js?v=199","./js/session.js":"./js/session.js?v=199","./js/share-card.js":"./js/share-card.js?v=199","./js/share.js":"./js/share.js?v=199","./js/shell.js":"./js/shell.js?v=199","./js/stats.js":"./js/stats.js?v=199","./js/tab-analysis.js":"./js/tab-analysis.js?v=199","./js/tab-compare.js":"./js/tab-compare.js?v=199","./js/tab-insights.js":"./js/tab-insights.js?v=199","./js/tab-openings.js":"./js/tab-openings.js?v=199","./js/tab-stats.js":"./js/tab-stats.js?v=199","./js/trainer.js":"./js/trainer.js?v=199","./js/training.js":"./js/training.js?v=199","./js/ui.js":"./js/ui.js?v=199","./js/viewer.js":"./js/viewer.js?v=199","./js/watch.js":"./js/watch.js?v=199"}}</script>
+  <script type="module" src="js/app.js?v=199"></script>
 </head>
 <body>
   <header class="topbar">

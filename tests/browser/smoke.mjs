@@ -41,7 +41,7 @@ export const makeGames = (user, n, shift = 0) => Array.from({ length: n }, (_, i
   const { pgn } = pgnOf(line);
   const name = ["Italian Game", "Philidor Defense", "Queens Gambit Declined", "Sicilian Defense Najdorf Variation", "Caro Kann Defense"][(i + shift) % LINES.length];
   return {
-    url: `https://www.chess.com/game/live/${user}${i}`, end_time: NOW - Math.floor((n - 1 - i) * (3 * MONTH / n)), rules: "chess",
+    url: `https://www.chess.com/game/live/${user === "smoke" ? 1000 + i : `${user}${i}`}`, end_time: NOW - Math.floor((n - 1 - i) * (3 * MONTH / n)), rules: "chess",
     time_class: ["blitz", "rapid", "bullet"][i % 3], time_control: "180", white: w, black: b,
     pgn: `[Event "Live Chess"]\n[TimeControl "180"]\n[ECOUrl "https://www.chess.com/openings/${name.replaceAll(" ", "-")}"]\n\n${pgn}${whiteWon ? "1-0" : "0-1"}`,
   };
@@ -60,7 +60,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
-await context.addInitScript((t) => { if (t) localStorage.setItem("theme", t); localStorage.setItem("sfLevel", "fast"); localStorage.setItem("installDismissed", "1"); }, theme);
+await context.addInitScript((t) => { if (t) localStorage.setItem("theme", t); localStorage.setItem("installDismissed", "1"); }, theme);
 let extra = 0;
 await context.route(/https:\/\//, (route) => {
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
@@ -109,10 +109,17 @@ const tab = (t) => click(`#tabs [data-tab="${t}"]`);
 await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
 await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
 await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
+// Podsumowanie wyskakuje samo po analizie, prowadzi do ruchu i da się je otworzyć ponownie.
+await view("podsumowanie", async () => {}, ".rc .rc-row");
+await view("podsumowanie-do-ruchu", click(".rc .rc-row:not(:disabled)"), ".sf-panel.full :is(.sf-brief, .sf-info) .bdg");
+await view("podsumowanie-ponownie", async () => { await click('.sf-panel.full .sf-nav [data-nav="first"]')(); await click('.sf-panel.full [data-nav="recap"]')(); }, ".rc .rc-clock");
+await view("podsumowanie-zamkniecie", async () => { await page.goBack(); await page.locator(".rc").waitFor({ state: "detached" }); }, ".sf-panel.full .board");
+// Dalej podsumowania kolejnych partii zamykają się same.
+await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
 // Własny ruch: cała plansza zmienia kolory, nie tylko podświetlenie pól.
 await view("wlasny-ruch", async () => {
-  const look = () => page.evaluate(() => { const b = document.querySelector(".sf-panel.full .bd"); return getComputedStyle(b).backgroundImage + getComputedStyle(b.querySelector(".sq.d:not(.hl)")).backgroundColor; });
+  const look = () => page.evaluate(() => { const b = document.querySelector(".sf-panel.full .bd"); const q = getComputedStyle(b.querySelector(".sq.d:not(.hl)")); return getComputedStyle(b).backgroundImage + q.backgroundColor + q.backgroundImage; });
   const before = await look();
   await click('.sf-panel.full [data-sq="d7"]')();
   await click('.sf-panel.full [data-sq="d5"]')();
@@ -197,6 +204,16 @@ await view("link-do-ruchu", async () => {
   await p.locator(".sf-panel .sf-fullhead .sf-close").click();
   await p.locator("#start-form").waitFor();
   await other.close();
+}, "#tab-content");
+// Krótki link: partia dociąga się po numerze, bez wczytywania konta.
+await view("krotki-link", async () => {
+  const last = makeGames("smoke", 45).at(-1), p = await context.newPage();
+  p.on("pageerror", (e) => errors.push(`[krotki-link] ${e.message}`));
+  await p.goto(`${base}#g=c/smoke/${new Date(last.end_time * 1000).toISOString().slice(0, 7)}/1044/3`);
+  await p.locator(".sf-panel.full .sf-main").waitFor({ timeout: 60000 });
+  if (!(await p.locator(".sf-panel").innerText()).includes("rywal")) errors.push("[krotki-link] brak nicku rywala");
+  if (shots) await p.screenshot({ path: `${shots}/krotki-link.png` });
+  await p.close();
 }, "#tab-content");
 await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
 await view("motyw-chesscom", async () => { await click(".settings summary")(); await page.selectOption("#theme", "chesscom"); await click(".settings summary")(); }, "#tab-content > *");

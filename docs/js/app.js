@@ -5,9 +5,9 @@ import { renderTab, applyTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
 import { openSfPanel } from "./analysis.js";
-import { decodeShare, SHARE_PREFIX } from "./share.js";
+import { decodeShare, parseShort, SHARE_PREFIX, SHORT_PREFIX } from "./share.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
-import { cachedPlayer } from "./api.js";
+import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
 import { disablePageZoom } from "./nozoom.js";
@@ -17,9 +17,23 @@ window.addEventListener("resize", () => {
   if (isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); renderTab(); }
 });
 
-// Link do jednej partii (#partia=…): otwiera się sama analiza, bez wczytywania czyjegokolwiek konta.
+const sharedLink = () => [SHARE_PREFIX, SHORT_PREFIX].some((p) => location.hash.startsWith(p));
+// Link do jednej partii (#g=… albo #partia=…): otwiera się sama analiza, bez wczytywania czyjegokolwiek konta.
 async function openShared() {
-  if (!location.hash.startsWith(SHARE_PREFIX)) return false;
+  if (!sharedLink()) return false;
+  if (location.hash.startsWith(SHORT_PREFIX)) {
+    const spec = parseShort(location.hash), hash = location.hash;
+    toast("Wczytuję partię…");
+    try {
+      const game = await fetchShared(spec);
+      if (location.hash !== hash) return true;
+      state.nextSfPly = spec.ply;
+      openSfPanel(null, game);
+    } catch {
+      toast("Nie udało się wczytać tej partii. Spróbuj jeszcze raz za chwilę.");
+    }
+    return true;
+  }
   try {
     const { game, ply } = await decodeShare(location.hash.slice(SHARE_PREFIX.length));
     state.nextSfPly = ply;
@@ -32,7 +46,7 @@ async function openShared() {
 }
 // Po zamknięciu partii z linku adres wraca do zwykłego (odświeżenie nie otwiera jej znowu).
 document.addEventListener("zamknieta-partia", () => setTimeout(() => {
-  if (location.hash.startsWith(SHARE_PREFIX)) history.replaceState(null, "", location.pathname + location.search);
+  if (sharedLink()) history.replaceState(null, "", location.pathname + location.search);
 }, 300));
 window.addEventListener("hashchange", openShared);
 

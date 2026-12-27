@@ -1,4 +1,6 @@
-// Link do jednej partii i ruchu. Cała partia siedzi w linku (po „#”, więc nie trafia na żaden serwer):
+// Link do jednej partii i ruchu. Zwykle krótki (#g=c/nick/2026-12/numer/ruch): odbiorca dociąga partię z Chess.com albo Lichess.
+// Gdy partia nie ma adresu w serwisie, cała siedzi w linku (#partia=…).
+// Długi link: cała partia siedzi w linku (po „#”, więc nie trafia na żaden serwer):
 // odbiorca niczego nie pobiera i nie potrzebuje konta. Chess.com i tak nie udostępnia pojedynczej partii.
 import { sanMoves, openingGroup, openingForUser, extractOpening } from "./parse.js";
 
@@ -19,6 +21,24 @@ export async function encodeShare(g, me, ply = 0) {
   const raw = new TextEncoder().encode(JSON.stringify(data));
   if (typeof CompressionStream === "undefined") return `j${b64(raw)}`;
   return `z${b64(await pipe(raw, new CompressionStream("deflate-raw")))}`;
+}
+
+export const SHORT_PREFIX = "#g=";
+// Nick bez dopisku konta: „ktoś (C)” z listy partii.
+export const plainNick = (s) => String(s ?? "").replace(/ \([CL]\)$/, "");
+// Krótki link albo null, gdy partii nie da się wskazać po numerze.
+export function shortShare(g, me, ply = 0) {
+  const url = g.url || g.link || "", nick = plainNick(g.shared ? g.me : me);
+  if (!/^[\w-]{2,30}$/.test(nick)) return null;
+  const cc = url.match(/^https:\/\/www\.chess\.com\/game\/(?:live|daily)\/(\d+)$/), li = url.match(/^https:\/\/lichess\.org\/(\w{8})$/);
+  if (cc && g.endTs) return `${SHORT_PREFIX}c/${nick}/${new Date(g.endTs * 1000).toISOString().slice(0, 7)}/${cc[1]}/${ply}`;
+  return li ? `${SHORT_PREFIX}l/${nick}/${li[1]}/${ply}` : null;
+}
+export function parseShort(hash) {
+  const c = hash.match(/^#g=c\/([\w-]{2,30})\/(\d{4})-(\d\d)\/(\d{1,20})(?:\/(\d{1,4}))?$/);
+  if (c) return { platform: "Chess.com", user: c[1], year: c[2], month: c[3], id: c[4], ply: Number(c[5] || 0) };
+  const l = hash.match(/^#g=l\/([\w-]{2,30})\/(\w{8})(?:\/(\d{1,4}))?$/);
+  return l ? { platform: "Lichess", user: l[1], id: l[2], ply: Number(l[3] || 0) } : null;
 }
 
 // Zwraca { game, ply } albo rzuca błąd, gdy link jest uszkodzony. Treść linku jest obca: bierzemy tylko znane pola.

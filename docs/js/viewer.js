@@ -2,7 +2,6 @@
 import { KIND_ICON, KIND, badge, engineMod, isBadMove, moveLabel, levelPicker, whyText, whyFull, setSfLevel, sfLevel } from "./analysis.js";
 import { tReason } from "./i18n.js";
 import { favBtn, esc, toast, uiIcon, state, num } from "./ui.js";
-import { importToLichess } from "./api.js";
 import { encodeShare, shortShare, plainNick, SHARE_PREFIX } from "./share.js";
 import { shareCard } from "./share-card.js";
 import { chartBox, css, plot } from "./charts.js";
@@ -75,19 +74,6 @@ function summaryTable(r, g) {
 }
 
 const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
-// Linki do partii w serwisach: strona partii i analiza na Lichess (partie z Chess.com trzeba tam najpierw wgrać).
-const siteLinks = (g) => `${(g.url ?? g.link) ? `<a class="gc-ico" href="${esc(g.url ?? g.link)}" target="_blank" rel="noopener" title="Otwórz na ${g.platform}" aria-label="Otwórz na ${g.platform}">${uiIcon(g.platform === "Lichess" ? "knight" : "pawn", 22)}</a>` : ""}${g.platform === "Lichess" ? "" : `<button type="button" class="gc-ico gc-ana" title="Analiza na Lichess" aria-label="Analiza na Lichess">${uiIcon("knight", 22)}</button>`}`;
-async function sendToLichess(btn, g) {
-  btn.disabled = true; toast("Wysyłam partię na Lichess…");
-  let url = await importToLichess(g.pgn);
-  if (!url) {
-    try { await navigator.clipboard.writeText(g.pgn); } catch { /* brak uprawnień */ }
-    url = "https://lichess.org/paste";
-    toast("Zapis partii jest w schowku. Stuknij ikonę Lichess jeszcze raz i wklej go.");
-  } else window.open(url, "_blank", "noopener");
-  btn.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" class="gc-ico ready" title="Analiza na Lichess" aria-label="Analiza na Lichess">${uiIcon("knight", 22)}</a>`;
-}
-
 // Link otwiera u odbiorcy samą tę partię na tym ruchu (patrz share.js).
 const myNick = (g) => plainNick(g.shared ? g.me : g.account || state.data?.name);
 async function shareUrl(g, ply) {
@@ -124,7 +110,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   let drag = null; // trwające przeciąganie figury (patrz niżej)
 
   panel.innerHTML = `
-    <div class="sf-fullhead"><b class="ttl">${g.shared ? esc(g.color === "w" ? `${g.me} – ${g.opp}` : `${g.opp} – ${g.me}`) : "Pełna analiza"}</b><div class="sf-headclk"></div>${g.shared ? "" : favBtn(g, "fav-head")}<button type="button" class="gc-ico sf-share" data-nav="share" title="Udostępnij ten ruch" aria-label="Udostępnij ten ruch">${uiIcon("udostepnij", 22)}</button>${siteLinks(g)}<button data-nav="flip" class="sf-flip" aria-label="Obróć planszę">${uiIcon("obroc")}</button><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">${uiIcon("zamknij")}</button></div>
+    <div class="sf-fullhead"><b class="ttl">${g.shared ? esc(g.color === "w" ? `${g.me} – ${g.opp}` : `${g.opp} – ${g.me}`) : "Pełna analiza"}</b><div class="sf-headclk"></div>${g.shared ? "" : favBtn(g, "fav-head")}<button type="button" class="gc-ico sf-share" data-nav="share" title="Udostępnij ten ruch" aria-label="Udostępnij ten ruch">${uiIcon("udostepnij", 22)}</button><button data-nav="flip" class="sf-flip" aria-label="Obróć planszę">${uiIcon("obroc")}</button><button data-nav="full" class="sf-close" aria-label="Zamknij pełną analizę (Esc)">${uiIcon("zamknij")}</button></div>
     <div class="sf-main">
       <div class="sf-boardcol">
         <div class="sf-boardwrap"><div class="evalbar"><div class="fill"></div><span></span></div><div class="board"></div></div>
@@ -630,8 +616,6 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   });
   panel.addEventListener("change", (e) => { if (e.target.matches?.("[data-autoreply]")) setAutoReply(e.target.checked); }, { signal });
   panel.addEventListener("click", (e) => {
-    const li = e.target.closest("button.gc-ana");
-    if (li) return sendToLichess(li, g);
     const pt = e.target.closest("button[data-ptab]");
     if (pt) return setTab(pt.dataset.ptab);
     const kr = e.target.closest("tr[data-kind]");

@@ -298,17 +298,3 @@ export async function fetchShared({ platform, user, year, month, id }) {
   if (!game) throw new ApiError("Nie ma takiej partii.");
   return { ...game, shared: true, me: user, url: game.link, link: `share:${game.link}` };
 }
-
-export async function importToLichess(pgn) {
-  try {
-    const res = await fetch("https://lichess.org/api/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-      body: new URLSearchParams({ pgn }),
-    });
-    if (!res.ok) return null;
-    return (await res.json()).url || null;
-  } catch {
-    return null;
-  }
-}

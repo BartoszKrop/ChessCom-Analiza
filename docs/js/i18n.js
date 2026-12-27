@@ -1,5 +1,205 @@
 // Wygenerowane z app.py (op_translations, reason_dict).
 export const OPENING_TRANSLATIONS = {
+ "King's Knight Opening": {
+  "pl": "Debiut Skoczka Królewskiego",
+  "de": "Königsspringerspiel"
+ },
+ "Van't Kruijs Opening": {
+  "pl": "Otwarcie Van't Kruijsa",
+  "de": "Van-’t-Kruijs-Eröffnung"
+ },
+ "Horwitz Defense": {
+  "pl": "Obrona Horwitza",
+  "de": "Horwitz-Verteidigung"
+ },
+ "Indian Defense": {
+  "pl": "Obrona Indyjska",
+  "de": "Indische Verteidigung"
+ },
+ "Owen Defense": {
+  "pl": "Obrona Owena",
+  "de": "Owen-Verteidigung"
+ },
+ "Zukertort Opening": {
+  "pl": "Otwarcie Zukertorta",
+  "de": "Zukertort-Eröffnung"
+ },
+ "Hungarian Opening": {
+  "pl": "Otwarcie Węgierskie",
+  "de": "Ungarische Eröffnung"
+ },
+ "Center Game": {
+  "pl": "Partia Środkowa",
+  "de": "Mittelgambit"
+ },
+ "Three Knights Opening": {
+  "pl": "Partia 3 Skoczków",
+  "de": "Dreispringerspiel"
+ },
+ "Mieses Opening": {
+  "pl": "Otwarcie Miesesa",
+  "de": "Mieses-Eröffnung"
+ },
+ "Englund Gambit": {
+  "pl": "Gambit Englunda",
+  "de": "Englund-Gambit"
+ },
+ "Danish Gambit": {
+  "pl": "Gambit Duński",
+  "de": "Nordisches Gambit"
+ },
+ "Saragossa Opening": {
+  "pl": "Otwarcie Saragossa",
+  "de": "Saragossa-Eröffnung"
+ },
+ "Rat Defense": {
+  "pl": "Obrona Szczura",
+  "de": "Ratten-Verteidigung"
+ },
+ "Blackmar-Diemer Gambit": {
+  "pl": "Gambit Blackmara-Diemera",
+  "de": "Blackmar-Diemer-Gambit"
+ },
+ "Van Geet Opening": {
+  "pl": "Otwarcie Van Geeta",
+  "de": "Van-Geet-Eröffnung"
+ },
+ "Polish Opening": {
+  "pl": "Otwarcie Polskie",
+  "de": "Polnische Eröffnung"
+ },
+ "Old Indian Defense": {
+  "pl": "Obrona Staroindyjska",
+  "de": "Altindische Verteidigung"
+ },
+ "Ponziani Opening": {
+  "pl": "Partia Ponzianiego",
+  "de": "Ponziani-Eröffnung"
+ },
+ "Elephant Gambit": {
+  "pl": "Gambit Słonia",
+  "de": "Elefantengambit"
+ },
+ "Rapport-Jobava System": {
+  "pl": "System Rapporta-Jobavy",
+  "de": "Rapport-Jobava-System"
+ },
+ "Mikenas Defense": {
+  "pl": "Obrona Mikenasa",
+  "de": "Mikenas-Verteidigung"
+ },
+ "St. George Defense": {
+  "pl": "Obrona św. Jerzego",
+  "de": "St.-Georg-Verteidigung"
+ },
+ "Latvian Gambit": {
+  "pl": "Gambit Łotewski",
+  "de": "Lettisches Gambit"
+ },
+ "Kádas Opening": {
+  "pl": "Otwarcie Kádasa",
+  "de": "Kádas-Eröffnung"
+ },
+ "Grob Opening": {
+  "pl": "Otwarcie Groba",
+  "de": "Grob-Angriff"
+ },
+ "Polish Defense": {
+  "pl": "Obrona Polska",
+  "de": "Polnische Verteidigung"
+ },
+ "East Indian Defense": {
+  "pl": "Obrona Wschodnioindyjska",
+  "de": "Ostindische Verteidigung"
+ },
+ "Barnes Opening": {
+  "pl": "Otwarcie Barnesa",
+  "de": "Barnes-Eröffnung"
+ },
+ "Yusupov-Rubinstein System": {
+  "pl": "System Jusupowa-Rubinsteina",
+  "de": "Jussupow-Rubinstein-System"
+ },
+ "Anderssen's Opening": {
+  "pl": "Otwarcie Anderssena",
+  "de": "Anderssen-Eröffnung"
+ },
+ "Goldsmith Defense": {
+  "pl": "Obrona Goldsmitha",
+  "de": "Goldsmith-Verteidigung"
+ },
+ "Barnes Defense": {
+  "pl": "Obrona Barnesa",
+  "de": "Barnes-Verteidigung"
+ },
+ "Canard Opening": {
+  "pl": "Otwarcie Canard",
+  "de": "Canard-Eröffnung"
+ },
+ "Duras Gambit": {
+  "pl": "Gambit Durasa",
+  "de": "Duras-Gambit"
+ },
+ "Portuguese Opening": {
+  "pl": "Otwarcie Portugalskie",
+  "de": "Portugiesische Eröffnung"
+ },
+ "Tarrasch Defense": {
+  "pl": "Obrona Tarrascha",
+  "de": "Tarrasch-Verteidigung"
+ },
+ "Gunderam Defense": {
+  "pl": "Obrona Gunderama",
+  "de": "Gunderam-Verteidigung"
+ },
+ "Ware Defense": {
+  "pl": "Obrona Ware'a",
+  "de": "Ware-Verteidigung"
+ },
+ "Carr Defense": {
+  "pl": "Obrona Carra",
+  "de": "Carr-Verteidigung"
+ },
+ "Clemenz Opening": {
+  "pl": "Otwarcie Clemenza",
+  "de": "Clemenz-Eröffnung"
+ },
+ "Ware Opening": {
+  "pl": "Otwarcie Ware'a",
+  "de": "Ware-Eröffnung"
+ },
+ "Richter-Veresov Attack": {
+  "pl": "Atak Richtera-Weresowa",
+  "de": "Richter-Weressow-Angriff"
+ },
+ "Kangaroo Defense": {
+  "pl": "Obrona Kangura",
+  "de": "Känguru-Verteidigung"
+ },
+ "Torre Attack": {
+  "pl": "Atak Torre",
+  "de": "Torre-Angriff"
+ },
+ "Paleface Attack": {
+  "pl": "Atak Paleface",
+  "de": "Paleface-Angriff"
+ },
+ "Borg Defense": {
+  "pl": "Obrona Borg",
+  "de": "Borg-Verteidigung"
+ },
+ "Mexican Defense": {
+  "pl": "Obrona Meksykańska",
+  "de": "Mexikanische Verteidigung"
+ },
+ "King's Pawn Game": {
+  "pl": "Pion Królewski",
+  "de": "Königsbauernspiel"
+ },
+ "Queen's Pawn Game": {
+  "pl": "Pion Hetmański",
+  "de": "Damenbauernspiel"
+ },
  "Sicilian Defense": {
   "pl": "Obrona Sycylijska",
   "de": "Sizilianische Verteidigung"
@@ -220,9 +420,52 @@ export const REASONS = {
  }
 };
 
+// Nazwy wariantów: „Najdorf Variation” → „wariant Najdorf”. Rodzaj: [po polsku, forma przymiotnika 0 męska, 1 żeńska, 2 nijaka].
+const KINDS = {
+  "Gambit Accepted": ["gambit przyjęty", 0], "Gambit Declined": ["gambit odrzucony", 0], Countergambit: ["kontrgambit", 0],
+  Counterattack: ["kontratak", 0], Variation: ["wariant", 0], Variations: ["warianty", 0], Gambit: ["gambit", 0], Attack: ["atak", 0],
+  System: ["system", 0], Defense: ["obrona", 1], Formation: ["formacja", 1], Line: ["linia", 1], Opening: ["otwarcie", 2], Invitation: ["zaproszenie", 2],
+};
+const ADJ = {
+  Classical: ["klasyczny", "klasyczna", "klasyczne"], Modern: ["nowoczesny", "nowoczesna", "nowoczesne"], Exchange: ["wymienny", "wymienna", "wymienne"],
+  Normal: ["podstawowy", "podstawowa", "podstawowe"], Accelerated: ["przyspieszony", "przyspieszona", "przyspieszone"], Symmetrical: ["symetryczny", "symetryczna", "symetryczne"],
+  Open: ["otwarty", "otwarta", "otwarte"], Closed: ["zamknięty", "zamknięta", "zamknięte"], Old: ["stary", "stara", "stare"], Main: ["główny", "główna", "główne"],
+  Reversed: ["odwrócony", "odwrócona", "odwrócone"], Deferred: ["opóźniony", "opóźniona", "opóźnione"], Austrian: ["austriacki", "austriacka", "austriackie"],
+};
+// Chess.com bywa bez apostrofów i dwukropków („Kings Pawn Opening Kings Knight Variation”).
+const bare = (s) => s.toLowerCase().replace(/['’]/g, "");
+const BY_BARE = new Map(Object.keys(OPENING_TRANSLATIONS).map((k) => [bare(k), k]));
+const known = (name, lang) => OPENING_TRANSLATIONS[BY_BARE.get(bare(name))]?.[lang];
+
+export function tVariant(name, lang) {
+  if (!name || lang !== "pl") return name;
+  return String(name).split(/,\s*/).map((part) => {
+    // Ruchy na końcu nazwy („6.Be3”, „...e5”) zostają bez zmian.
+    const [, text, moves] = part.match(/^(.*?)((?:\s+(?:\d+\.|\.\.\.).*)?)$/);
+    if (known(text, lang)) return known(text, lang) + moves;
+    const kind = Object.keys(KINDS).find((k) => text === k || text.endsWith(` ${k}`));
+    if (!kind) return part;
+    const [pl, g] = KINDS[kind];
+    const words = text.slice(0, -kind.length).trim().split(" ").filter(Boolean);
+    const adj = words.filter((w) => ADJ[w]).map((w) => ADJ[w][g]);
+    let rest = words.filter((w) => !ADJ[w]).join(" ");
+    if (rest === "Advance") rest = "z pchnięciem";
+    return [pl, ...adj, rest].filter(Boolean).join(" ") + moves;
+  }).join(", ");
+}
+
 export function tOpening(name, lang) {
   if (!name || lang === "en") return name;
-  return (OPENING_TRANSLATIONS[name] || {})[lang] || name;
+  if (known(name, lang)) return known(name, lang);
+  // Pełna nazwa z wariantem: tłumaczymy debiut z początku, a potem resztę.
+  const words = String(name).replace(":", " :").split(" ");
+  for (let i = words.length - 1; i > 0; i--) {
+    const base = known(words.slice(0, i).join(" "), lang);
+    if (!base) continue;
+    const rest = words.slice(i).join(" ").replace(/^:\s*/, "");
+    return `${base}: ${tVariant(rest, lang)}`;
+  }
+  return tVariant(name, lang);
 }
 
 export function tReason(reason) {

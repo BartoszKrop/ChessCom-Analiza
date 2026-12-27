@@ -1,7 +1,7 @@
 // Nauka debiutu: wybór kafelka i partia treningowa. Dane i wyszukiwarka są w learn.js.
 import { state, store, esc, info } from "./ui.js";
 import { openLayer } from "./layers.js";
-import { tOpening } from "./i18n.js";
+import { tOpening, tVariant } from "./i18n.js";
 import { Chess } from "../vendor/chess.js";
 import { fmtPath } from "./tab-openings.js";
 import { renderBoard } from "./board.js";
@@ -54,7 +54,7 @@ export function learnBox(el, games) {
     const path = v ? v.path : o.path;
     return `<button type="button" class="ot${top ? " top" : ""}" data-o="${esc(o.name)}" data-side="${color}"${v ? ` data-v="${esc(v.path.join(" "))}"` : ""} title="${esc(fmtPath(path))}">
       <span class="ot-bd" data-fen="${esc(fenOf(path))}" data-flip="${color}">${n ? `<em>${top ? "★ " : ""}${n}×</em>` : ""}</span>
-      <b>${esc(v ? v.name : trName(o.name))}</b></button>`;
+      <b>${esc(v ? tVariant(v.name, state.opLang) : trName(o.name))}</b></button>`;
   };
   const minis = (el) => el.querySelectorAll(".ot-bd").forEach((x) => {
     const d = document.createElement("span");
@@ -122,7 +122,7 @@ export function learnBox(el, games) {
       leave ||= openLayer(() => { leave = null; picker(); });
     }
     const o = L.get(t.name);
-    part("title").innerHTML = `<b>${esc(trName(o.name))}</b>${o.variants.length ? `<label><span>${esc(t.variant || "Dowolny wariant")} ▾</span><select aria-label="Wariant"><option value="">Dowolny wariant</option>${o.variants.map((v) => `<option${v.name === t.variant ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>` : ""}`;
+    part("title").innerHTML = `<b>${esc(trName(o.name))}</b>${o.variants.length ? `<label><span>${esc(t.variant ? tVariant(t.variant, state.opLang) : "Dowolny wariant")} ▾</span><select aria-label="Wariant"><option value="">Dowolny wariant</option>${o.variants.map((v) => `<option value="${esc(v.name)}"${v.name === t.variant ? " selected" : ""}>${esc(tVariant(v.name, state.opLang))}</option>`).join("")}</select></label>` : ""}`;
     const side = box.querySelector('[data-act="color"]');
     side.className = t.color;
     side.title = `Grasz ${t.color === "w" ? "białymi" : "czarnymi"}, zmień kolor`;
@@ -198,7 +198,7 @@ export function learnBox(el, games) {
     const list = tr.swap ? ranked(before) : turn && hints ? ranked(tr.path, next ? [next] : undefined) : [];
     tr.tips = tr.swap ? [] : list.slice(0, 4).map((r) => r.san);
     const sq = (kind, title, text, extra = "") => `<div class="lp-msg ${kind}"><i aria-hidden="true">${kind === "bad" ? "✕" : kind === "good" ? "✓" : ""}</i><div><b>${title}</b><span>${text}</span></div>${extra}</div>`;
-    const name = esc(variantAt(tr.path));
+    const name = esc(tVariant(variantAt(tr.path), state.opLang));
     const canSwap = turn && tr.path.length && follow(before).reached && allowed(before).length > 1;
     part("coach").innerHTML = tr.done
       ? sq("good", tr.errs ? "Koniec tej linii" : "Brawo, bez pomyłki", `${tr.errs ? `Pomyłki: ${tr.errs}. ` : ""}Rywal może zagrać inaczej.`)

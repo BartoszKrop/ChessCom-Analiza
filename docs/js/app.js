@@ -6,7 +6,7 @@ import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
 import { openSfPanel } from "./analysis.js";
 import { decodeShare, parseShort, SHARE_PREFIX, SHORT_PREFIX } from "./share.js";
-import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, setPreset, renderRecent, getRecent, lastSync } from "./session.js";
+import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
@@ -70,15 +70,12 @@ async function init() {
     switchTab(b.dataset.tab);
   });
   $("#rival-change").addEventListener("click", () => { state.rival = null; renderResults(); });
-  ["#f-from", "#f-to"].forEach((s) => $(s).addEventListener("change", () => {
-    document.querySelectorAll("#presets button").forEach((b) => b.classList.remove("on"));
-    readFilters();
+  ["#f-from", "#f-to"].forEach((s) => $(s).addEventListener("change", () => readFilters()));
+  ["f-mode", "f-color", "f-hours"].forEach((g) => $(`#${g}`).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) { pickChip(g, b.dataset.v); readFilters(); }
   }));
-  $("#f-mode").addEventListener("change", () => readFilters());
-  ["#f-h1", "#f-h2"].forEach((s) => {
-    $(s).addEventListener("input", () => { $("#f-hours-label").textContent = `${Math.min($("#f-h1").value, $("#f-h2").value)}:00 – ${Math.max($("#f-h1").value, $("#f-h2").value)}:59`; });
-    $(s).addEventListener("change", () => readFilters());
-  });
+  $("#f-reset").addEventListener("click", () => { resetFilters(); renderTab(); });
   // Telefon: otwarte filtry to arkusz od dołu; strona pod nim się nie przewija.
   const filters = $("#filters"), closeFilters = () => { filters.open = false; };
   let leaveSheet = null;
@@ -90,7 +87,7 @@ async function init() {
   });
   $("#f-done").addEventListener("click", closeFilters);
   filters.querySelector(".filters-back").addEventListener("click", closeFilters);
-  document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { setPreset(Number(b.dataset.days)); readFilters(); }));
+  document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.days === "own") markPreset("own"); else setPreset(Number(b.dataset.days)); readFilters(); }));
   $("#share-btn").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("Link skopiowany"); }
     catch { toast("Nie udało się skopiować. Skopiuj adres z paska przeglądarki."); }
@@ -129,7 +126,6 @@ async function init() {
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
   setTimeout(checkVersion, 4000);
-  ["#f-white", "#f-black"].forEach((s) => $(s).addEventListener("click", () => { $(s).classList.toggle("on"); readFilters(); }));
 
   if (await openShared()) return;
 

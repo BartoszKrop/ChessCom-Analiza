@@ -177,6 +177,19 @@ await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-no
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
 await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
 await view("statystyki", tab("stats"), "#tab-content .sub-seg");
+await view("filtry", async () => {
+  await click("#filters summary")();
+  await click('#presets [data-days="own"]')();
+  await click('#f-mode [data-v="Blitz"]')();
+  await click('#f-hours [data-v="18-23"]')();
+  if (!/Blitz · wieczór/.test(await page.locator("#filter-summary").textContent())) errors.push("[filtry] zły opis na przycisku");
+}, "#f-dates");
+await view("filtry-wyczyszczone", async () => {
+  await click("#f-reset")();
+  if (await page.locator("#filter-summary").textContent()) errors.push("[filtry] nie wyczyściły się");
+  await page.evaluate(() => { document.querySelector("#filters").open = false; });
+  await page.locator(".filters-sheet").waitFor({ state: "hidden" });
+}, "#filters summary");
 await view("historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
 await view("wnioski-skrot", tab("ins"), '[data-pane="top"] .focus');

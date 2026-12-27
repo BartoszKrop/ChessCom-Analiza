@@ -47,15 +47,17 @@ const GROUPS = [
 
 const titleCase = (s) => s.toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());
 
+const fixCase = (s) => s.replace(/([A-Za-z]['’])([ST])\b/g, (m, a, b) => a + b.toLowerCase());
+
 export function openingGroup(name) {
   const n = String(name || "").toLowerCase();
   for (const [keys, group] of GROUPS) if (keys.some((k) => n.includes(k))) return group;
   const fallback = String(name || "").split(":")[0].trim();
   for (const kw of [" Defense", " Opening", " Game", " Gambit", " System", " Attack"]) {
     const idx = fallback.toLowerCase().indexOf(kw.toLowerCase());
-    if (idx !== -1) return titleCase(fallback.slice(0, idx + kw.length));
+    if (idx !== -1) return fixCase(titleCase(fallback.slice(0, idx + kw.length)));
   }
-  return titleCase(fallback) || "Nieznany";
+  return fixCase(titleCase(fallback)) || "Nieznany";
 }
 
 export function extractOpening(pgn) {

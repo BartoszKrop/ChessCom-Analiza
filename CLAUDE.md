@@ -52,4 +52,6 @@ Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej
 - Pola tekstowe na telefonie muszą mieć co najmniej 16px, inaczej iPhone przybliża ekran.
 - Próg telefonu to 760px, w CSS i w JS (`bottomNav`).
 - W motywie „Drewno” plansza (`.bd`) ma ramę z `border`: położenie na planszy licz od `clientLeft` i `clientWidth`.
+- Domyślny motyw to „Drewno”. Motyw „Chess.com” zostaje dla przyszłej wersji admina: nie usuwaj go bez polecenia.
+- Teksty prawne to `docs/licencje.html` i `docs/prywatnosc.html` (style w `css/doc.css`). Nowa biblioteka albo nowy zewnętrzny serwis: dopisz je tam.
 - Motywy „Autorski” (`[data-theme="own"]`) i „Drewno” (`[data-theme="wood"]`) nie mogą używać nazw ani kolorów Chess.com.

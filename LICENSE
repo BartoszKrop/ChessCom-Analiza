@@ -1,0 +1,11 @@
+Copyright (c) 2026 Bartosz Krop. Wszelkie prawa zastrzeżone.
+
+Kod i grafiki tego projektu są udostępnione do wglądu. Bez pisemnej zgody autora
+nie wolno ich kopiować, zmieniać ani rozpowszechniać.
+
+Zastrzeżenie nie obejmuje składników na własnych licencjach:
+- docs/vendor/stockfish/  Stockfish.js, GNU GPL v3 (Copying.txt)
+- docs/vendor/chess.js    chess.js, BSD 2-Clause (chess.js.LICENSE)
+- docs/vendor/plotly/     plotly.js, MIT (LICENSE)
+- docs/css/pieces.css     bierki cburnett, Colin M.L. Burnett, CC BY-SA 3.0
+                          (także przemalowane bierki w docs/css/wood.css)

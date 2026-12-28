@@ -1,13 +1,16 @@
 // Zakładka „Analiza”: lista partii z filtrami.
 import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav } from "./ui.js";
 import { tOpening } from "./i18n.js";
+import { MODES } from "./parse.js";
 import { ownMarks, KIND, savedAnalysis, markSf, openSfPanel } from "./analysis.js";
 import { batchBox } from "./batch.js";
 import { openOppSheet } from "./opp-sheet.js";
 
 // Stan listy (szukany rywal, filtry, doczytane strony) przeżywa przerysowanie, np. po dociągnięciu nowych partii.
-const memory = new Map(); // „widok|gracz|konto” -> { opp, grp, res, day, an, open, shown, only, label, color }
-const FIELDS = { opp: "#a-opp", grp: "#a-group", res: "#a-res", day: "#a-day", an: "#a-an" };
+const memory = new Map(); // „widok|gracz|konto” -> { opp, mode, grp, res, day, an, open, shown, only, label, color }
+const FIELDS = { opp: "#a-opp", mode: "#a-mode", grp: "#a-group", res: "#a-res", day: "#a-day", an: "#a-an" };
+
+const movesText = (n) => `${n} ${n === 1 ? "ruch" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "ruchy" : "ruchów"}`;
 
 export function tabAnalysis(el, games) {
   const $ = (s) => el.querySelector(s); // ta sama lista bywa też w schowanej zakładce, więc szukamy tylko u siebie
@@ -16,10 +19,14 @@ export function tabAnalysis(el, games) {
   const preset = state.anaPreset || (old ? { color: old.color, label: old.label } : {});
   state.anaPreset = null;
   const groups = [...new Set(games.map((g) => g.group))].sort((a, b) => tOpening(a, state.opLang).localeCompare(tOpening(b, state.opLang)));
+  // Tryby, w których są partie; przy jednym nie ma czego wybierać.
+  const modes = MODES.filter((m) => games.some((g) => g.mode === m));
   el.insertAdjacentHTML("beforeend", `<div class="game-pick">
     <label class="gp-opp"><span>Rywal</span> <input id="a-opp" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Szukaj rywala"></label>
     <button type="button" id="a-filt" class="gp-toggle" aria-expanded="false" aria-controls="a-more-filters" aria-label="Filtry partii" title="Filtry partii">${uiIcon("filter")}<b class="hidden"></b></button>
     <div class="gp-more" id="a-more-filters">
+    <div class="gp-mode${modes.length > 1 ? "" : " hidden"}" role="group" aria-label="Tryb gry"><span>Tryb gry</span><input type="hidden" id="a-mode" value="">
+      <div class="f-seg">${["", ...modes].map((m) => `<button type="button" data-mode="${esc(m)}">${MODE_ICON[m] || ""}<span>${m ? esc(m) : "Każdy"}</span></button>`).join("")}</div></div>
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
@@ -54,11 +61,11 @@ export function tabAnalysis(el, games) {
       <span class="gc-res" role="img" aria-label="${res[0]}" title="${res[0]}">${res[2]}</span>
       <div class="gc-main">
         <div class="gc-opp">${fresh ? `<em class="gc-new">nowa</em>` : ""}<span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><button type="button" class="gc-name" title="Bilans z tym graczem">${esc(g.opp)}</button> <span class="muted">${g.oppElo}</span></div>
-        <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}</div>
+        <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}<span class="gc-moves"> · ${movesText(g.moves)}</span></div>
       </div>
       <div class="gc-side">
         ${g.link ? `<button type="button" data-link="${esc(g.link)}" class="gc-sf" aria-label="Analiza partii">Analiza</button>` : ""}
-        <span class="gc-when" title="${date}, ${hour} · ${g.moves} ruchów">${date} ${hour}</span>
+        <span class="gc-when" title="${date}, ${hour} · ${movesText(g.moves)}">${date} ${hour}</span>
       </div>
       ${favBtn(g)}
     </div>`;
@@ -79,8 +86,8 @@ export function tabAnalysis(el, games) {
   let refillTok = 0;
   const refill = async () => {
     const tok = ++refillTok;
-    const opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value, an = $("#a-an").value;
-    let next = games.filter((g) => (!only || only.has(g)) && (!opp || g.opp.toLowerCase().includes(opp)) && (!grp || g.group === grp) && (!r || g.result === r)
+    const mode = $("#a-mode").value, opp = $("#a-opp").value.trim().toLowerCase(), grp = $("#a-group").value, r = $("#a-res").value, day = $("#a-day").value, an = $("#a-an").value;
+    let next = games.filter((g) => (!only || only.has(g)) && (!opp || g.opp.toLowerCase().includes(opp)) && (!mode || g.mode === mode) && (!grp || g.group === grp) && (!r || g.result === r)
       && (!day || g.day === day) && (!preset.color || !grp || g.color === preset.color)).slice().reverse();
     if (an === "fav") { const f = favSet(); next = next.filter((g) => g.link && f.has(g.link)); }
     else if (an) {
@@ -90,7 +97,8 @@ export function tabAnalysis(el, games) {
       next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
     }
     list = next;
-    const active = [grp, r, day, an].filter(Boolean).length;
+    el.querySelectorAll(".gp-mode button").forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const active = [mode, grp, r, day, an].filter(Boolean).length;
     $("#a-filt").classList.toggle("on", active > 0);
     $("#a-filt b").textContent = active; $("#a-filt b").classList.toggle("hidden", !active);
     $("#a-clear").classList.toggle("hidden", !active && !opp && !only);
@@ -101,13 +109,17 @@ export function tabAnalysis(el, games) {
     restore = 0;
   };
   ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
+  $(".gp-mode").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) { $("#a-mode").value = b.dataset.mode; refill(); }
+  });
   $("#a-filt").addEventListener("click", () => {
     const open = $("#a-more-filters").classList.toggle("open");
     $("#a-filt").setAttribute("aria-expanded", String(open));
     remember();
   });
   $("#a-clear").addEventListener("click", () => {
-    ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => ($(sel).value = ""));
+    Object.values(FIELDS).forEach((sel) => ($(sel).value = ""));
     preset.color = null; only = null;
     refill();
   });

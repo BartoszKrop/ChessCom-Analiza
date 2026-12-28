@@ -67,9 +67,21 @@ const own = {
   },
 };
 
-// Motyw Drewno: nazwy i słupki z własnego zestawu, kolory jak bejce i kamionka.
+// Motyw Drewno: nazwy i słupki z własnego zestawu, kolory jak bejce i kamionka. Skrajne oceny też są ze słupków:
+// kluczowy ruch ma gwiazdkę, poświęcenie złote słupki i koronę, a puste słupki to zysk (albo mat), którego nie wzięto.
+const GOLD = "#ffcf5c";
+const LINE = '<path d="M1 12.6h14v1.8H1z"/>';
+const extra = (d, fill) => `<path class="extra" d="${d}" fill="${fill}"/>`;
+const CROWN = "M0 1.500 1.900 3 3.500.2 5.100 3 7 1.500 6.250 5.600H.75z";
+const EMPTY = `<path d="M2.600 12.600V9.200h2.200v3.400M6.900 12.600V6h2.200v6.600M11.200 12.600V2.600h2.200v10" fill="none" stroke="#fff" stroke-width="1.100" stroke-linejoin="round"/>${LINE}`;
+const woodIcon = {
+  brilliant: SVG(`<g fill="${GOLD}">${BARS[3]}${LINE}</g>${extra(CROWN, "#fff")}`, true),
+  great: SVG(`${BARS[3]}${LINE}${extra("M3.700.1l1.100 2.420 2.580.29-1.930 1.760.53 2.580L3.700 5.840 1.420 7.150l.53-2.580L.02 2.810l2.580-.29z", GOLD)}`, true),
+  miss: SVG(EMPTY, true),
+  mate: SVG(EMPTY + extra(CROWN, "#ff9d7a"), true),
+};
 const WOOD = { brilliant: "#7a4a00", great: "#1f5f66", best: "#2a5c2f", excellent: "#446b2c", good: "#5f6a3a", book: "#6b4a2e", inaccuracy: "#9a5b00", mistake: "#b0471a", miss: "#8a4a5a", blunder: "#9c2314", mate: "#4d1010" };
-const wood = { kind: Object.fromEntries(Object.entries(own.kind).map(([k, v]) => [k, { ...v, color: WOOD[k] }])), icon: own.icon };
+const wood = { kind: Object.fromEntries(Object.entries(own.kind).map(([k, v]) => [k, { ...v, color: WOOD[k] }])), icon: { ...own.icon, ...woodIcon } };
 
 export const MARK_SETS = { classic, own, wood };
 export const marksFor = (theme) => (theme === "own" ? own : theme === "wood" ? wood : classic);

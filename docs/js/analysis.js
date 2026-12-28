@@ -37,9 +37,9 @@ export const savedAccuracy = async (g) => (await cacheGet(sfKey(g)))?.accuracy;
 // Znaczki, nazwy i kolory ocen: zestaw zależy od motywu (marks.js), podmienia go applyTheme.
 export let { kind: KIND, icon: KIND_ICON } = marksFor("");
 export function setMarks(theme) { ({ kind: KIND, icon: KIND_ICON } = marksFor(theme)); }
-export const badge = (kind, cls = "") => `<span class="bdg ${cls}${KIND_ICON[kind] ? " ico" : ""}${KIND[kind].err ? " err" : ""}" style="--bc:${KIND[kind].color}" title="${KIND[kind].name}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
-// Skrót oceny w tekście i nagłówkach: zwykle zapis szachowy (??), w motywie Autorski ten sam znaczek co na planszy.
-export const ownMarks = () => KIND_ICON === marksFor("own").icon;
+export const badge = (kind, cls = "") => `<span class="bdg k-${kind} ${cls}${KIND_ICON[kind] ? " ico" : ""}${KIND[kind].err ? " err" : ""}" style="--bc:${KIND[kind].color}" title="${KIND[kind].name}">${KIND_ICON[kind] || KIND[kind].mark}</span>`;
+// Skrót oceny w tekście i nagłówkach: zwykle zapis szachowy (??), w motywach Autorski i Drewno ten sam znaczek co na planszy.
+export const ownMarks = () => KIND_ICON !== marksFor("").icon;
 export const markHtml = (kind) => (ownMarks() ? badge(kind, "sm") : KIND[kind].mark);
 // Powód błędu (z engine.explainMove) po polsku.
 const PIECE_PL = { 1: "pion", 2: "dwa pionki", 3: "figurę", 4: "figurę i pionka", 5: "wieżę", 6: "wieżę i pionka", 8: "wieżę i figurę", 9: "hetmana" };

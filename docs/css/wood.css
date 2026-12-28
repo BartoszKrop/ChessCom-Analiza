@@ -205,6 +205,11 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 
 /* ---------- znaczki ocen: okrągłe pieczątki, liczbę słupków rysuje marks.js ---------- */
 [data-theme="wood"] .bdg { box-shadow: 0 0 0 1.5px #fff3d9; }
+[data-theme="wood"] .bdg.k-brilliant { box-shadow: 0 0 0 1.5px #ffcf5c; }
+/* Na starcie słupki rosną, a gwiazdka albo korona wskakuje na końcu. */
+[data-theme="wood"] .show .show-bdg:is(.great, .brilliant) .bdg svg { animation: icoUp .42s cubic-bezier(.3, .8, .3, 1) .14s both; }
+[data-theme="wood"] .show .bdg .extra { transform-box: fill-box; transform-origin: 50% 100%; animation: extraIn .4s cubic-bezier(.3, 1.6, .5, 1) .5s both; }
+@keyframes extraIn { from { transform: translateY(-60%) scale(.2); opacity: 0; } }
 [data-theme="wood"] .best-mini, [data-theme="wood"] .hint-mv, [data-theme="wood"] .var-mv { border-radius: 5px; }
 [data-theme="wood"] .best-mini.alt { border-color: #5b2a86; color: #5b2a86; }
 [data-theme="wood"] .alt-head b { color: #5b2a86; }

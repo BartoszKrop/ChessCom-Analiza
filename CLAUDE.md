@@ -57,7 +57,7 @@ Pozostałe projekty ekranu startowego („Zegar szachowy”, „Zagadka na start
 
 1. `node tools/bump.mjs` podnosi wersję (`index.html`, `sw.js`, mapa importów). Nie wpisuj `?v=` w importach. Nowy plik w `docs/js` też wymaga tego polecenia. Przy konflikcie w tych liniach weź wersję z `main` i uruchom je ponownie.
 2. `node --test tests/js/*.test.mjs` (to samo sprawdza CI).
-3. `node tests/browser/smoke.mjs` przechodzi po wszystkich widokach na zmyślonych partiach, ok. 1–2 min. Opcje: `--shots /tmp/zrzuty`, `--desktop`, `--theme own`, `--theme wood`. Nowy widok dopisz do listy kroków.
+3. `node tests/browser/smoke.mjs` przechodzi po wszystkich widokach na zmyślonych partiach, ok. 1–2 min. Opcje: `--shots /tmp/zrzuty`, `--desktop`, `--narrow` (mały telefon i długie nicki), `--theme own`, `--theme wood`. Nowy widok dopisz do listy kroków.
 
 ## Pułapki
 

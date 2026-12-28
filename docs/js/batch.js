@@ -198,7 +198,7 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   }
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics${month ? " strip" : ""}">
-    ${month ? "" : metric("Partie", n)}${metric("Średnia celność", `${num(avg((x) => x.res.accuracy))}%`, `rywale ${num(avg((x) => x.res.accuracyOpp))}%`)}
+    ${month ? "" : metric("Partie", n)}${metric(month ? "Celność" : "Średnia celność", `${num(avg((x) => x.res.accuracy))}%`, `rywale ${num(avg((x) => x.res.accuracyOpp))}%`)}
     ${metric(month ? "Grube / partię" : "Grube błędy / partię", num(avg((x) => bigErrors(x.res))), `rywale ${num(avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0)))}`)}${metric("Błędy / partię", num(avg((x) => x.res.mistakes)), `rywale ${num(avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0)))}`)}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 

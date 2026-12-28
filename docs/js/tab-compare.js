@@ -53,7 +53,7 @@ export function tabCompareIns(el, g1, g2) {
 export function tabCompareAna(el, g1, g2) {
   const [u1, u2] = names();
   let who = state.cmpAnaWho === 2 ? 2 : 1;
-  el.insertAdjacentHTML("beforeend", `<div class="seg" id="cana-who"><button data-w="1">${esc(shortName(u1, 18))}</button><button data-w="2">${esc(shortName(u2, 18))}</button></div><div id="cana-box"></div>`);
+  el.insertAdjacentHTML("beforeend", `<div class="seg small sub-seg" id="cana-who"><button data-w="1">${esc(shortName(u1, 18))}</button><button data-w="2">${esc(shortName(u2, 18))}</button></div><div id="cana-box"></div>`);
   const box = el.querySelector("#cana-box");
   const draw = () => {
     el.querySelectorAll("#cana-who button").forEach((b) => b.classList.toggle("on", Number(b.dataset.w) === who));
@@ -159,7 +159,8 @@ function rivalPlanBox(el, g1, g2) {
 export function tabCompareOpen(el, g1, g2) {
   const [u1, u2] = names();
   rivalPlanBox(el, g1, g2);
-  el.insertAdjacentHTML("beforeend", `<div class="info">1 = <b style="color:var(--p1)">${esc(u1)}</b> · 2 = <b style="color:var(--p2)">${esc(u2)}</b> · % = skuteczność (win%)</div>`);
+  el.insertAdjacentHTML("beforeend", `<h3>Wyniki w debiutach</h3><p class="lead">Procent wygranych, w nawiasie liczba partii.</p>`);
+  const score = (n, w) => (n ? `${w}% <span class="muted">(${n})</span>` : `<span class="muted">–</span>`);
   const grid = document.createElement("div");
   grid.className = "grid2";
   el.appendChild(grid);
@@ -174,8 +175,7 @@ export function tabCompareOpen(el, g1, g2) {
     })).sort((x, y) => y.an + y.bn - (x.an + x.bn)).slice(0, 20);
     if (!rows.length) { info(box, "Brak partii"); continue; }
     table(box, [
-      { key: "name", label: "Debiut" }, { key: "an", label: "Gry 1", num: true }, { key: "aw", label: "% 1", num: true, fmt: (v) => `${v}%` },
-      { key: "bn", label: "Gry 2", num: true }, { key: "bw", label: "% 2", num: true, fmt: (v) => `${v}%` },
+      { key: "name", label: "Debiut" }, { key: "aw", label: shortName(u1, 10), num: true, nowrap: true, html: (r) => score(r.an, r.aw) }, { key: "bw", label: shortName(u2, 10), num: true, nowrap: true, html: (r) => score(r.bn, r.bw) },
     ], rows);
   }
 }

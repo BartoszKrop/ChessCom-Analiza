@@ -21,15 +21,14 @@ function timeResultsBox(el, games) {
 
 function opponentsBox(el, games) {
   const opps = opponents(games);
-  el.insertAdjacentHTML("beforeend", "<h3>Najczęstsi rywale</h3>");
+  el.insertAdjacentHTML("beforeend", `<h3>Najczęstsi rywale</h3><p class="lead">Dotknij rywala, żeby zobaczyć wasze partie.</p>`);
   if (!opps.length) return info(el, "Brak rywali z co najmniej 3 partiami.");
   const nem = opps.filter((o) => o.n >= 5).sort((a, b) => a.score - b.score || b.n - a.n)[0];
-  if (nem && nem.score < 0) el.insertAdjacentHTML("beforeend", `<div class="callout">Nemezis: <b>${esc(nem.opp)}</b> · ${nem.n} partii · W ${nem.w} / R ${nem.d} / P ${nem.l} · ${nem.winPct}% wygranych</div>`);
+  if (nem && nem.score < 0) el.insertAdjacentHTML("beforeend", `<div class="callout">Najtrudniejszy rywal: <b>${esc(nem.opp)}</b>, ${nem.w} ${plForm(nem.w, "wygrana", "wygrane", "wygranych")} w ${nem.n} partiach</div>`);
   table(el, [
     { key: "opp", label: "Rywal" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
     { key: "bar", label: "W / R / P", html: wdlBar }, { key: "last", label: "Ostatnio", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` },
   ], opps.slice(0, 20), { onRow: (r) => { state.anaPreset = { opp: r.opp }; switchTab("ana"); } });
-  el.insertAdjacentHTML("beforeend", `<div class="info small">Wybierz rywala, żeby zobaczyć wasze partie.</div>`);
 }
 
 export function tabStats(el, games) {

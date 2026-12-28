@@ -22,7 +22,7 @@ function center(sq, flip) {
   return flip ? [7 - f + 0.5, r + 0.5] : [f + 0.5, 7 - r + 0.5];
 }
 
-function arrowSvg({ from, to, color, opacity = 0.82, width = 0.17 }, flip, i) {
+export function arrowSvg({ from, to, color, opacity = 0.82, width = 0.17 }, flip, i) {
   const [x1, y1] = center(from, flip), [x2, y2] = center(to, flip);
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
   const ux = dx / len, uy = dy / len, head = 0.42;

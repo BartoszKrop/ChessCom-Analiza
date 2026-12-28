@@ -88,6 +88,27 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 // Jeden krok: działanie, potem element, który musi się pojawić z treścią.
 let n = 0;
+// Kontrola układu po każdym kroku: tekst wystający poza swoje pole i przyciski wchodzące na siebie.
+const LAYOUT = () => {
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+  const name = (e) => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")} „${e.textContent.trim().slice(0, 24)}”`, out = [];
+  const top = [...document.querySelectorAll(".os-back:not(.hidden), .rp, .tr-full, .learn.full, .sf-panel.full")].filter(vis).pop() || document.querySelector("#results");
+  if (!top) return out;
+  const all = [...top.querySelectorAll("*")].filter((e) => !e.closest("svg, .bd, .js-plotly-plot, .filters-sheet") && vis(e));
+  for (const e of all) {
+    const s = getComputedStyle(e);
+    if (s.position === "absolute" || s.display === "inline" || s.overflowX !== "visible" || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const g = document.createRange(); g.selectNodeContents(e);
+    const over = g.getBoundingClientRect().right - e.getBoundingClientRect().right;
+    if (over > 3) out.push(`tekst wystaje o ${Math.round(over)}px: ${name(e)}`);
+  }
+  // Przyciski z tego samego pojemnika nie mogą na siebie wchodzić.
+  for (const box of all) {
+    const b = [...box.children].filter((e) => e.matches("button, a, select") && vis(e) && getComputedStyle(e).position !== "absolute").map((e) => [e, e.getBoundingClientRect()]);
+    for (let i = 1; i < b.length; i++) { const [p, q] = [b[i - 1][1], b[i][1]]; if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2) out.push(`przyciski nachodzą: ${name(b[i - 1][0])} i ${name(b[i][0])}`); }
+  }
+  return out;
+};
 async function view(name, act, sel) {
   step = name;
   try {
@@ -96,6 +117,7 @@ async function view(name, act, sel) {
     await box.waitFor({ state: "visible" });
     if (!(await box.innerHTML()).trim()) errors.push(`[${name}] pusto: ${sel}`);
     await page.waitForTimeout(shots ? 700 : 150);
+    for (const x of await page.evaluate(LAYOUT)) errors.push(`[${name}] układ: ${x}`);
     if (shots) await page.screenshot({ path: `${shots}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: !(await page.locator("body.noscroll").count()) });
     console.log(`ok   ${name}`);
   } catch (e) {
@@ -238,6 +260,31 @@ await view("historia", click('#tab-content [data-sub="hist"]'), "#tab-content .s
 await view("czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
 await view("wnioski-skrot", tab("ins"), '[data-pane="top"] .focus');
 await view("wnioski-gra", click('[data-ins="game"]'), '[data-pane="game"]');
+// Podsumowanie, czas i zgadywanie na zmyślonym wyniku dłuższej partii (prawdziwe partie testowe są za krótkie).
+const story = (() => {
+  const sans = "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#".split(" "), c = new Chess(), fens = [c.fen()];
+  const kinds = { 5: "inaccuracy", 14: "mistake", 17: "blunder", 18: "great", 24: "good", 26: "miss", 30: "brilliant" }, best = { 14: "Qxb7", 17: "Qc7", 26: "Qb8+" }, sp = [1, 1, 2, 2, 3, 6, 4, 38, 5, 9, 31, 5, 7, 4, 12, 3, 2];
+  const plies = sans.map((san, i) => { const m = c.move(san); fens.push(c.fen()); return { san: m.san, lan: m.lan, from: m.from, to: m.to, no: 1 + (i >> 1), mine: i % 2 === 0, kind: kinds[i] || (i < 4 ? "book" : "best"), drop: { 14: 12, 17: 34, 26: 24 }[i] || 0, bestSan: best[i] || null, line: best[i] ? [best[i]] : [], sp: sp[i >> 1], clk: 180 - i * 4.8, tl: 180 - i * 4.8, wb: 60, motif: null, why: null, phase: "middle" }; });
+  const evals = fens.map((_, i) => (i < 6 ? 20 : i < 15 ? 160 : i < 18 ? 60 : i < 27 ? 500 : i < 31 ? 250 : 9990)), count = (mine) => Object.fromEntries(["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"].map((k) => [k, plies.filter((p) => p.mine === mine && p.kind === k).length]));
+  return { game: { link: "opera", color: "w", me: "smoke", opp: "Książę", elo: 1500, oppElo: 1480, result: "W", mode: "Blitz", day: "2026-12-01", endTs: 1.78e9 }, r: { fens, plies, evals, best: sans.map(() => "a2a3"), counts: count(true), countsOpp: count(false), accuracy: 88.2, accuracyOpp: 61.4, tcBase: 180, raw: { pv: [], second: fens.map(() => 160) } } };
+})();
+const demo = (fn) => page.evaluate(async ([{ game, r }, fn]) => {
+  const load = (f) => import(new URL(`js/${f}.js`, document.baseURI)), done = () => {};
+  if (fn === "recap") (await load("recap")).openRecap(game, r, { go: done, train: done, watch: done, guess: done, share: async () => done, alive: () => true, done });
+  if (fn === "quiz") (await load("replay")).openReplay(game, r, { quiz: (await load("game-story")).quizOf(r), info: { me: { name: "smoke" }, opp: { name: "Książę" }, title: "Obrona Philidora", result: "Wygrana" }, onAnalyze: done });
+  if (fn === "czas") { const el = document.createElement("div"); el.id = "czas-test"; el.className = "card"; el.innerHTML = (await load("viewer")).timeBox(r, game); document.querySelector("#tab-content").before(el); }
+}, [story, fn]);
+await page.removeLocatorHandler(page.locator(".rc .rc-start"));
+await view("trzy-zdania", () => demo("recap"), ".rc-story li");
+await view("trzy-zdania-zamkniecie", async () => { await click(".rc .rc-start")(); await page.locator(".rc").waitFor({ state: "detached" }); }, "#tab-content");
+await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
+await view("zgadnij-ruch", () => demo("quiz"), ".rp-ask [data-ask]");
+await view("zgadnij-odpowiedz", click(".rp-ask [data-ask]"), ".rp-ask [data-ask=go]");
+await view("zgadnij-koniec", async () => { while (await page.locator(".rp-end.hidden").count()) { const b = page.locator(".rp-ask [data-ask]").first(); if (await b.isVisible()) await b.click(); await page.waitForTimeout(150); } }, ".rp-end");
+await view("zgadnij-zamkniecie", async () => { await click('.rp [data-rp="close"]')(); await page.locator(".rp").waitFor({ state: "detached" }); }, "#tab-content");
+await view("gdzie-uciekl-czas", () => demo("czas"), "#czas-test .tm-bars");
+await view("gdzie-uciekl-czas-koniec", () => page.evaluate(() => document.querySelector("#czas-test").remove()), "#tab-content");
+
 // Powtarzające się błędy: wyniki są zmyślone, bo w partiach testowych nic nie powtarza się dość często.
 const again = (() => {
   const kinds = [["e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#", 6, "fork", "O-O"], ["e4 e5 Nf3 Nc6 Nd4 Nxd4 c3 Nc6 d4 exd4 cxd4 d5", 4, "capture", "Bb5"], ["e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#", 9, "mate", "dxe5"]];
@@ -258,7 +305,7 @@ await view("nawyk-pole", click(".hb-map button"), ".habit .os-list");
 await view("nawyk-pole-zamkniecie", async () => { await click(".habit .os-close")(); await page.locator(".habit").waitFor({ state: "detached" }); }, ".hb-list");
 await view("nawyk-cwiczenie", async () => { await click(".hb-row")(); await click(".hb-train")(); }, ".tr-full .bd");
 await view("nawyk-koniec", async () => { await page.keyboard.press("Escape"); await page.locator(".tr-full").waitFor({ state: "detached" }); await page.evaluate(() => document.querySelector("#nawyki-test").remove()); }, "#tab-content");
-await view("wnioski-wyniki", click('[data-ins="score"]'), '[data-pane="score"]');
+await view("wnioski-wyniki", click('[data-ins="score"]'), '[data-pane="score"] .self');
 await view("nauka-lista", tab("open"), ".learn-pick .ot");
 await view("nauka-gra", click(".learn-pick .ot"), ".learn-play .board");
 await view("nauka-powrot", click('.learn-play [data-act="list"]'), ".learn-pick .ot");

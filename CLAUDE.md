@@ -25,7 +25,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `recap.js`, `recap-data.js` | arkusz podsumowania po analizie (celność, liczniki ocen, przełom); obliczenia z testem |
 | `share.js`, `share-card.js` | link do jednej partii i ruchu (krótki po numerze albo cała partia w linku), z testem; obrazek z wynikiem |
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
-| `show.js`, `show-data.js` | żywa partia na ekranie startowym; ruchy i oceny tej partii, z testem |
+| `show.js`, `show-data.js`, `show-games.js` | żywa partia na ekranie startowym; ustawienie figur z testem; fragmenty partii (wygenerowane: dopisz partię w `tools/partie-start.json` i uruchom `node tools/partie-start.mjs`) |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |

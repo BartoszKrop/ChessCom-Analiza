@@ -33,3 +33,10 @@ export function playOrder(ids, last, rnd = Math.random) {
   if (a.length > 1 && a[0] === last) a.push(a.shift());
   return a;
 }
+
+// Ocena na wąskim pasku obok planszy: od 10 bez części dziesiętnej, żeby się mieściła.
+export function barText(cp) {
+  const a = Math.abs(cp), sign = cp < 0 ? "−" : "+";
+  if (a > 9900) return a < 10000 ? `${cp < 0 ? "−" : ""}M${(10000 - a) / 10}` : cp < 0 ? "0-1" : "1-0";
+  return sign + (a >= 1000 ? Math.round(a / 100) : (a / 100).toFixed(1));
+}

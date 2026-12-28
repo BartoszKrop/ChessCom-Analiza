@@ -1,7 +1,7 @@
 // Film z partii jako plik MP4: rysuje klatki na płótnie i koduje je w przeglądarce (WebCodecs). Zawsze w wyglądzie „Drewno”.
 import { marksFor } from "./marks.js";
 import { winChance } from "./math.js";
-import { piecesAt, square, flipped } from "./show-data.js";
+import { barText, piecesAt, square, flipped } from "./show-data.js";
 import { clockAt, clockText, isKey, pace } from "./replay-data.js";
 import { pieces, WOOD } from "./share-card.js";
 import { mp4 } from "./mp4.js";
@@ -147,7 +147,7 @@ async function painter(clip, { me, opp, title, result, sub }) {
     const h = (S * e) / 100;
     x.save(); x.beginPath(); x.roundRect(BX, Y, BW, S, 4); x.clip(); x.fillStyle = "#fbecca"; x.fillRect(BX, flip ? Y : Y + S - h, BW, h); x.restore();
     const far = Math.abs(cp) > 9900, low = (cp < 0) === flip; // liczba stoi po stronie tego, kto ma przewagę
-    text(x, far ? (Math.abs(cp) < 10000 ? `${cp < 0 ? "−" : ""}M${(10000 - Math.abs(cp)) / 10}` : cp < 0 ? "0-1" : "1-0") : `${cp < 0 ? "−" : "+"}${Math.abs(cp / 100).toFixed(1)}`, BX + BW / 2, low ? Y + S - 12 : Y + 24, `700 17px ${druk}`, cp < 0 ? "#fff3d9" : "#1a1008", "center", BW);
+    text(x, barText(cp), BX + BW / 2, low ? Y + S - 12 : Y + 24, `700 17px ${druk}`, cp < 0 ? "#fff3d9" : "#1a1008", "center", BW);
     [[Y - 66, flip ? 0 : 1], [Y + S + 14, flip ? 1 : 0]].forEach(([y, s]) => {
       const c = clockText(clockAt(clip, n, s));
       if (!c) return;

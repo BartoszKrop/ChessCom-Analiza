@@ -9,6 +9,8 @@ import { recapDue } from "./recap.js";
 import { bigErrors } from "./batch.js";
 import { renderBoard } from "./board.js";
 import { openLayer } from "./layers.js";
+import { guideClosed, guideDue, legendHtml, openGuide } from "./guide.js";
+import { showTips } from "./tips.js";
 
 export let engineMod = null;
 export async function engine() {
@@ -92,6 +94,7 @@ export async function openSfPanel(anchor, g) {
   const dismiss = openLayer(() => (instant ? removePanel(panel) : collapse(panel)));
   panel._dismiss = (now = false) => { instant = now; dismiss(); };
   grow(panel, anchor);
+  if (guideDue()) setTimeout(() => { if (panel.isConnected && !panel.classList.contains("closing")) openGuide(); }, 350); // pierwsza analiza: poradnik wypełnia czas liczenia
   // Przerwana wcześniej głębsza analiza ma pierwszeństwo przed szybką: kończymy ją, zamiast liczyć od nowa płycej.
   const part = depth ? await engine().then((e) => e.partialDepth(g)).catch(() => 0) : 0;
   if (!panel.isConnected) return;
@@ -189,7 +192,9 @@ async function runSf(panel, g, depth = null, fresh = false) {
     if (!saved) { state.analysisRev++; document.dispatchEvent(new Event("do-powtorki")); }
     markSf(g.link, res);
     // Link albo lista błędów prowadzi do konkretnego ruchu: wtedy podsumowanie go nie zasłania.
-    if (!panel.dataset.ply && recapDue(g, res, counted)) view.recap().catch(() => {});
+    // Podsumowanie czeka, aż zamknie się poradnik.
+    const due = !panel.dataset.ply && recapDue(g, res, counted);
+    if (due) guideClosed().then(() => view.recap()).catch(() => {}); else guideClosed().then(() => showTips("viewer"));
   } catch (err) {
     panel.innerHTML = `${headHtml()}<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
   } finally { release?.(); }
@@ -203,7 +208,7 @@ function waitHtml(g, under = `<div class="progress"><div class="bar"></div><span
   renderBoard(board, { fen: START_FEN, flip: g.color === "b" });
   return `${headHtml()}
     <div class="sf-wait"><div class="board">${board.innerHTML}</div>${under}
-      <div class="sf-nav">${["poczatek", "wstecz", "dalej", "koniec"].map((x) => `<button type="button" disabled aria-hidden="true">${uiIcon(x)}</button>`).join("")}</div></div>`;
+      <div class="sf-nav">${["poczatek", "wstecz", "dalej", "koniec"].map((x) => `<button type="button" disabled aria-hidden="true">${uiIcon(x)}</button>`).join("")}</div>${legendHtml()}</div>`;
 }
 
 // Przycisk analizy na karcie partii: po analizie pokazuje celność.

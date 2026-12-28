@@ -41,6 +41,7 @@ export function tabInsights(el, allGames) {
     store.set("insSub", k);
     seg.querySelectorAll("button").forEach((b) => { const on = b.dataset.ins === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     INS_SUBS.forEach(([x]) => pane(x).classList.toggle("hidden", x !== k));
+    el.querySelector(".ins-run").dataset.sub = k;
     if (window.Plotly) pane(k).querySelectorAll(".js-plotly-plot").forEach((c) => window.Plotly.Plots.resize(c));
   };
   seg.addEventListener("click", (e) => { const k = e.target.closest("[data-ins]")?.dataset.ins; if (k) showSub(k); });
@@ -78,12 +79,15 @@ export function tabInsights(el, allGames) {
     const full = rs.filter(enoughMoves), missing = analyzable.length - rs.length;
     if (full.length >= 5) drawFocus(patterns(full));
     drawBill(new Map(rs.map((x) => [x.game.link, x.res])));
-    // Pasek analizy widać tylko wtedy, gdy jest co analizować.
-    runBox.classList.toggle("hidden", !missing && !goBtn.dataset.running);
-    runBox.firstElementChild.textContent = rs.length ? `Przeanalizowane: ${rs.length} z ${plGames(analyzable.length).replace("partie", "partii")}` : "Po analizie Stockfishem zobaczysz też swoje błędy, wzorce i ćwiczenia.";
-    goLabel = `Przeanalizuj ${plGames(missing).replace("partia", "partię")}`;
+    // Gdy wszystko jest policzone, przycisk prowadzi do gotowych wniosków (w samej „Twojej grze” jest zbędny).
+    allDone = !missing;
+    runBox.classList.toggle("hidden", !analyzable.length);
+    runBox.classList.toggle("done", allDone);
+    runBox.firstElementChild.innerHTML = allDone ? "<b>Wszystkie partie przeanalizowane</b><small>Błędy i wzorce z tego miesiąca są gotowe.</small>"
+      : `<b>${rs.length ? `Przeanalizowane: ${rs.length} z ${analyzable.length}` : "Sprawdź, co kosztuje Cię partie"}</b><small>Silnik oceni każdy ruch i pokaże Twoje powtarzające się błędy.</small>`;
+    goLabel = allDone ? "Zobacz moją grę" : `Przeanalizuj ${plGames(missing).replace("partia", "partię")}`;
     if (!goBtn.dataset.running) goBtn.textContent = goLabel;
-    if (!rs.length) { out.innerHTML = `<div class="info">Ten widok wypełni się po analizie partii. Uruchomisz ją przyciskiem powyżej.</div>`; return; }
+    if (!rs.length) { out.innerHTML = `<div class="info">Tu pojawią się Twoje błędy i wzorce, gdy partie będą przeanalizowane. Uruchomisz ją przyciskiem powyżej.</div>`; return; }
     const [eng, prev, older] = await Promise.all([engine().catch(() => null), getPrev().catch(() => []), getOlder().catch(() => [])]);
     if (!eng || tok !== showTok || !out.isConnected) return;
     const paint = () => {
@@ -125,9 +129,12 @@ export function tabInsights(el, allGames) {
     return (await Promise.all(list.map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies);
   };
   const runBox = el.querySelector(".ins-run"), goBtn = runBox.querySelector("button"), prog = el.querySelector(".ins-prog");
-  let goLabel = "";
+  let goLabel = "", allDone = false;
   const runMonth = batchRunner(goBtn, prog, out, () => goLabel, showSaved);
-  goBtn.addEventListener("click", () => runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs)));
+  goBtn.addEventListener("click", () => {
+    if (!goBtn.dataset.running) showSub("game"); // postęp i wnioski są w „Twojej grze”
+    if (goBtn.dataset.running || !allDone) runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs));
+  });
   showSaved();
 
   // Wyniki: przy każdej części najpierw wniosek, pod nim paski.

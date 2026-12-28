@@ -17,6 +17,11 @@ export function pickThreads(isolated = typeof crossOriginIsolated !== "undefined
   return Math.max(1, Math.min(4, cores - 1));
 }
 export let engineThreads = 1;
+// Płytkie szukanie (12) trwa ułamki sekundy, więc wątki jednego silnika tylko na siebie czekają. Na komputerze szybciej idzie
+// kilka osobnych silników, każdy z inną pozycją (w pomiarze dwa takie silniki były ok. 1,7 raza szybsze). Telefon zostaje przy jednym: brakłoby mu pamięci.
+export function pickLanes(cores = navigator.hardwareConcurrency || 2, mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || "") || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent || "")) {
+  return mobile ? 1 : Math.max(1, Math.min(cores >= 12 ? 6 : 4, cores - 1));
+}
 // Ta sama głębokość na komputerze i telefonie; więcej wątków tylko przyspiesza liczenie.
 export const defaultDepth = () => ANALYSIS_DEPTH;
 export const deepDepth = () => DEEP_DEPTH;
@@ -363,8 +368,7 @@ export function tacticOf(fen, san) {
   } catch { return null; }
 }
 
-let worker = null, ready = null, queue = Promise.resolve();
-const listeners = new Set();
+let worker = null, ready = null;
 
 function spawn(file, threads) {
   return new Promise((resolve, reject) => {
@@ -379,7 +383,7 @@ function spawn(file, threads) {
         w.postMessage("isready");
       } else if (line === "readyok") {
         clearTimeout(t);
-        w.onmessage = (ev) => { const l = String(ev.data); listeners.forEach((fn) => fn(l)); };
+        w.onmessage = null;
         resolve(w);
       }
     };
@@ -392,41 +396,64 @@ function start() {
   ready = (async () => {
     const threads = pickThreads();
     if (threads > 1) {
-      try { worker = await spawn("stockfish-18-lite.js", threads); engineThreads = threads; return; } catch { /* wracamy do jednego wątku */ }
+      try { worker = lane(await spawn("stockfish-18-lite.js", threads)); engineThreads = threads; return; } catch { /* wracamy do jednego wątku */ }
     }
-    worker = await spawn("stockfish-18-lite-single.js", 1);
+    worker = lane(await spawn("stockfish-18-lite-single.js", 1));
     engineThreads = 1;
   })();
-  ready.catch(() => { ready = null; worker?.terminate(); worker = null; });
+  ready.catch(() => { ready = null; worker?.end(); worker = null; });
   return ready;
 }
 
 // Ocena pozycji z perspektywy strony na ruchu: {cp | mate, pv, best (UCI), second: {cp | mate} | null}.
-let multipvSet = 1;
-function evaluate(fen, depth, multipv = 1) {
-  const run = () => new Promise((resolve) => {
-    if (multipv !== multipvSet) { worker.postMessage(`setoption name MultiPV value ${multipv}`); multipvSet = multipv; }
-    const lines = {};
-    const on = (line) => {
-      if (line.startsWith("info") && line.includes(" score ")) {
-        const m = line.match(/score (cp|mate) (-?\d+)/);
-        if (m && !line.includes("lowerbound") && !line.includes("upperbound")) {
-          const k = Number((line.match(/ multipv (\d+)/) || [, 1])[1]);
-          const pv = (line.match(/ pv (.+)$/) || [, ""])[1].split(" ").filter(Boolean).slice(0, 6);
-          lines[k] = m[1] === "cp" ? { cp: Number(m[2]), mate: null, pv } : { cp: null, mate: Number(m[2]), pv };
+// Jeden silnik liczy naraz jedną pozycję, następne czekają w jego kolejce.
+function lane(w) {
+  let multipvSet = 1, queue = Promise.resolve();
+  function evaluate(fen, depth, multipv = 1) {
+    const run = () => new Promise((resolve) => {
+      if (multipv !== multipvSet) { w.postMessage(`setoption name MultiPV value ${multipv}`); multipvSet = multipv; }
+      const lines = {};
+      w.onmessage = (ev) => {
+        const line = String(ev.data);
+        if (line.startsWith("info") && line.includes(" score ")) {
+          const m = line.match(/score (cp|mate) (-?\d+)/);
+          if (m && !line.includes("lowerbound") && !line.includes("upperbound")) {
+            const k = Number((line.match(/ multipv (\d+)/) || [, 1])[1]);
+            const pv = (line.match(/ pv (.+)$/) || [, ""])[1].split(" ").filter(Boolean).slice(0, 6);
+            lines[k] = m[1] === "cp" ? { cp: Number(m[2]), mate: null, pv } : { cp: null, mate: Number(m[2]), pv };
+          }
+        } else if (line.startsWith("bestmove")) {
+          w.onmessage = null;
+          resolve({ ...(lines[1] || { cp: 0, mate: null, pv: [] }), best: line.split(" ")[1], second: lines[2] || null, all: lines });
         }
-      } else if (line.startsWith("bestmove")) {
-        listeners.delete(on);
-        resolve({ ...(lines[1] || { cp: 0, mate: null, pv: [] }), best: line.split(" ")[1], second: lines[2] || null, all: lines });
-      }
-    };
-    listeners.add(on);
-    worker.postMessage(`position fen ${fen}`);
-    worker.postMessage(`go depth ${depth}`);
-  });
-  const p = queue.then(run);
-  queue = p.catch(() => {});
-  return p;
+      };
+      w.postMessage(`position fen ${fen}`);
+      w.postMessage(`go depth ${depth}`);
+    });
+    const p = queue.then(run);
+    queue = p.catch(() => {});
+    return p;
+  }
+  return { evaluate, end: () => w.terminate() };
+}
+const evaluate = (...a) => worker.evaluate(...a);
+
+// Silniki do szybkiej analizy. Uruchamiają się przy pierwszym użyciu, a po minucie bezczynności zwalniają pamięć.
+let lanes = null, idle = 0, busy = 0;
+async function withLanes(work) {
+  const n = pickLanes();
+  if (n < 2) { await start(); return work([worker]); }
+  clearTimeout(idle);
+  busy++;
+  try {
+    lanes ||= Promise.allSettled(Array.from({ length: n }, () => spawn("stockfish-18-lite-single.js", 1)))
+      .then((all) => all.filter((x) => x.value).map((x) => lane(x.value)));
+    const list = await lanes;
+    if (!list.length) { lanes = null; await start(); return await work([worker]); }
+    return await work(list);
+  } finally {
+    if (!--busy) idle = setTimeout(() => { const old = lanes; lanes = null; old?.then((l) => l.forEach((x) => x.end())); }, 60000);
+  }
 }
 
 // Przerwanie: nowa analiza (albo cancelAnalysis) unieważnia poprzednią.
@@ -506,11 +533,12 @@ function replay(game) {
 }
 
 // Analiza całej partii. onProgress(done, total). fresh: licz od nowa mimo zapisu (stary zapis znika dopiero po skończeniu). Zwraca null, gdy przerwano.
-export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2, fresh = false } = {}) {
+export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2, fresh = false, engines = null } = {}) {
   const cached = fresh ? null : await cachedAnalysis(game, depth);
   if (cached) return cached;
   const my = token || newToken();
-  await start();
+  if (!engines && depth <= BATCH_DEPTH) return withLanes((list) => analyzeGame(game, { depth, onProgress, token: my, multipv, fresh, engines: list }));
+  if (!engines) { await start(); engines = [worker]; }
   const { fens, moves, rep } = replay(game);
   if (!moves.length) throw new Error("Nie udało się odczytać ruchów tej partii.");
 
@@ -518,25 +546,36 @@ export async function analyzeGame(game, { depth = defaultDepth(), onProgress, to
   const pKey = game.link && cacheSet ? partKey(game.link, depth) : null;
   const part = pKey ? await cacheGet(pKey).catch(() => null) : null;
   const { evals, best, pv, second } = validPart(part, fens.length, multipv) ? part : { evals: [], best: [], pv: [], second: [] };
-  const savePart = () => { if (pKey && evals.length) cacheSet(pKey, { multipv, evals, best, pv, second }); };
+  // Kilka silników kończy pozycje nie po kolei: zapisujemy tylko początek bez dziur.
+  let whole = evals.length, counted = evals.length, next = evals.length;
+  const savePart = () => { if (pKey && whole) cacheSet(pKey, { multipv, evals: evals.slice(0, whole), best: best.slice(0, whole), pv: pv.slice(0, whole), second: second.slice(0, whole) }); };
   if (evals.length) onProgress?.(evals.length, fens.length);
-  for (let i = evals.length; i < fens.length; i++) {
-    if (my.cancelled) { savePart(); return null; }
-    const probe = new Chess(fens[i]);
-    let white, e = { pv: [] };
-    if (probe.isCheckmate()) white = probe.turn() === "w" ? -MATE_CP : MATE_CP;
-    else if (rep[i] || probe.isDraw() || probe.isStalemate()) white = 0;
-    else {
-      e = await evaluate(fens[i], depth, multipv);
-      white = evalToCp(e) * (probe.turn() === "w" ? 1 : -1);
+  const run = async (eng) => {
+    // Kilka silników: każdy bierze po 8 kolejnych pozycji, bo sąsiednie korzystają z tej samej pamięci silnika.
+    let i = 0, end = 0;
+    while (!my.cancelled) {
+      if (i >= end) { i = next; end = next = Math.min(fens.length, next + (engines.length > 1 ? 8 : 1)); }
+      if (i >= fens.length) return;
+      const probe = new Chess(fens[i]);
+      let white, e = { pv: [] };
+      if (probe.isCheckmate()) white = probe.turn() === "w" ? -MATE_CP : MATE_CP;
+      else if (rep[i] || probe.isDraw() || probe.isStalemate()) white = 0;
+      else {
+        e = await eng.evaluate(fens[i], depth, multipv);
+        white = evalToCp(e) * (probe.turn() === "w" ? 1 : -1);
+      }
+      evals[i] = white;
+      second[i] = e.second ? evalToCp(e.second) : null; // z perspektywy strony na ruchu
+      best[i] = e.best && e.best !== "(none)" ? e.best : null;
+      pv[i] = uciToSan(fens[i], e.pv?.length ? e.pv : e.best ? [e.best] : []);
+      while (whole < fens.length && evals[whole] !== undefined) whole++;
+      if (++counted % PART_STEP === 0) savePart();
+      onProgress?.(counted, fens.length);
+      i++;
     }
-    evals.push(white);
-    second.push(e.second ? evalToCp(e.second) : null); // z perspektywy strony na ruchu
-    best.push(e.best && e.best !== "(none)" ? e.best : null);
-    pv.push(uciToSan(fens[i], e.pv?.length ? e.pv : e.best ? [e.best] : []));
-    if ((i + 1) % PART_STEP === 0) savePart();
-    onProgress?.(i + 1, fens.length);
-  }
+  };
+  await Promise.all(engines.map(run));
+  if (whole < fens.length) { savePart(); return null; } // przerwano
 
   const res = buildResult(game, { evals, best, pv, second }, depth);
   if (game.link && cacheSet) {
@@ -697,18 +736,22 @@ export function judgeAlt({ before, after, move, moverWhite, prevFen = null, prev
 }
 
 // Analiza wielu partii po kolei. onProgress(gameIdx, total, posDone, posTotal). Zwraca wyniki (bez przerwanych).
+// Wiele partii naraz: każdy silnik bierze następną partię. onProgress(gotowe, wszystkie, ułamek partii w toku).
 export async function analyzeMany(games, { onProgress, onResult } = {}) {
-  const token = newToken();
-  const out = [];
-  for (let i = 0; i < games.length; i++) {
-    if (token.cancelled) break;
-    let r = null;
-    try {
-      r = await analyzeGame(games[i], { token, depth: BATCH_DEPTH, onProgress: (d, t) => onProgress?.(i, games.length, d, t) });
-    } catch { /* pomijamy partię, której nie da się odczytać */ }
-    if (token.cancelled) break;
-    if (r) { out.push({ game: games[i], res: r }); onResult?.(games[i], r); }
-    onProgress?.(i + 1, games.length, 0, 0);
-  }
-  return { results: out, cancelled: token.cancelled };
+  const token = newToken(), out = [], part = new Map();
+  let next = 0, done = 0;
+  const tell = () => onProgress?.(done, games.length, [...part.values()].reduce((a, b) => a + b, 0));
+  await withLanes((list) => Promise.all(list.map(async (eng) => {
+    while (next < games.length && !token.cancelled) {
+      const i = next++;
+      let r = null;
+      try {
+        r = await analyzeGame(games[i], { token, depth: BATCH_DEPTH, engines: [eng], onProgress: (d, t) => { part.set(i, d / t); tell(); } });
+      } catch { /* pomijamy partię, której nie da się odczytać */ }
+      if (token.cancelled && !r) break;
+      if (r) { out[i] = { game: games[i], res: r }; onResult?.(games[i], r); }
+      part.delete(i); done++; tell();
+    }
+  })));
+  return { results: out.filter(Boolean), cancelled: token.cancelled };
 }

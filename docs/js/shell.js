@@ -1,4 +1,5 @@
 // Szkielet strony: motyw, nagłówek, pasek zakładek i rysowanie wybranej zakładki.
+import { showTips } from "./tips.js";
 import { store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
 import { setMarks, savedAnalysis } from "./analysis.js";
 import { dueCount } from "./training.js";
@@ -177,7 +178,7 @@ export function renderTab({ keep = false } = {}) {
   const reuse = keep && old && old.stamp === stamp && !state.anaPreset;
   if (!reuse) dropPane(key);
   for (const p of panes.values()) p.el.hidden = true;
-  if (reuse) { old.el.hidden = false; return fitCharts(old.el); }
+  if (reuse) { old.el.hidden = false; showTips(state.tab); return fitCharts(old.el); }
 
   const el = document.createElement("div");
   el.className = "pane";
@@ -195,6 +196,7 @@ export function renderTab({ keep = false } = {}) {
   if (!g1.length) return info(el, "Brak partii dla wybranych filtrów.");
   ({ stats: (e, ...a) => tabStatsAll(e, { gen: tabStats, hist: tabHist, time: tabTime }, a), ins: tabInsights, open: tabOpen, ana: tabAnalysis })[state.tab](el, g1);
   fitCharts(el);
+  showTips(state.tab);
 }
 
 export function switchTab(tab) {

@@ -430,6 +430,10 @@ const ADJ = {
   Classical: ["klasyczny", "klasyczna", "klasyczne"], Modern: ["nowoczesny", "nowoczesna", "nowoczesne"], Exchange: ["wymienny", "wymienna", "wymienne"],
   Normal: ["podstawowy", "podstawowa", "podstawowe"], Accelerated: ["przyspieszony", "przyspieszona", "przyspieszone"], Symmetrical: ["symetryczny", "symetryczna", "symetryczne"],
   Open: ["otwarty", "otwarta", "otwarte"], Closed: ["zamknięty", "zamknięta", "zamknięte"], Old: ["stary", "stara", "stare"], Main: ["główny", "główna", "główne"],
+  Spanish: ["hiszpański", "hiszpańska", "hiszpańskie"], Italian: ["włoski", "włoska", "włoskie"], French: ["francuski", "francuska", "francuskie"], English: ["angielski", "angielska", "angielskie"],
+  Scotch: ["szkocki", "szkocka", "szkockie"], Scottish: ["szkocki", "szkocka", "szkockie"], Russian: ["rosyjski", "rosyjska", "rosyjskie"], Dutch: ["holenderski", "holenderska", "holenderskie"], Polish: ["polski", "polska", "polskie"],
+  Hungarian: ["węgierski", "węgierska", "węgierskie"], Yugoslav: ["jugosłowiański", "jugosłowiańska", "jugosłowiańskie"], Indian: ["indyjski", "indyjska", "indyjskie"], Swiss: ["szwajcarski", "szwajcarska", "szwajcarskie"],
+  Berlin: ["berliński", "berlińska", "berlińskie"], Vienna: ["wiedeński", "wiedeńska", "wiedeńskie"], Orthodox: ["ortodoksyjny", "ortodoksyjna", "ortodoksyjne"], Double: ["podwójny", "podwójna", "podwójne"],
   Reversed: ["odwrócony", "odwrócona", "odwrócone"], Deferred: ["opóźniony", "opóźniona", "opóźnione"], Austrian: ["austriacki", "austriacka", "austriackie"],
 };
 // Chess.com bywa bez apostrofów i dwukropków („Kings Pawn Opening Kings Knight Variation”).

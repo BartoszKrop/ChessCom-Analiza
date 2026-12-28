@@ -39,11 +39,13 @@ export function batchRunner(btn, prog, out, idleLabel, show) {
     prog.innerHTML = `<div class="progress"><div class="bar"></div><span>Start…</span></div><div class="info small">Ekran nie zgaśnie do końca analizy. Możesz przerwać w każdej chwili, gotowe partie zostają zapisane.</div>`;
     const release = keepAwake();
     keepStorage();
-    const bar = prog.querySelector(".bar"), lbl = prog.querySelector("span");
+    const began = Date.now(), bar = prog.querySelector(".bar"), lbl = prog.querySelector("span");
     const { results, cancelled } = await eng.analyzeMany(games, {
-      onProgress: (gi, gt, d, t) => {
-        bar.style.width = `${((gi + (t ? d / t : 0)) / gt) * 100}%`;
-        lbl.textContent = t ? `Partia ${gi + 1} z ${gt} · pozycja ${d}/${t}` : `Gotowe ${gi} z ${gt}`;
+      onProgress: (gi, gt, part) => {
+        const all = gi + part, sec = (Date.now() - began) / 1000, left = all > 0 ? (sec / all) * (gt - all) : 0;
+        bar.style.width = `${(all / gt) * 100}%`;
+        // Czas do końca dopiero wtedy, gdy jest z czego go policzyć.
+        lbl.textContent = `Gotowe ${gi} z ${gt}${sec > 5 && all > 0.5 && gi < gt ? ` · jeszcze ${left > 90 ? `ok. ${Math.round(left / 60)} min` : left > 20 ? "ok. minuty" : "chwila"}` : ""}`;
       },
       onResult: (g, r) => markSf(g.link, r),
     }).finally(release);

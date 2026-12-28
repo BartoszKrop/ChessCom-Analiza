@@ -307,6 +307,7 @@ button:active { transform: scale(.97); }
 .show-row { display: flex; justify-content: center; gap: 8px; }
 .show .evalbar { width: 16px; }
 .show .evalbar .fill { bottom: 0; transition: height .6s cubic-bezier(.3, .9, .3, 1); }
+.show .evalbar .fill.flip { top: 0; bottom: auto; }
 .show .bd { width: var(--bok); overflow: visible; }
 .show .bd .sq { cursor: default; }
 .show .bd :is(.pc, .show-hl, .show-bdg) { position: absolute; inset: auto; left: 0; top: 0; width: 12.5%; height: 12.5%; }

@@ -137,6 +137,17 @@ await view("obejrzyj-do-analizy", async () => { await click('.rp-end [data-rp="a
 // Dalej podsumowania kolejnych partii zamykają się same.
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
+// Palec po wykresie przewija partię; przy grubym błędzie jest podpowiedź, a kara odgrywa się dopiero po dotknięciu.
+await view("palec-po-wykresie", async () => {
+  const box = await page.locator(".sf-panel.full .sf-evalchart").boundingBox(), y = box.y + box.height / 2, l = desktop ? 26 : 6, w = box.width - l - (desktop ? 8 : 6);
+  const at = (n) => box.x + l + (w * n) / 11 * (desktop ? 0.98 : 1);
+  await page.mouse.move(at(2), y); await page.mouse.down();
+  for (const n of [4, 6, 8, 10]) { await page.mouse.move(at(n), y); await page.waitForTimeout(60); }
+  await page.mouse.up();
+  await page.locator(".sf-panel.full .punish-cta").waitFor();
+}, ".sf-panel.full .punish-cta");
+await view("kara-za-blad", async () => { await click(".sf-panel.full .punish-cta")(); await page.locator(".punish-end.on").waitFor(); }, ".punish-row button");
+await view("po-karze", async () => { await click('.sf-panel.full .sf-nav [data-nav="first"]')(); for (let i = 0; i < 7; i++) await click('.sf-panel.full [data-nav="prev"].big')(); }, ".sf-panel.full .board");
 // Własny ruch: cała plansza zmienia kolory, nie tylko podświetlenie pól.
 await view("wlasny-ruch", async () => {
   const look = () => page.evaluate(() => { const b = document.querySelector(".sf-panel.full .bd"); const q = getComputedStyle(b.querySelector(".sq.d:not(.hl)")); return getComputedStyle(b).backgroundImage + q.backgroundColor + q.backgroundImage; });
@@ -195,7 +206,7 @@ await view("spozniona-partia-sama-dochodzi", async () => {
   await page.waitForTimeout(1000);
   const before = await page.locator("#a-list:visible .game-card.fresh").count();
   extra = 2;
-  await page.locator('#a-list .game-card.fresh .gc-sf[data-link$="nowa1"]').waitFor({ state: "attached", timeout: 20000 });
+  await page.locator('#a-list .game-card.fresh.in .gc-sf[data-link$="nowa1"]').waitFor({ state: "attached", timeout: 20000 });
   if (before > 1) throw new Error("partia była już wcześniej");
 }, "#a-list .game-card");
 await view("bilans-rywala", click(".gc-name"), ".os .os-score");
@@ -279,6 +290,20 @@ await view("krotki-link", async () => {
   await p.close();
 }, "#tab-content");
 // Ekran w trakcie liczenia: plansza stoi tam, gdzie będzie po analizie, i jest widać legendę.
+await view("pobieranie", async () => {
+  await page.evaluate(async () => {
+    const { knightLoader } = await import("./js/loader.js");
+    const l = (window.__l = knightLoader(0));
+    l.update(7, 10, "Pobieranie smoke: 7 z 10 miesięcy");
+  });
+  await page.waitForTimeout(2500);
+}, ".kn .kn-lcd span");
+await view("pobieranie-koniec", async () => { await page.evaluate(() => window.__l.hide()); await page.locator(".kn").waitFor({ state: "detached" }); }, "#tabs");
+await view("ranking-dobija", async () => {
+  await click('#view [data-view="my"]')(); await tab("stats")();
+  await page.evaluate(async () => (await import("./js/polish.js")).eloRun(["1405", "1430", "1432"]));
+  await page.waitForTimeout(900);
+}, "#elo-cards .elo-d");
 await view("w-trakcie-liczenia", async () => {
   await click('#view [data-view="my"]')();
   await tab("ana")();
@@ -288,7 +313,7 @@ await view("w-trakcie-liczenia", async () => {
   });
   await click(".gc-sf")();
   await page.locator(".sf-panel .sf-runbar").waitFor();
-}, ".sf-panel .legend");
+}, ".sf-panel .mark-legend");
 await view("w-trakcie-anulowane", click(".sf-cancel"), "#tab-content");
 await view("wskazowki", async () => {
   await page.locator(".sf-panel").waitFor({ state: "detached", timeout: 60000 }).catch(() => page.goBack());

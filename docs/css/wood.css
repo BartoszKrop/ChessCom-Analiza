@@ -110,10 +110,10 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] #elo-cards .value { margin: 5px 0 4px; font: 400 1.95rem/1 "Zegar", var(--druk); white-space: nowrap; }
 [data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards .value { font-size: clamp(.92rem, 4.3vw, 1.6rem); }
 /* W „Analizie” i „Debiutach” zegar jest niski: lista partii i plansza są wyżej, a trend i rekord widać w Statystykach. */
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab="ana"]).on) #elo-cards { padding: 9px 12px; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab="ana"]).on) #elo-cards :is(.sub, .ui) { display: none; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab="open"], [data-tab="ana"]).on) #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab="open"], [data-tab="ana"]).on) #elo-cards .value { margin: 0; font-size: 1.3rem; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards { padding: 9px 12px; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards :is(.sub, .ui) { display: none; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .value { margin: 0; font-size: 1.3rem; }
 @media (max-width: 385px) { [data-theme="wood"] #elo-cards .label .ui { display: none; } [data-theme="wood"] #elo-cards .value { font-size: 1.75rem; } }
 @media (min-width: 761px) { [data-theme="wood"] .view-row, [data-theme="wood"] #elo-cards { max-width: 620px; } [data-theme="wood"] .view-row { margin-right: 0; padding-right: 36px; } }
 
@@ -350,7 +350,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .rp-clk { background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 400 1.35rem/1 "Zegar", var(--druk); }
 [data-theme="wood"] .rp-graph { background: #f4deb4; }
 [data-theme="wood"] .rp-graph u { background: #1d0e06; }
-[data-theme="wood"] :is(.rp-ctl button, .rc-watch, .rp-end [data-rp="again"], .sh-ready button, .learn-more, .tree-games):not(.primary) { border: none; border-radius: 7px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1.1rem; }
+[data-theme="wood"] :is(.rp-ctl button, .rc-watch, .rp-end [data-rp="again"], .sh-ready button, .learn-more, .tree-games, .punish-row button):not(.primary) { border: none; border-radius: 7px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1.1rem; }
 [data-theme="wood"] .rp-end { border: none; background: #f4deb4; color: #2a160c; }
 [data-theme="wood"] .rp-end > b { font: 700 1.9rem/1.05 var(--druk); }
 [data-theme="wood"] .rp-side .gc-color { box-shadow: 0 0 0 1.5px var(--na-ciemnym); }
@@ -364,7 +364,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 
 [data-theme="wood"] .rp-list { background: #f4deb4; color: #2a160c; }
 [data-theme="wood"] .rp-list button.on { background: var(--ciemny); color: var(--na-ciemnym); }
-[data-theme="wood"] :is(.gd-page h3, .gd-row b, .legend h4, .ins-run b) { font-family: var(--druk); }
+[data-theme="wood"] :is(.gd-page h3, .gd-row b, .mark-legend h4, .ins-run b) { font-family: var(--druk); }
 [data-theme="wood"] .ins-run { border-radius: 8px; box-shadow: var(--cien); }
 [data-theme="wood"] .tip { --tip: #2c170b; --on-tip: #fbecca; }
 [data-theme="wood"] .tip-ring { border-color: #e9b233; }
@@ -384,3 +384,25 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .gc-sf:not(.done) { background: none; box-shadow: none; color: #7a3614; padding-bottom: 2px; font-size: 1rem; }
 [data-theme="wood"] .gc-sf:not(.done):not(:disabled)::after { content: " ›"; }
 @media (hover: hover) { [data-theme="wood"] .gc-sf:not(.done):hover { background: color-mix(in srgb, var(--mosiadz) 70%, transparent); } }
+[data-theme="wood"] :is(.vh b, .vh em, .punish-cta b, .punish-end b) { font-family: var(--druk); }
+[data-theme="wood"] :is(.vh b, .vh em) { font-size: 1.4rem; }
+[data-theme="wood"] .punish-cta { border: none; background: #f0c9a4; box-shadow: inset 0 -4px 0 #c0693f, 0 2px 3px rgba(40, 18, 2, .4); padding-bottom: 10px; }
+[data-theme="wood"] .kn { background: var(--orzech), var(--ciemny); }
+[data-theme="wood"] .kn-lcd { background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 700 1.1rem/1.2 var(--druk); }
+[data-theme="wood"] .kn-bd i.on { background: var(--zloto); }
+[data-theme="wood"] .kn-bd i.d.on { background: #d19a2b; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="wood"] .game-card.in.loss .gc-res::before { animation: krolPada .7s .5s cubic-bezier(.5, 0, .6, 1.3) backwards; }
+  [data-theme="wood"] .game-card.in.win .gc-res::before { animation: krolWstaje .7s .5s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+}
+@keyframes krolPada { from { transform: none; } }
+@keyframes krolWstaje { from { transform: translateY(9px) rotate(-82deg); } }
+[data-theme="wood"] #elo-cards .elo-d { right: 7px; top: 34px; bottom: auto; font-family: var(--druk); color: #1c4a20; }
+[data-theme="wood"] #elo-cards .elo-d.down { color: #7d1c0c; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .elo-d { top: -10px; right: -4px; bottom: auto; padding: 1px 6px; border-radius: 4px; background: #fff3d9; box-shadow: var(--cien); }
+/* Zegar ma ten sam rozmiar dla jednej osoby i dla dwóch (Moja analiza i Porównanie). */
+[data-theme="wood"] #elo-cards .metric { box-sizing: border-box; height: 90px; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .metric { height: 32px; }
+[data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards .value { line-height: 31px; letter-spacing: -.02em; }
+[data-theme="wood"] #results:has(#view [data-view="compare"].on):has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .value { font-size: clamp(.78rem, 3.5vw, 1.3rem); line-height: 1; }
+@media (max-width: 760px) { [data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards :is(.label, .sub) { font-size: .74rem; letter-spacing: -.01em; } }

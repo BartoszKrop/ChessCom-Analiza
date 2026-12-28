@@ -24,6 +24,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `tab-compare.js` | zakładki porównania z rywalem |
 | `recap.js`, `recap-data.js` | arkusz podsumowania po analizie (celność, liczniki ocen, przełom); obliczenia z testem |
 | `share.js`, `share-card.js` | link do jednej partii i ruchu (krótki po numerze albo cała partia w linku), z testem; obrazek z wynikiem |
+| `punish.js`, `knight.js`, `loader.js` | skutek błędu (mat, strata) i droga skoczka, z testem; okno pobierania partii ze skoczkiem |
 | `guide.js`, `tips.js` | poradnik „Co znaczą znaczki” (sam przy pierwszej analizie) i legenda w czasie liczenia; dymki ze wskazówkami przy pierwszym wejściu (lista miejsc w `TIPS`) |
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
 | `player.js` | plansza z animacjami (ruch, bicie, szach, mat, znaczki) dla ekranu startowego i filmu z partii |

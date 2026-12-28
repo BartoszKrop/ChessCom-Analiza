@@ -2,7 +2,7 @@
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Liczby w kafelkach narastają od zera (tylko zwykłe liczby, np. "3282", "48%", "114.3 h").
-export function countUp(root, sel = ".metric .value") {
+export function countUp(root, sel = ".metric .value", dur = 550) {
   if (reduced()) return;
   root.querySelectorAll(sel).forEach((el) => {
     const m = el.textContent.trim().match(/^(-?\d+(?:[.,]\d+)?)(\s?(?:%|h))?$/);
@@ -10,7 +10,7 @@ export function countUp(root, sel = ".metric .value") {
     const end = parseFloat(m[1].replace(",", "."));
     if (!Number.isFinite(end) || Math.abs(end) < 5) return;
     const dec = (m[1].split(/[.,]/)[1] || "").length, sep = m[1].includes(",") ? "," : ".", unit = m[2] || "";
-    const t0 = performance.now(), dur = 550;
+    const t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
       el.textContent = (end * e).toFixed(dec).replace(".", sep) + unit;
@@ -62,4 +62,26 @@ export function initToTop() {
     const show = scrollY > 700;
     if (show !== on) { on = show; b.classList.toggle("show", show); }
   }, { passive: true });
+}
+
+// Nowa partia: ranking dobija od starej do nowej wartości, a obok na chwilę widać zmianę.
+export const eloValues = () => [...document.querySelectorAll("#elo-cards .value")].map((e) => e.textContent.trim());
+export function eloRun(old) {
+  document.querySelectorAll("#elo-cards .value").forEach((el, i) => {
+    const from = Number(old[i]), to = Number(el.textContent.trim());
+    if (!from || !to || from === to) return;
+    const d = document.createElement("i");
+    d.className = `elo-d ${to > from ? "up" : "down"}`;
+    d.textContent = `${to > from ? "+" : "−"}${Math.abs(to - from)}`;
+    el.closest(".metric").append(d);
+    setTimeout(() => d.remove(), 6000);
+    if (reduced()) return;
+    const t0 = performance.now() + 400;
+    const step = (now) => {
+      const k = Math.max(0, Math.min(1, (now - t0) / 900));
+      el.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
+      if (k < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    step(performance.now());
+  });
 }

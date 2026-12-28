@@ -83,7 +83,7 @@ export function renderHeader() {
       return metric(m, s.current, "", `rekord ${s.peak}${trend}`, MODE_ICON[m]);
     }
     const r = eloSummary(state.rival.games, m);
-    return metric(m, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `rekord ${s?.peak ?? "–"}/${r?.peak ?? "–"}`);
+    return metric(m, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `rekord ${s?.peak ?? "–"}/${r?.peak ?? "–"}`, "", MODE_ICON[m]);
   }).join("");
 }
 

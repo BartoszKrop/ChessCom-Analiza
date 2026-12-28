@@ -660,7 +660,7 @@ body.noscroll #to-top { display: none; }
   .sf-panel.full .sf-wait > .board { grid-area: board; align-self: center; width: var(--bw); margin-left: 34px; }
   .sf-panel.full .sf-wait > .progress { grid-area: chart; margin: 0 0 10px; }
   .sf-panel.full .sf-wait > .sf-runbar { grid-area: tools; margin-top: 8px; }
-  .sf-panel.full .sf-wait > .legend { grid-area: side; margin: 0; min-height: 0; overflow: auto; }
+  .sf-panel.full .sf-wait > .mark-legend { grid-area: side; margin: 0; min-height: 0; overflow: auto; }
 }
 
 /* Przeciąganie figur: podnoszona figura podąża za kursorem lub palcem. */
@@ -1274,13 +1274,13 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .sf-panel .evalbar { width: 28px; }
 
 /* Legenda znaczków w czasie analizy i poradnik przy pierwszej partii (guide.js) */
-.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px 14px; align-content: start; margin-top: 14px; padding: 14px 16px; border-radius: 8px; background: var(--card); }
-.legend h4 { grid-column: 1 / -1; margin: 0; font-size: 1.15rem; }
-.legend h5 { margin: 0 0 4px; font-size: .85rem; color: var(--muted); }
-.legend p { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 5px 0; }
-.legend .bdg { flex: none; margin: 1px 0 0; }
-.legend :is(b, small) { display: block; }
-.legend small { color: var(--muted); line-height: 1.3; }
+.mark-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px 14px; align-content: start; margin-top: 14px; padding: 14px 16px; border-radius: 8px; background: var(--card); }
+.mark-legend h4 { grid-column: 1 / -1; margin: 0; font-size: 1.15rem; }
+.mark-legend h5 { margin: 0 0 4px; font-size: .85rem; color: var(--muted); }
+.mark-legend p { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 5px 0; }
+.mark-legend .bdg { flex: none; margin: 1px 0 0; }
+.mark-legend :is(b, small) { display: block; }
+.mark-legend small { color: var(--muted); line-height: 1.3; }
 .gd-back { z-index: 108; }
 .gd header { min-height: 44px; }
 .gd-dots { display: flex; gap: 7px; }
@@ -1333,3 +1333,54 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 #rival-form .row > input { flex: 1 1 auto; min-width: 0; border-radius: 0 8px 8px 0; }
 #rival-form > button { width: 100%; min-height: 50px; }
 .elo-seg { max-width: 420px; margin-bottom: 10px; }
+
+/* Ocena ruchu pod planszą: znaczek, nazwa, ruch i koszt w jednym wierszu */
+.vh { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; }
+.vh .bdg.bdg { width: 40px; height: 40px; margin: 0; font-size: 20px; }
+.vh .bdg.bdg svg { width: 62%; height: 62%; }
+.vh :is(b, small) { display: block; }
+.vh b { font-size: 1.22rem; line-height: 1.15; color: var(--k); }
+.vh small { font-size: .86rem; font-weight: 400; color: var(--muted); }
+.vh em { font-style: normal; font-weight: 700; font-size: 1.22rem; line-height: 1.1; text-align: right; color: var(--k); }
+.vh em small { font-size: .78rem; }
+.vh-open { font-weight: 400; }
+/* Kara za gruby błąd: tylko podpowiedź, odgrywa się po dotknięciu */
+.punish-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; min-height: 54px; margin: 6px 0 2px; padding: 6px 14px; text-align: left; border: 1.5px solid var(--loss); border-radius: 8px; background: color-mix(in srgb, var(--loss) 12%, var(--card)); color: var(--text); }
+.punish-cta svg { color: var(--loss); }
+.punish-cta :is(b, small) { display: block; line-height: 1.25; }
+.punish-cta b { font-size: 1.08rem; }
+.punish-cta small { color: var(--muted); font-size: .82rem; }
+.punish-end { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; opacity: 0; transition: opacity .3s; }
+.punish-end.on { opacity: 1; }
+.punish-end b { font-size: 1.2rem; color: var(--loss); }
+.punish-end.good b { color: var(--win); }
+@media (max-width: 760px) { .sf-panel.full .sf-info > .punish-cta { order: -2; } }
+.punish-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; }
+.punish-row button { min-height: 44px; }
+/* Palec na wykresie przewija partię */
+.sf-evalchart { cursor: ew-resize; touch-action: pan-y; }
+.sf-evalchart * { touch-action: pan-y !important; }
+.scrub .board *, .scrub .sf-info > * { animation: none !important; }
+/* Pobieranie partii: skoczek (loader.js) */
+.kn-back { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .55); animation: fadeIn .2s; }
+.kn { width: min(100%, 400px); padding: 16px; border-radius: 12px; background: var(--card); box-shadow: 0 16px 44px rgba(0, 0, 0, .5); }
+.kn-lcd { min-height: 48px; display: flex; align-items: center; margin-bottom: 14px; padding: 6px 14px; border-radius: 6px; background: var(--bg); font-weight: 600; }
+.kn-bd { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); }
+.kn-bd i { aspect-ratio: 1; background: var(--sq-light, #ebecd0); transition: background .3s; }
+.kn-bd i.d { background: var(--sq-dark, #779556); }
+.kn-bd i.on { background: color-mix(in srgb, var(--accent) 55%, var(--sq-light, #ebecd0)); }
+.kn-n { position: absolute; width: 12.5%; height: 25%; left: calc(var(--x) * 12.5%); top: calc(var(--y) * 25%); transition: left .22s, top .22s; background: center / contain no-repeat; }
+.kn-n.hop { animation: knHop .22s; }
+@keyframes knHop { 50% { transform: translateY(-16px) scale(1.12); } }
+/* Nowa partia wchodzi na listę, ranking dobija */
+.game-card.in { animation: gcIn .5s cubic-bezier(.2, .9, .3, 1) !important; }
+@keyframes gcIn { from { max-height: 0; min-height: 0; opacity: 0; transform: translateY(-18px); } to { max-height: 90px; } }
+#elo-cards .metric { position: relative; }
+.elo-d { position: absolute; right: 8px; bottom: 6px; font-style: normal; font-weight: 700; animation: gdPop .4s .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.elo-d.up { color: var(--win); } .elo-d.down { color: var(--loss); }
+/* Podsumowanie: znaczki wpadają po kolei */
+@media (prefers-reduced-motion: no-preference) {
+  .rc-row { animation-delay: calc(.25s + var(--i, 0) * .2s) !important; }
+  .rc-row .bdg { animation: gdPop .45s calc(.3s + var(--i, 0) * .2s) cubic-bezier(.3, 1.7, .5, 1) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .kn-n, .game-card.in, .elo-d { animation: none !important; transition: none; } }

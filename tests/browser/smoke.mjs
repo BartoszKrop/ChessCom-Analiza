@@ -114,6 +114,16 @@ await view("podsumowanie", async () => {}, ".rc .rc-row");
 await view("podsumowanie-do-ruchu", click(".rc .rc-row:not(:disabled)"), ".sf-panel.full :is(.sf-brief, .sf-info) .bdg");
 await view("podsumowanie-ponownie", async () => { await click('.sf-panel.full .sf-nav [data-nav="first"]')(); await click('.sf-panel.full [data-nav="recap"]')(); }, ".rc .rc-clock");
 await view("podsumowanie-zamkniecie", async () => { await page.goBack(); await page.locator(".rc").waitFor({ state: "detached" }); }, ".sf-panel.full .board");
+await view("obejrzyj-partie", async () => {
+  await click('.sf-panel.full .sf-nav [data-nav="first"]')();
+  await click('.sf-panel.full [data-nav="watch"]')();
+  await page.waitForFunction(() => Number(document.querySelector("#rp-seek").value) >= 3);
+}, ".rp .rp-ctl");
+await view("obejrzyj-koniec", async () => {
+  await page.locator("#rp-seek").evaluate((s) => { s.value = s.max - 1; s.dispatchEvent(new Event("input", { bubbles: true })); });
+  await click('.rp [data-rp="play"]')();
+}, ".rp-end:not(.hidden) .primary");
+await view("obejrzyj-do-analizy", async () => { await click('.rp-end [data-rp="analyze"]')(); await page.locator(".rp").waitFor({ state: "detached" }); await click('.sf-panel.full .sf-nav [data-nav="first"]')(); }, ".sf-panel.full .board");
 // Dalej podsumowania kolejnych partii zamykają się same.
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");

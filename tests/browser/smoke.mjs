@@ -60,7 +60,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
-await context.addInitScript((t) => { if (t) localStorage.setItem("theme2", t); localStorage.setItem("installDismissed", "1"); }, theme);
+await context.addInitScript((t) => { if (t) localStorage.setItem("theme2", t); localStorage.setItem("installDismissed", "1"); localStorage.setItem("tips", localStorage.getItem("tips") ?? "off"); }, theme);
 let extra = 0;
 await context.route(/https:\/\//, (route) => {
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
@@ -110,7 +110,9 @@ await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
 await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
 await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 // Podsumowanie wyskakuje samo po analizie, prowadzi do ruchu i da się je otworzyć ponownie.
-await view("podsumowanie", async () => {}, ".rc .rc-row");
+await view("poradnik", async () => {}, ".gd .gd-row");
+await view("poradnik-bledy", click('.gd [data-gd="1"]'), ".gd .gd-bar");
+await view("podsumowanie", async () => { for (let i = 0; i < 3; i++) await click('.gd [data-gd="1"]')(); }, ".rc .rc-row");
 await view("podsumowanie-do-ruchu", click(".rc .rc-row:not(:disabled)"), ".sf-panel.full :is(.sf-brief, .sf-info) .bdg");
 await view("podsumowanie-ponownie", async () => { await click('.sf-panel.full .sf-nav [data-nav="first"]')(); await click('.sf-panel.full [data-nav="recap"]')(); }, ".rc .rc-clock");
 await view("podsumowanie-zamkniecie", async () => { await page.goBack(); await page.locator(".rc").waitFor({ state: "detached" }); }, ".sf-panel.full .board");
@@ -238,6 +240,7 @@ await view("link-do-ruchu", async () => {
   const { encodeShare } = await import("../../docs/js/share.js");
   const code = await encodeShare({ color: "w", result: "W", opp: "kolega", pgn: "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#", platform: "Chess.com", mode: "Blitz" }, "autor", 5);
   const other = await context.browser().newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  await other.addInitScript(() => localStorage.setItem("guideSeen", "1"));
   const p = await other.newPage();
   p.on("pageerror", (e) => errors.push(`[link-do-ruchu] ${e.message}`));
   await p.goto(`${base}#partia=${code}`);
@@ -274,6 +277,26 @@ await view("krotki-link", async () => {
   if (shots) await p.screenshot({ path: `${shots}/krotki-link.png` });
   await p.close();
 }, "#tab-content");
+// Ekran w trakcie liczenia: plansza stoi tam, gdzie będzie po analizie, i jest widać legendę.
+await view("w-trakcie-liczenia", async () => {
+  await click('#view [data-view="my"]')();
+  await tab("ana")();
+  await page.evaluate(async () => {
+    const { state } = await import(document.querySelector('script[src*="app.js"]').src.replace(/app\.js.*/, "ui.js") + document.querySelector('script[src*="app.js"]').src.match(/\?.*/)[0]);
+    state.nextSfDepth = 20;
+  });
+  await click(".gc-sf")();
+  await page.locator(".sf-panel .sf-runbar").waitFor();
+}, ".sf-panel .legend");
+await view("w-trakcie-anulowane", click(".sf-cancel"), "#tab-content");
+await view("wskazowki", async () => {
+  await page.locator(".sf-panel").waitFor({ state: "detached", timeout: 60000 }).catch(() => page.goBack());
+  await click(".settings summary")(); await click("#reset-tips")();
+  await page.locator(".tip").waitFor();
+}, ".tip p");
+await view("wskazowki-druga", click(".tip button"), ".tip p");
+await view("wskazowki-wnioski", async () => { await click(".tip button")(); await tab("ins")(); await page.locator(".tip").waitFor(); }, ".tip p");
+await view("wskazowki-koniec", async () => { await page.keyboard.press("Escape"); await page.locator(".tip").waitFor({ state: "detached" }); await page.evaluate(() => localStorage.setItem("tips", "off")); }, "#tab-content");
 await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
 await view("motyw-chesscom", async () => { await click(".settings summary")(); await page.selectOption("#theme", "chesscom"); await click(".settings summary")(); }, "#tab-content > *");
 await view("motyw-drewno", async () => { await click(".settings summary")(); await page.selectOption("#theme", "wood"); await click(".settings summary")(); }, "#tab-content > *");

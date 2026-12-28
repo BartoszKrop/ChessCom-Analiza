@@ -4,8 +4,9 @@ import { openShareSheet } from "./share-sheet.js";
 import { openLayer } from "./layers.js";
 import { keepAwake } from "./awake.js";
 import { KIND, badge } from "./analysis.js";
+import { showTips } from "./tips.js";
 import { winChance } from "./math.js";
-import { createPlayer } from "./player.js";
+import { calm, createPlayer } from "./player.js";
 import { clipOf, clockAt, clockText, isKey, pace } from "./replay-data.js";
 
 const SPEEDS = [1, 2, 0.5];
@@ -40,9 +41,13 @@ export function openReplay(g, r, { info, onAnalyze, cta = "", done = () => {} })
       <button type="button" data-rp="key+" aria-label="Następny ważny ruch" title="Następny ważny ruch">${uiIcon("dalej", 22)}</button>
       <button type="button" data-rp="speed" aria-label="Szybkość"></button>
     </div>
+    <div class="rp-list" aria-label="Ruchy">${Array.from({ length: Math.ceil((len + clip.from) / 2) }, (_, row) => {
+      const cell = (j) => (j >= 0 && j < len ? `<button type="button" data-n="${j + 1}">${esc(clip.sans[j])}${badge(clip.kinds[j], "sm")}</button>` : "<span></span>");
+      return `<i>${row + 1}.</i>${cell(row * 2 - clip.from)}${cell(row * 2 + 1 - clip.from)}`;
+    }).join("")}</div>
     <div class="rp-end hidden"><b class="${esc(g.result || "")}">${esc(info.result)}</b><p></p><div><button type="button" data-rp="again">${uiIcon("powrot", 18)} Jeszcze raz</button><button type="button" data-rp="analyze" class="primary">${cta ? "Zobacz analizę" : "Do analizy"}</button></div><button type="button" data-rp="${cta ? "close" : "share"}" class="link-btn">${cta || "Udostępnij film"}</button></div>`;
   document.body.append(root);
-  const q = (s) => root.querySelector(s), bd = q(".bd"), seek = q("#rp-seek"), endBox = q(".rp-end");
+  const q = (s) => root.querySelector(s), bd = q(".bd"), seek = q("#rp-seek"), endBox = q(".rp-end"), list = q(".rp-list");
   const player = createPlayer({ bd, fill: q(".fill"), bar: q(".evalbar span") });
   const num = (v) => (typeof v === "number" ? v.toFixed(1).replace(".", ",") : "–");
   const best = ["brilliant", "great"].map((k) => [k, r.counts?.[k] || 0]).filter(([, n]) => n).map(([k, n]) => `<span>${badge(k)} ${n}</span>`).join("");
@@ -61,6 +66,11 @@ export function openReplay(g, r, { info, onAnalyze, cta = "", done = () => {} })
     q('[data-rp="play"]').setAttribute("aria-label", playing ? "Pauza" : "Graj");
     q('[data-rp="speed"]').textContent = `${String(speed).replace(".", ",")}×`;
     clocks();
+    if (!list.offsetParent) return; // lista jest tylko na komputerze
+    list.querySelector(".on")?.classList.remove("on");
+    const on = list.querySelector(`[data-n="${player.n}"]`);
+    on?.classList.add("on");
+    list.scrollTo({ top: on ? on.offsetTop - list.clientHeight / 2 : 0, behavior: calm.matches ? "auto" : "smooth" });
   };
   const show = (n) => { endBox.classList.add("hidden"); player.show(n, true, Math.min(330, (pace(clip, n) * 0.38) / speed)); paint(); };
   const tick = () => {
@@ -94,7 +104,8 @@ export function openReplay(g, r, { info, onAnalyze, cta = "", done = () => {} })
   };
   root.addEventListener("click", (e) => {
     e.stopPropagation();
-    const b = e.target.closest("[data-rp]");
+    const b = e.target.closest("[data-rp]"), mv = e.target.closest("[data-n]");
+    if (mv) return jump(Number(mv.dataset.n));
     if (b) act[b.dataset.rp]();
     else if (e.target.closest(".bd")) act.play(); // stuknięcie w planszę: pauza
   });
@@ -111,4 +122,5 @@ export function openReplay(g, r, { info, onAnalyze, cta = "", done = () => {} })
   player.load(clip);
   paint(); tick();
   root.focus({ preventScroll: true });
+  showTips("film", 1200);
 }

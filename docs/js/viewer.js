@@ -9,6 +9,8 @@ import { Chess } from "../vendor/chess.js";
 import { punishLine, trainingItems, startTrainer } from "./trainer.js";
 import { renderBoard, pickPromotion } from "./board.js";
 import { openRecap } from "./recap.js";
+import { openGuide } from "./guide.js";
+import { showTips } from "./tips.js";
 import { openReplay } from "./replay.js";
 import { myNick, openShareSheet, send, shareUrl } from "./share-sheet.js";
 import { checkAlt, saveResult, trainMark } from "./training.js";
@@ -71,6 +73,7 @@ function summaryTable(r, g) {
   return `<table class="sf-sum"><thead><tr><th></th><th class="num">${esc(who.me)}</th><th class="num">${esc(who.opp)}</th></tr></thead>
     <tbody><tr class="acc"><td>Celność</td><td class="num">${num(r.accuracy)}%</td><td class="num">${num(r.accuracyOpp)}%</td></tr>
     <tr class="acc2" title="Średnia strata na ruch w setnych piona (ACPL). Im mniej, tym lepiej."><td>Strata na ruch</td><td class="num">${v(me.all.acpl)}</td><td class="num">${v(op.all.acpl)}</td></tr>${rows}</tbody></table>
+    <div class="info small"><button type="button" class="link-btn" data-nav="guide">Co znaczą te znaczki?</button></div>
     ${g.shared ? "" : `<table class="sf-sum sf-sit" title="Celność · strata na ruch (ACPL) wg oceny silnika przed ruchem, z Twojej perspektywy: prowadzisz od +1,0, przegrywasz od −1,0"><thead><tr><th>Celność · ACPL</th><th class="num">Ty</th><th class="num">Rywal</th></tr></thead><tbody>${sit}</tbody></table>
     <div class="info small">Sytuacja z Twojej perspektywy (ocena silnika przed ruchem): „Prowadzisz” = Ty od +1,0, a rywal gra wtedy w gorszej pozycji; „Przegrywasz” odwrotnie. Obie kolumny opisują te same pozycje. ACPL w setnych piona, mniej = lepiej.</div>`}<div class="sf-kindhelp hidden"></div>`;
 }
@@ -516,7 +519,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     go: (i) => { setTab("move"); go(i); }, train, watch,
     alive: () => !signal.aborted && panel.isConnected && !panel.classList.contains("closing"),
     share: (ply) => prepareShare(g, r, ply),
-    done: () => panel.focus({ preventScroll: true }),
+    done: () => { panel.focus({ preventScroll: true }); showTips("viewer"); },
   });
   let animate = false;
   function go(i) { vr = null; sel = null; const n = Math.max(0, Math.min(N, i)); animate = n === cur + 1; cur = n; update(); animate = false; }
@@ -633,6 +636,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     const b = e.target.closest("[data-nav], [data-p]");
     if (!b) return;
     if (b.dataset.nav === "share") return openShareSheet(g, r, { ply: vr ? vr.base : cur, info: filmInfo(g, r), done: () => panel.focus({ preventScroll: true }) });
+    if (b.dataset.nav === "guide") return openGuide().then(() => panel.focus({ preventScroll: true }));
     if (b.dataset.nav === "var") return openVar(Number(b.dataset.base));
     if (b.dataset.nav === "punish") return openPunish(Number(b.dataset.base));
     if (b.dataset.nav === "try") return openTry(Number(b.dataset.base));

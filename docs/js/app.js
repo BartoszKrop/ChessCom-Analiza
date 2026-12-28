@@ -5,6 +5,8 @@ import { renderTab, applyTheme, savedTheme, renderResults, switchTab } from "./s
 import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
 import { openSfPanel } from "./analysis.js";
+import { openGuide } from "./guide.js";
+import { resetTips, showTips } from "./tips.js";
 import { decodeShare, decodeFilm, parseShort, SHARE_PREFIX, SHORT_PREFIX, FILM_PREFIX } from "./share.js";
 import { resultOf } from "./replay-data.js";
 import { watchGame } from "./viewer.js";
@@ -157,6 +159,8 @@ async function init() {
   setScope(scope);
   if (q.get("platform2")) $("#p2-plat").value = q.get("platform2") === "Lichess" ? "Lichess" : "Chess.com";
   if (q.get("user2")) $("#p2-nick").value = q.get("user2");
+  $("#show-guide").addEventListener("click", () => { document.querySelector(".settings").open = false; openGuide(); });
+  $("#reset-tips").addEventListener("click", () => { resetTips(); document.querySelector(".settings").open = false; toast("Wskazówki pojawią się znowu"); if (state.data) showTips(state.tab); });
   const auto = $("#auto-latest");
   auto.checked = store.get("autoLatest", "1") !== "0";
   auto.addEventListener("change", () => { store.set("autoLatest", auto.checked ? "1" : "0"); state.latestSession = null; });

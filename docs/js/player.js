@@ -2,7 +2,7 @@
 // Używają go ekran startowy (show.js) i „Obejrzyj partię” (replay.js). Kiedy leci który ruch, decydują tamte pliki.
 import { KIND, badge } from "./analysis.js";
 import { winChance } from "./math.js";
-import { piecesAt, square, moveName, flipped } from "./show-data.js";
+import { barText, piecesAt, square, moveName, flipped } from "./show-data.js";
 
 // Jak wchodzi znaczek: zysk wyrasta od dołu, błąd spada z góry, klucz się przekręca, poświęcenie strzela iskrami.
 const MOVE_IN = { best: "gain", excellent: "gain", good: "gain", book: "book", great: "great", brilliant: "brilliant" };
@@ -74,8 +74,7 @@ export function createPlayer({ bd, fill, name, score, bar }) {
     if (pin) { const old = pin; pin = null; old.classList.add("out"); setTimeout(() => old.remove(), 200); }
     fill.style.height = `${winChance(cp)}%`;
     if (bar) {
-      const mate = Math.abs(cp) > 9900;
-      bar.textContent = mate ? (Math.abs(cp) < 10000 ? `${cp < 0 ? "−" : ""}M${(10000 - Math.abs(cp)) / 10}` : cp < 0 ? "0-1" : "1-0") : `${cp < 0 ? "−" : "+"}${Math.abs(cp / 100).toFixed(1)}`;
+      bar.textContent = barText(cp);
       bar.className = `${cp < 0 ? "b" : "w"} ${(cp < 0) === flipped(g) ? "low" : "high"}`; // liczba stoi po stronie tego, kto ma przewagę
     }
     if (!name) return;

@@ -666,7 +666,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .game-pick label { min-width: 0; }
 .game-pick input, .game-pick select { width: 100%; min-width: 0; }
 .gp-more { display: contents; }
-.gp-mode { grid-column: span 3; display: grid; gap: 4px; min-width: 0; max-width: 460px; font-size: .85rem; color: var(--muted); }
+.gp-mode { grid-column: span 2; display: grid; gap: 4px; min-width: 0; max-width: 460px; font-size: .85rem; color: var(--muted); }
 .gp-mode.hidden { display: none; }
 .gp-toggle { display: none; }
 .gp-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }

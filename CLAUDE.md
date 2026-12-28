@@ -26,6 +26,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `share.js`, `share-card.js` | link do jednej partii i ruchu (krótki po numerze albo cała partia w linku), z testem; obrazek z wynikiem |
 | `punish.js`, `knight.js`, `loader.js` | skutek błędu (mat, strata) i droga skoczka, z testem; okno pobierania partii ze skoczkiem |
 | `guide.js`, `tips.js` | poradnik „Co znaczą znaczki” (sam przy pierwszej analizie) i legenda w czasie liczenia; dymki ze wskazówkami przy pierwszym wejściu (lista miejsc w `TIPS`) |
+| `habits.js`, `habits-view.js` | powtarzające się błędy: grupy, mapa pól, okoliczności, ciąg do błędu, seria bez błędu (z testem); ich widok w „Twojej grze” i arkusz jednego błędu |
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
 | `player.js` | plansza z animacjami (ruch, bicie, szach, mat, znaczki) dla ekranu startowego i filmu z partii |
 | `replay.js`, `replay-data.js` | „Obejrzyj partię”: film z przeanalizowanej partii; tempo i zegary z testem |

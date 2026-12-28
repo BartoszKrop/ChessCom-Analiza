@@ -9,6 +9,7 @@ import { css, plot, chartBox } from "./charts.js";
 import { PHASES } from "./viewer.js";
 import { versusRivals, thinking, blindSpots } from "./deep.js";
 import { patterns } from "./insights.js";
+import { renderHabits } from "./habits-view.js";
 
 export function batchBox(el, getList) {
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch">
@@ -200,6 +201,8 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
     ${month ? "" : metric("Partie", n)}${metric("Średnia celność", `${num(avg((x) => x.res.accuracy))}%`, `rywale ${num(avg((x) => x.res.accuracyOpp))}%`)}
     ${metric(month ? "Grube / partię" : "Grube błędy / partię", num(avg((x) => bigErrors(x.res))), `rywale ${num(avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0)))}`)}${metric("Błędy / partię", num(avg((x) => x.res.mistakes)), `rywale ${num(avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0)))}`)}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
+
+  if (month) renderHabits(out, spotResults.filter(enoughMoves));
 
   // Celność w kolejnych partiach + średnia krocząca z 5.
   const acc = rs.map((x) => x.res.accuracy);

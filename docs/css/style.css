@@ -1449,3 +1449,48 @@ body:has(#start:not(.hidden)) .set-acc { display: none; }
   html:not([data-theme="own"]) .profile { margin: 0 0 8px; }
   html:not([data-theme="own"]) .profile-actions { margin-right: 38px; }
 }
+
+/* Powtarzające się błędy */
+.hb-list { display: grid; gap: 10px; }
+.hb-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px 12px 12px; border: none; border-radius: 8px; background: var(--card); color: var(--text); text-align: left; }
+.hb-n { display: grid; place-items: center; height: 48px; border-radius: 6px; background: var(--loss); color: #fff; font-size: 1.6rem; }
+.hb-row > span > b { display: block; font-size: 1.02rem; line-height: 1.25; }
+.hb-row small, .habit small, .hb-when small { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; }
+.hb-row .chev { font-size: 1.4rem; color: var(--accent); }
+.hb-dots { display: flex; gap: 3px; margin: 6px 0 4px; }
+.hb-dots i { flex: 0 1 16px; height: 7px; border-radius: 2px; background: color-mix(in srgb, var(--win) 55%, var(--card)); }
+.hb-dots i.hit { background: var(--loss); }
+.hb-map { max-width: 440px; }
+.hb-map .sq button { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; box-shadow: none; background: color-mix(in srgb, var(--loss) var(--heat), transparent); color: #fff; font-size: 1.05rem; font-weight: 700; }
+.hb-when { padding: 4px 14px 10px; }
+.hb-when button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; width: 100%; padding: 12px 0; border: none; border-radius: 0; background: none; box-shadow: none; color: var(--text); text-align: left; }
+.hb-when button + button { border-top: 1px solid var(--grid); }
+.hb-when button > b { font-size: 1.6rem; }
+.hb-bar { position: relative; grid-column: 1 / -1; height: 10px; border-radius: 3px; background: var(--grid); }
+.hb-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--loss); }
+.hb-bar u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--text); }
+.hb-chain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; width: 100%; padding: 16px 12px; border: none; color: var(--text); text-align: center; }
+.hb-chain span { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; }
+.hb-chain span + span::before { content: ""; position: absolute; top: 17px; right: calc(50% + 24px); width: calc(100% - 40px); height: 3px; background: var(--accent); }
+.hb-chain i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; font-style: normal; font-weight: 700; }
+.hb-chain span:last-of-type i { background: var(--loss); }
+.hb-chain b { font-size: .95rem; line-height: 1.25; }
+.hb-chain small { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; font-weight: 400; line-height: 1.4; }
+.hb-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hb-three button { display: grid; gap: 4px; min-width: 0; min-height: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--text); text-align: left; opacity: 1; }
+.hb-three b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.hb-bd { display: block; }
+.hb-bd .bd { pointer-events: none; }
+.hb-bd :is(.cf, .cr) { display: none !important; }
+.hb-tip { display: flex; gap: 10px; margin: 14px 0; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.hb-tip svg { flex: none; margin-top: 2px; color: var(--accent); }
+.hb-run { display: flex; align-items: center; gap: 12px; }
+.hb-run > b { font-size: 2.6rem; line-height: 1; }
+.hb-path { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; max-width: 400px; margin: 10px 0 0; }
+.hb-path i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--win) 45%, var(--card)); font-style: normal; font-size: 1.25rem; line-height: 1; color: var(--text); }
+.hb-path i.hit { background: var(--loss); color: #fff; }
+.rc-habit { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 10px; padding: 10px 14px; border: none; border-radius: 8px; background: var(--loss); color: #fff; text-align: left; box-shadow: none; }
+.rc-habit small { display: block; opacity: .9; font-size: .85rem; font-weight: 400; }
+.habit .os-list button > :first-child { flex: none; }
+/* Nic z treści (cienie, opisy wykresów, animacje) nie poszerza strony na telefonie. */
+@media (max-width: 760px) { main { overflow-x: clip; overflow-clip-margin: 0; } }

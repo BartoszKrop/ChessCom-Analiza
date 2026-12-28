@@ -1,10 +1,12 @@
 // Podsumowanie partii: arkusz po skończonej analizie (celność obu stron, liczba świetnych ruchów i błędów, przełom).
 import { state, store, esc, num, uiIcon } from "./ui.js";
 import { openLayer } from "./layers.js";
-import { badge, KIND, moveLabel, savedAccuracy } from "./analysis.js";
+import { badge, KIND, moveLabel, savedAccuracy, savedAnalysis } from "./analysis.js";
 import { trainingItems } from "./trainer.js";
 import { tReason } from "./i18n.js";
 import { countUp } from "./polish.js";
+import { returned } from "./habits.js";
+import { openHabit } from "./habits-view.js";
 import { recapRows, recapNote, turningPoint } from "./recap-data.js";
 
 // Zapisana analiza pokazuje podsumowanie tylko przy pierwszym otwarciu partii (pamiętamy ostatnie 300).
@@ -35,6 +37,15 @@ async function pastAccuracy(g) {
   return all.filter((x) => typeof x === "number");
 }
 
+// Czy błąd z tej partii wrócił po raz kolejny: sprawdzamy zapisane analizy z ostatnich 30 partii.
+async function habitAgain(g, r) {
+  const past = (state.data?.games || []).filter((x) => x.link && x.link !== g.link && (x.endTs || 0) <= (g.endTs || Infinity)).slice(-30);
+  const all = await Promise.all(past.map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })));
+  const results = [...all.filter((x) => x.res?.plies), { game: g, res: r }], hit = returned(results, g.link);
+  return hit && { ...hit, results };
+}
+const NTH = { 3: "Trzeci", 4: "Czwarty", 5: "Piąty", 6: "Szósty", 7: "Siódmy", 8: "Ósmy", 9: "Dziewiąty", 10: "Dziesiąty" };
+
 // go(ruch) przechodzi do ruchu w analizie, train() zaczyna ćwiczenie błędów; alive() mówi, czy okno analizy jeszcze jest.
 export async function openRecap(g, r, { go, train, watch, share, alive, done }) {
   const note = g.shared ? null : recapNote(r, g.result, await pastAccuracy(g));
@@ -64,6 +75,14 @@ export async function openRecap(g, r, { go, train, watch, share, alive, done }) 
   const close = openLayer(() => { root.remove(); done(); });
   root.querySelector(".os").focus({ preventScroll: true });
   countUp(root, ".rc-acc b", 1200);
+  if (!g.shared) habitAgain(g, r).then((x) => {
+    if (!x || !root.isConnected) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "rc-habit";
+    b.innerHTML = `<span><small>${NTH[x.n] ? `${NTH[x.n]} raz` : `${x.n}. raz`} to samo</small><b>${esc(x.habit.label)}</b></span>${uiIcon("dalej")}`;
+    b.addEventListener("click", (e) => { e.stopPropagation(); openHabit(x.habit, x.results, { inGame: true }); });
+    root.querySelector(".rc-watch").before(b);
+  }).catch(() => {});
   const ready = share(note?.ply || r.plies.length); // plansza na obrazku: najładniejszy ruch albo koniec partii
   root.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
   root.addEventListener("click", (e) => {

@@ -36,7 +36,7 @@ async function pastAccuracy(g) {
 }
 
 // go(ruch) przechodzi do ruchu w analizie, train() zaczyna ćwiczenie błędów; alive() mówi, czy okno analizy jeszcze jest.
-export async function openRecap(g, r, { go, train, share, alive, done }) {
+export async function openRecap(g, r, { go, train, watch, share, alive, done }) {
   const note = g.shared ? null : recapNote(r, g.result, await pastAccuracy(g));
   if (!alive() || document.querySelector(".rc-back")) return;
   store.set(SEEN, JSON.stringify([g.link, ...seen().filter((x) => x !== g.link)].slice(0, 300)));
@@ -57,7 +57,8 @@ export async function openRecap(g, r, { go, train, share, alive, done }) {
     ${note ? `<p class="rc-note">${noteText(note, r, g.result)}</p>` : ""}
     <div class="rc-rows">${rows}</div>
     ${kp ? `<button type="button" class="rc-key" data-go="${key}">${badge(kp.kind)}<span><small>Przełom partii</small><b>${esc(moveLabel(kp, key - 1))}</b> ${esc(g.shared ? (kp.mine ? g.me : g.opp) : kp.mine ? "Twój ruch" : "ruch rywala")}, −${Math.round(kp.drop)}% szans</span>${uiIcon("dalej")}</button>` : ""}
-    <div class="rc-actions">${items ? `<button type="button" class="rc-train">${uiIcon("cel", 18)} Ćwicz błędy (${items})</button>` : ""}<button type="button" class="primary rc-start">Zobacz partię</button></div>
+    <button type="button" class="rc-watch">${uiIcon("film", 20)} Obejrzyj partię</button>
+    <div class="rc-actions">${items ? `<button type="button" class="rc-train">${uiIcon("cel", 18)} Ćwicz błędy (${items})</button>` : ""}<button type="button" class="primary rc-start">Do analizy</button></div>
   </div>`;
   document.body.appendChild(root);
   const close = openLayer(() => { root.remove(); done(); });
@@ -68,6 +69,7 @@ export async function openRecap(g, r, { go, train, share, alive, done }) {
   root.addEventListener("click", (e) => {
     if (e.target.closest(".rc-share")) return void ready.then((send) => send());
     if (e.target === root || e.target.closest(".os-close, .rc-start")) return close();
+    if (e.target.closest(".rc-watch")) { close(); return watch(); }
     if (e.target.closest(".rc-train")) { close(); return train(); }
     const b = e.target.closest("[data-go]");
     if (b) { close(); go(Number(b.dataset.go)); }

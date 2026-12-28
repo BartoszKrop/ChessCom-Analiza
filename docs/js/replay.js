@@ -1,0 +1,113 @@
+// „Obejrzyj partię”: przeanalizowana partia jako film na pełnym ekranie. Zwykłe ruchy lecą szybko, przy ważnych zwalnia.
+import { store, esc, uiIcon } from "./ui.js";
+import { openLayer } from "./layers.js";
+import { keepAwake } from "./awake.js";
+import { KIND, badge } from "./analysis.js";
+import { winChance } from "./math.js";
+import { createPlayer } from "./player.js";
+import { clipOf, clockAt, clockText, isKey, pace } from "./replay-data.js";
+
+const SPEEDS = [1, 2, 0.5];
+
+// names: podpisy graczy, result: tekst na koniec, onAnalyze(n): przejście do ruchu w analizie.
+export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) {
+  const clip = clipOf(g, r), len = clip.moves.length;
+  if (!len || document.querySelector(".rp")) return;
+  let playing = true, timer = 0, speed = Number(store.get("replaySpeed", "1")) || 1;
+
+  const side = (cls, name, elo, own) => `<div class="rp-side ${cls}"><span class="gc-color ${own}" aria-hidden="true"></span><b>${esc(name)}</b>${elo ? `<small>${elo}</small>` : ""}<span class="rp-clk"></span></div>`;
+  // Wykres szans od strony gracza, z kropkami przy ważnych ruchach; służy też do przewijania.
+  const me = (cp) => (g.color === "b" ? 100 - winChance(cp) : winChance(cp));
+  const x = (i) => (i / len) * 100, pts = clip.evals.map((cp, i) => `${x(i).toFixed(2)},${(100 - me(cp)).toFixed(1)}`);
+  const dots = clip.kinds.map((k, i) => (isKey(k) ? `<i style="left:${x(i + 1)}%;top:${100 - me(clip.evals[i + 1])}%;background:${KIND[k].color}"></i>` : "")).join("");
+
+  const root = document.createElement("div");
+  root.className = "rp";
+  root.tabIndex = -1;
+  root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Obejrzyj partię");
+  root.innerHTML = `
+    <header><b>${esc(names.title)}</b><button type="button" data-rp="close" aria-label="Zamknij" title="Zamknij">${uiIcon("zamknij", 22)}</button></header>
+    ${side("opp", names.opp, g.oppElo, g.color === "w" ? "b" : "w")}
+    <div class="show"><div class="show-row"><div class="evalbar"><div class="fill"></div></div><div class="bd" aria-hidden="true"></div></div></div>
+    ${side("me", names.me, g.elo, g.color)}
+    <div class="show-lcd" aria-live="off"><b></b><span></span></div>
+    <div class="rp-graph"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0,100 L${pts.join(" L")} L100,100z"/><path class="mid" d="M0,50H100"/><path class="line" d="M${pts.join(" L")}"/></svg>${dots}<u></u>
+      <input type="range" id="rp-seek" min="0" max="${len}" step="1" value="0" aria-label="Ruch"></div>
+    <div class="rp-ctl">
+      <button type="button" data-rp="start" aria-label="Od początku" title="Od początku">${uiIcon("poczatek", 22)}</button>
+      <button type="button" data-rp="key-" aria-label="Poprzedni ważny ruch" title="Poprzedni ważny ruch">${uiIcon("wstecz", 22)}</button>
+      <button type="button" data-rp="play" class="primary"></button>
+      <button type="button" data-rp="key+" aria-label="Następny ważny ruch" title="Następny ważny ruch">${uiIcon("dalej", 22)}</button>
+      <button type="button" data-rp="speed" aria-label="Szybkość"></button>
+    </div>
+    <div class="rp-end hidden"><b class="${esc(g.result || "")}">${esc(result)}</b><p></p><div><button type="button" data-rp="again">${uiIcon("powrot", 18)} Jeszcze raz</button><button type="button" data-rp="analyze" class="primary">Do analizy</button></div></div>`;
+  document.body.append(root);
+  const q = (s) => root.querySelector(s), bd = q(".bd"), seek = q("#rp-seek"), endBox = q(".rp-end");
+  const player = createPlayer({ bd, fill: q(".fill"), name: q(".show-lcd b"), score: q(".show-lcd span") });
+  const num = (v) => (typeof v === "number" ? v.toFixed(1).replace(".", ",") : "–");
+  const best = ["brilliant", "great"].map((k) => [k, r.counts?.[k] || 0]).filter(([, n]) => n).map(([k, n]) => `<span>${badge(k)} ${n}</span>`).join("");
+  endBox.querySelector("p").innerHTML = `Celność <strong>${num(r.accuracy)}</strong> <span class="vs">rywal ${num(r.accuracyOpp)}</span>${best}`;
+
+  const clocks = () => [["me", g.color === "w" ? 0 : 1], ["opp", g.color === "w" ? 1 : 0]].forEach(([cls, s]) => {
+    const el = q(`.rp-side.${cls}`);
+    el.querySelector(".rp-clk").textContent = clockText(clockAt(clip, player.n, s));
+    el.classList.toggle("turn", player.n < len && player.n % 2 === s);
+  });
+  const paint = () => {
+    seek.value = player.n;
+    seek.setAttribute("aria-valuetext", player.n ? `${player.n} z ${len}` : "początek");
+    q(".rp-graph u").style.left = `${x(player.n)}%`;
+    q('[data-rp="play"]').innerHTML = `${uiIcon(playing ? "pauza" : "graj", 26)}`;
+    q('[data-rp="play"]').setAttribute("aria-label", playing ? "Pauza" : "Graj");
+    q('[data-rp="speed"]').textContent = `${String(speed).replace(".", ",")}×`;
+    clocks();
+  };
+  const show = (n, marked = isKey(clip.kinds[n - 1])) => { endBox.classList.add("hidden"); player.show(n, marked); paint(); };
+  const tick = () => {
+    clearTimeout(timer);
+    if (!playing) return;
+    if (player.n >= len) {
+      timer = setTimeout(() => { playing = false; endBox.classList.remove("hidden"); paint(); }, clip.mate ? 1500 : 900);
+      return;
+    }
+    timer = setTimeout(() => { show(player.n + 1); tick(); }, pace(clip, player.n) / speed);
+  };
+  const jump = (n) => { show(n); tick(); };
+  const play = (on) => { playing = on; if (on && player.n >= len) show(0); else paint(); tick(); };
+
+  const release = keepAwake(), hidden = () => { if (document.visibilityState !== "visible") play(false); };
+  document.addEventListener("visibilitychange", hidden);
+  document.body.classList.add("rp-open");
+  const close = openLayer(() => {
+    clearTimeout(timer); player.stop(); release();
+    document.removeEventListener("visibilitychange", hidden);
+    document.body.classList.remove("rp-open");
+    root.remove(); done();
+  });
+  const act = {
+    close, start: () => jump(0), again: () => play(true), play: () => play(!playing),
+    "key+": () => { const i = clip.kinds.findIndex((k, j) => j + 1 > player.n && isKey(k)); jump(i < 0 ? len : i + 1); },
+    "key-": () => { let i = player.n - 1; while (i > 0 && !isKey(clip.kinds[i - 1])) i--; jump(Math.max(0, i)); },
+    speed: () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; store.set("replaySpeed", speed); paint(); tick(); },
+    analyze: () => { close(); onAnalyze(player.n); },
+  };
+  root.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const b = e.target.closest("[data-rp]");
+    if (b) act[b.dataset.rp]();
+    else if (e.target.closest(".bd")) act.play(); // stuknięcie w planszę: pauza
+  });
+  seek.addEventListener("input", () => { playing = false; clearTimeout(timer); show(Number(seek.value)); });
+  root.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Escape") return close();
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); return act.play(); }
+    if (e.target !== seek && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault(); playing = false; clearTimeout(timer);
+      show(Math.max(0, Math.min(len, player.n + (e.key === "ArrowLeft" ? -1 : 1))));
+    }
+  });
+  player.load(clip);
+  paint(); tick();
+  root.focus({ preventScroll: true });
+}

@@ -9,6 +9,7 @@ import { Chess } from "../vendor/chess.js";
 import { punishLine, trainingItems, startTrainer } from "./trainer.js";
 import { renderBoard, pickPromotion } from "./board.js";
 import { openRecap } from "./recap.js";
+import { openReplay } from "./replay.js";
 import { checkAlt, saveResult, trainMark } from "./training.js";
 
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
@@ -484,7 +485,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || uiIcon("flaga", 18)} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
     html += `<div class="muted sf-now">Ocena: <b>${ev4me(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
-    html += `<div class="sf-tryrow">${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie partii</button>` : ""}${last && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
+    html += `<div class="sf-tryrow">${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie partii</button><button class="best-mini" data-nav="watch" title="Cała partia jako film">${uiIcon("film", 16)} Obejrzyj partię</button>` : ""}${last && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
     setInfo(html);
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));
@@ -514,8 +515,13 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     startTrainer(items, { onExit: () => {}, check: checkAlt, onResult: saveResult, explain: whyFull, mark: trainMark });
   }
   // Arkusz z podsumowaniem: sam po analizie (analysis.js) i z przycisku na początku i końcu partii.
+  // Partia jako film: z podsumowania albo z przycisku obok niego.
+  const watch = () => openReplay(g, r, {
+    names: { me: g.shared ? g.me : g.me || state.data?.name || "Ty", opp: g.opp || "Rywal", title: tOpening((r.opening || g.group || "Partia").replace(/^[A-E]\d\d /, ""), state.opLang) },
+    result: endText(g), onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }),
+  });
   const recap = () => openRecap(g, r, {
-    go: (i) => { setTab("move"); go(i); }, train,
+    go: (i) => { setTab("move"); go(i); }, train, watch,
     alive: () => !signal.aborted && panel.isConnected && !panel.classList.contains("closing"),
     share: (ply) => prepareShare(g, r, ply),
     done: () => panel.focus({ preventScroll: true }),
@@ -652,6 +658,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     else if (nav === "full") onClose();
     else if (nav === "train") train();
     else if (nav === "recap") recap();
+    else if (nav === "watch") watch();
     else if (nav === "err" && bad.length) { setTab("move"); go((bad.find(({ i }) => i + 1 > cur) || bad[0]).i + 1); }
   }, { signal });
   panel.querySelectorAll(".sf-source [data-level]").forEach((b) => b.addEventListener("click", () => {

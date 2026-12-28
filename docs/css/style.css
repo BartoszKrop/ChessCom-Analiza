@@ -169,7 +169,7 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 16p
 }
 @keyframes sheetUp { from { transform: translateY(100%); } }
 
-.info.small { font-size: .82rem; padding: 6px 10px; margin: 6px 0; background: none; }
+.info.small { font-size: .82rem; padding: 6px 0; margin: 6px 0; background: none; }
 .chart.tall { height: 300px; }
 
 .wdl { display: flex; height: 10px; min-width: 70px; border-radius: 3px; overflow: hidden; background: var(--bg); }
@@ -232,11 +232,11 @@ tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 .mv.on { background: var(--accent); color: #fff; }
 
 .sf-batch { margin-top: 18px; padding: 10px 14px; }
-.sf-batch > summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.sf-batch > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; color: var(--muted); font-weight: 600; }
 .sf-batch[open] > summary { color: var(--text); margin-bottom: 10px; }
 .sf-batch-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
 .sf-batch-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.sf-batch-ctl label { white-space: nowrap; }
+.sf-batch-ctl label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .sf-batch-head select { min-height: 34px; padding: 4px 8px; }
 @media (max-width: 760px) {
   .sf-main { grid-template-columns: 1fr; }
@@ -690,8 +690,8 @@ body.noscroll #to-top { display: none; }
 .ins-group h4 { margin: 0 0 4px; font-size: .95rem; }
 .ins-row + .ins-row { border-top: 1px solid var(--grid); }
 .ins-row summary { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto 10px; align-items: center; gap: 6px 10px; min-height: 46px; padding: 8px 0; cursor: pointer; list-style: none; font-size: .95rem; }
-.ins-row summary::-webkit-details-marker, .ins-rest > summary::-webkit-details-marker, .how summary::-webkit-details-marker, .bf summary::-webkit-details-marker, .bill summary::-webkit-details-marker { display: none; }
-.ins-row summary::after, .ins-rest > summary::after, .how summary::after, .bf summary::after, .bill > summary::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: translateY(-2px) rotate(45deg); opacity: .8; }
+.sf-batch > summary::-webkit-details-marker, .ins-row summary::-webkit-details-marker, .ins-rest > summary::-webkit-details-marker, .how summary::-webkit-details-marker, .bf summary::-webkit-details-marker, .bill summary::-webkit-details-marker { display: none; }
+.sf-batch > summary::after, .ins-row summary::after, .ins-rest > summary::after, .how summary::after, .bf summary::after, .bill > summary::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: translateY(-2px) rotate(45deg); opacity: .8; }
 .ins-row summary::after { grid-area: 1 / 4; }
 details[open] > summary::after { transform: translateY(2px) rotate(225deg) !important; }
 .ins-row .ii { display: grid; place-items: center; color: var(--accent); }
@@ -1319,3 +1319,17 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .settings-body > button { width: 100%; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .gd-row, .gd-row *, .tip, .tip-ring { animation: none !important; } }
 .sf-wait-close { margin-left: auto; }
+
+/* Wynik partii w tabeli: kolor i słowo, bez emotek */
+.res-mark { font-weight: 600; }
+.res-mark.W { color: var(--win); } .res-mark.L { color: var(--loss); } .res-mark.D { color: var(--muted); }
+/* Formularz rywala: tak samo zbudowany jak ten na ekranie startowym */
+#rival-box { max-width: 520px; }
+#rival-form h3 { margin: 0 0 4px; }
+#rival-form p { margin: 0 0 14px; color: var(--muted); }
+#rival-form .row { flex-wrap: nowrap; gap: 0; }
+#rival-form .row > * { min-height: 50px; font-size: 1rem; }
+#rival-form .row > select { flex: none; border-right: none; border-radius: 8px 0 0 8px; }
+#rival-form .row > input { flex: 1 1 auto; min-width: 0; border-radius: 0 8px 8px 0; }
+#rival-form > button { width: 100%; min-height: 50px; }
+.elo-seg { max-width: 420px; margin-bottom: 10px; }

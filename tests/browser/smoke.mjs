@@ -209,6 +209,7 @@ await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-no
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
 await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
 await view("statystyki", tab("stats"), "#tab-content .sub-seg");
+await view("ranking-tryb", async () => { await click('.elo-seg [data-v="Rapid"]')(); await page.locator('.elo-seg [data-v="Rapid"].on').waitFor(); }, ".elo-seg + .chart .main-svg");
 await view("filtry", async () => {
   await click("#filters summary")();
   await click('#presets [data-days="own"]')();

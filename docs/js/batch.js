@@ -1,5 +1,5 @@
 // Analiza wielu partii naraz i jej wyniki (wzorce, debiuty, tabela partii); używana też we Wnioskach.
-import { $, esc, shortName, state, uiIcon, info, metric, table, how, RESULT_ICON, colorDot, num } from "./ui.js";
+import { $, esc, shortName, state, uiIcon, info, metric, table, how, resultMark, colorDot, num } from "./ui.js";
 import { engine, markSf, markHtml, KIND, ownMarks, openSfPanel } from "./analysis.js";
 import { keepAwake } from "./awake.js";
 import { keepStorage } from "./api.js";
@@ -14,7 +14,7 @@ export function batchBox(el, getList) {
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch">
     <summary>Analiza wielu partii naraz</summary>
     <div class="sf-batch-head">
-      <div class="sf-batch-ctl"><label>Ostatnie <select id="b-n"><option>10</option><option selected>20</option><option>50</option><option>100</option></select> partii</label>
+      <div class="sf-batch-ctl"><label><span>Ostatnie</span> <select id="b-n"><option>10</option><option selected>20</option><option>50</option><option>100</option></select> <span>partii</span></label>
       <button id="b-go" class="primary">Analizuj</button></div></div>
     <div class="info small">Bierze partie z listy poniżej (z jej filtrami), od najnowszej.</div>
     <div id="b-prog"></div><div id="b-out"></div>
@@ -253,13 +253,12 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
 
 // Najsłabsze partie (do 5) z celnością; klik otwiera szachownicę pod tabelą.
 function gamesTable(out, rs) {
-  const resName = RESULT_ICON;
   const worstGames = rs.slice().sort((a, b) => a.res.accuracy - b.res.accuracy).slice(0, 5);
   const wrap = document.createElement("div");
   out.appendChild(wrap);
   table(wrap, [
-    { key: "day", label: "Data", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}` }, { key: "opp", label: "Rywal", fmt: (v) => shortName(v, 14) }, { key: "res", label: "Wynik" },
+    { key: "day", label: "Data", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}` }, { key: "opp", label: "Rywal", fmt: (v) => shortName(v, 14) }, { key: "res", label: "Wynik", html: (r) => resultMark(r.res) },
     { key: "acc", label: "Celność", num: true, fmt: (v) => `${num(v)}%` }, { key: "bl", labelHtml: markHtml("blunder"), num: true },
-  ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: resName[x.game.result], acc: x.res.accuracy, bl: bigErrors(x.res), g: x.game })),
+  ], worstGames.map((x) => ({ day: x.game.day, opp: x.game.opp, res: x.game.result, acc: x.res.accuracy, bl: bigErrors(x.res), g: x.game })),
   { onRow: (row) => openSfPanel(wrap, row.g) });
 }

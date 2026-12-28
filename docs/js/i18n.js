@@ -1,7 +1,7 @@
 // Wygenerowane z app.py (op_translations, reason_dict).
 export const OPENING_TRANSLATIONS = {
  "King's Knight Opening": {
-  "pl": "Debiut Skoczka Królewskiego",
+  "pl": "Debiut skoczka królewskiego",
   "de": "Königsspringerspiel"
  },
  "Van't Kruijs Opening": {
@@ -13,7 +13,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "Horwitz-Verteidigung"
  },
  "Indian Defense": {
-  "pl": "Obrona Indyjska",
+  "pl": "Obrona indyjska",
   "de": "Indische Verteidigung"
  },
  "Owen Defense": {
@@ -25,15 +25,15 @@ export const OPENING_TRANSLATIONS = {
   "de": "Zukertort-Eröffnung"
  },
  "Hungarian Opening": {
-  "pl": "Otwarcie Węgierskie",
+  "pl": "Otwarcie węgierskie",
   "de": "Ungarische Eröffnung"
  },
  "Center Game": {
-  "pl": "Partia Środkowa",
+  "pl": "Partia środkowa",
   "de": "Mittelgambit"
  },
  "Three Knights Opening": {
-  "pl": "Partia 3 Skoczków",
+  "pl": "Partia 3 skoczków",
   "de": "Dreispringerspiel"
  },
  "Mieses Opening": {
@@ -45,7 +45,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "Englund-Gambit"
  },
  "Danish Gambit": {
-  "pl": "Gambit Duński",
+  "pl": "Gambit duński",
   "de": "Nordisches Gambit"
  },
  "Saragossa Opening": {
@@ -53,7 +53,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "Saragossa-Eröffnung"
  },
  "Rat Defense": {
-  "pl": "Obrona Szczura",
+  "pl": "Obrona szczura",
   "de": "Ratten-Verteidigung"
  },
  "Blackmar-Diemer Gambit": {
@@ -65,11 +65,11 @@ export const OPENING_TRANSLATIONS = {
   "de": "Van-Geet-Eröffnung"
  },
  "Polish Opening": {
-  "pl": "Otwarcie Polskie",
+  "pl": "Otwarcie polskie",
   "de": "Polnische Eröffnung"
  },
  "Old Indian Defense": {
-  "pl": "Obrona Staroindyjska",
+  "pl": "Obrona staroindyjska",
   "de": "Altindische Verteidigung"
  },
  "Ponziani Opening": {
@@ -77,7 +77,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "Ponziani-Eröffnung"
  },
  "Elephant Gambit": {
-  "pl": "Gambit Słonia",
+  "pl": "Gambit słonia",
   "de": "Elefantengambit"
  },
  "Rapport-Jobava System": {
@@ -93,7 +93,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "St.-Georg-Verteidigung"
  },
  "Latvian Gambit": {
-  "pl": "Gambit Łotewski",
+  "pl": "Gambit łotewski",
   "de": "Lettisches Gambit"
  },
  "Kádas Opening": {
@@ -105,11 +105,11 @@ export const OPENING_TRANSLATIONS = {
   "de": "Grob-Angriff"
  },
  "Polish Defense": {
-  "pl": "Obrona Polska",
+  "pl": "Obrona polska",
   "de": "Polnische Verteidigung"
  },
  "East Indian Defense": {
-  "pl": "Obrona Wschodnioindyjska",
+  "pl": "Obrona wschodnioindyjska",
   "de": "Ostindische Verteidigung"
  },
  "Barnes Opening": {
@@ -141,7 +141,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "Duras-Gambit"
  },
  "Portuguese Opening": {
-  "pl": "Otwarcie Portugalskie",
+  "pl": "Otwarcie portugalskie",
   "de": "Portugiesische Eröffnung"
  },
  "Tarrasch Defense": {
@@ -173,7 +173,7 @@ export const OPENING_TRANSLATIONS = {
   "de": "Richter-Weressow-Angriff"
  },
  "Kangaroo Defense": {
-  "pl": "Obrona Kangura",
+  "pl": "Obrona kangura",
   "de": "Känguru-Verteidigung"
  },
  "Torre Attack": {
@@ -189,23 +189,23 @@ export const OPENING_TRANSLATIONS = {
   "de": "Borg-Verteidigung"
  },
  "Mexican Defense": {
-  "pl": "Obrona Meksykańska",
+  "pl": "Obrona meksykańska",
   "de": "Mexikanische Verteidigung"
  },
  "King's Pawn Game": {
-  "pl": "Pion Królewski",
+  "pl": "Pion królewski",
   "de": "Königsbauernspiel"
  },
  "Queen's Pawn Game": {
-  "pl": "Pion Hetmański",
+  "pl": "Pion hetmański",
   "de": "Damenbauernspiel"
  },
  "Sicilian Defense": {
-  "pl": "Obrona Sycylijska",
+  "pl": "Obrona sycylijska",
   "de": "Sizilianische Verteidigung"
  },
  "French Defense": {
-  "pl": "Obrona Francuska",
+  "pl": "Obrona francuska",
   "de": "Französische Verteidigung"
  },
  "Caro-Kann Defense": {
@@ -213,27 +213,27 @@ export const OPENING_TRANSLATIONS = {
   "de": "Caro-Kann-Verteidigung"
  },
  "Ruy Lopez": {
-  "pl": "Partia Hiszpańska",
+  "pl": "Partia hiszpańska",
   "de": "Spanische Partie"
  },
  "Italian Game": {
-  "pl": "Partia Włoska",
+  "pl": "Partia włoska",
   "de": "Italienische Partie"
  },
  "Scotch Game": {
-  "pl": "Partia Szkocka",
+  "pl": "Partia szkocka",
   "de": "Schottische Partie"
  },
  "Vienna Game": {
-  "pl": "Partia Wiedeńska",
+  "pl": "Partia wiedeńska",
   "de": "Wiener Partie"
  },
  "Four Knights Game": {
-  "pl": "Partia 4 Skoczków",
+  "pl": "Partia 4 skoczków",
   "de": "Vierspringerspiel"
  },
  "Two Knights Defense": {
-  "pl": "Obrona 2 Skoczków",
+  "pl": "Obrona 2 skoczków",
   "de": "Zweispringerspiel"
  },
  "Petrov's Defense": {
@@ -245,11 +245,11 @@ export const OPENING_TRANSLATIONS = {
   "de": "Philidor-Verteidigung"
  },
  "Bishop's Opening": {
-  "pl": "Otwarcie Gońca",
+  "pl": "Otwarcie gońca",
   "de": "Läuferspiel"
  },
  "Scandinavian Defense": {
-  "pl": "Obrona Skandynawska",
+  "pl": "Obrona skandynawska",
   "de": "Skandinavische Vert."
  },
  "Alekhine's Defense": {
@@ -261,15 +261,15 @@ export const OPENING_TRANSLATIONS = {
   "de": "Pirc-Ufimzew-Vert."
  },
  "Modern Defense": {
-  "pl": "Obrona Nowoczesna",
+  "pl": "Obrona nowoczesna",
   "de": "Moderne Verteidigung"
  },
  "Queen's Gambit": {
-  "pl": "Gambit Hetmański",
+  "pl": "Gambit hetmański",
   "de": "Damengambit"
  },
  "King's Gambit": {
-  "pl": "Gambit Królewski",
+  "pl": "Gambit królewski",
   "de": "Königsgambit"
  },
  "King's Indian Defense": {
@@ -293,15 +293,15 @@ export const OPENING_TRANSLATIONS = {
   "de": "Grünfeld-Indisch"
  },
  "Slav Defense": {
-  "pl": "Obrona Słowiańska",
+  "pl": "Obrona słowiańska",
   "de": "Slawische Verteidigung"
  },
  "Catalan Opening": {
-  "pl": "Otwarcie Katalońskie",
+  "pl": "Otwarcie katalońskie",
   "de": "Katalanische Eröffnung"
  },
  "London System": {
-  "pl": "System Londyński",
+  "pl": "System londyński",
   "de": "Londoner System"
  },
  "Trompowsky Attack": {
@@ -313,15 +313,15 @@ export const OPENING_TRANSLATIONS = {
   "de": "Benoni-Verteidigung"
  },
  "Benko Gambit": {
-  "pl": "Gambit Wołżański",
+  "pl": "Gambit wołżański",
   "de": "Wolga-Gambit"
  },
  "Dutch Defense": {
-  "pl": "Obrona Holenderska",
+  "pl": "Obrona holenderska",
   "de": "Holländische Vert."
  },
  "English Opening": {
-  "pl": "Partia Angielska",
+  "pl": "Partia angielska",
   "de": "Englische Eröffnung"
  },
  "Réti Opening": {
@@ -333,11 +333,11 @@ export const OPENING_TRANSLATIONS = {
   "de": "Bird-Eröffnung"
  },
  "King's Pawn Opening": {
-  "pl": "Pion Królewski",
+  "pl": "Pion królewski",
   "de": "Königsbauernspiel"
  },
  "Queen's Pawn Opening": {
-  "pl": "Pion Hetmański",
+  "pl": "Pion hetmański",
   "de": "Damenbauernspiel"
  }
 };

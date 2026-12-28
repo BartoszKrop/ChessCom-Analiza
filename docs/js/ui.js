@@ -128,10 +128,10 @@ const MONTHS_FULL = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec
 export const monthName = (ym) => `${MONTHS_FULL[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 // Liczby z ułamkiem po polsku (przecinek). Oceny silnika (+0.4) zostają jak w zapisie szachowym.
 export const num = (v) => (typeof v === "number" ? v.toLocaleString("pl-PL", { maximumFractionDigits: 1 }) : v);
-export const signed = (v) => (v > 0 ? `+${v}` : String(v));
+export const signed = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : String(v));
 export const wdlBar = (r) => `<div class="wdl" title="W ${r.w} / R ${r.d} / P ${r.l}"><i style="width:${(r.w / r.n) * 100}%;background:var(--win)"></i><i style="width:${(r.d / r.n) * 100}%;background:var(--draw)"></i><i style="width:${(r.l / r.n) * 100}%;background:var(--loss)"></i></div>`;
 export const MONTHS_PL = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
-export const RESULT_ICON = { W: "🟢", L: "🔴", D: "⚪️" };
+export const resultMark = (r) => `<span class="res-mark ${r}">${{ W: "Wygrana", L: "Porażka", D: "Remis" }[r] || "–"}</span>`;
 export const MODE_ICON = { Blitz: uiIcon("blitz", 14), Rapid: uiIcon("rapid", 14), Bullet: uiIcon("bullet", 14) };
 export const colorDot = (c) => `<span class="gc-color ${c}" aria-hidden="true"></span>`;
 export const names = () => [state.data.name, state.rival.name];

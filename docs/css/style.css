@@ -666,6 +666,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .game-pick label { min-width: 0; }
 .game-pick input, .game-pick select { width: 100%; min-width: 0; }
 .gp-more { display: contents; }
+.gp-mode { grid-column: span 3; display: grid; gap: 4px; min-width: 0; max-width: 460px; font-size: .85rem; color: var(--muted); }
+.gp-mode.hidden { display: none; }
 .gp-toggle { display: none; }
 .gp-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .gp-count .link-btn { font-size: .85rem; min-height: 28px; }
@@ -679,6 +681,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   [data-theme="neon"] .gp-toggle b { color: #0a0a14; }
   .gp-more { display: none; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-bottom: 6px; }
   .gp-more.open { display: grid; }
+  .gp-mode { grid-column: 1 / -1; }
+  .gc-moves { display: none; } /* na telefonie brakuje miejsca */
 }
 
 /* Karta partii: jeden główny przycisk (Stockfish), linki do serwisów jako ikony. */

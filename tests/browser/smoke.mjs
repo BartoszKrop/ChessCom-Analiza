@@ -146,6 +146,18 @@ await view("wstecz-zamyka-analize", async () => {
   await page.locator(".sf-panel").waitFor({ state: "detached" });
   if (!page.url().startsWith(base)) throw new Error("„wstecz” wyszło ze strony");
 }, "#a-list .game-card");
+await view("tryb-w-analizie", async () => {
+  const count = async () => parseInt(await page.locator("#a-count:visible").textContent());
+  const all = await count();
+  if (await page.locator("#a-filt:visible").count()) await click("#a-filt:visible")();
+  let sum = 0;
+  for (const m of ["Bullet", "Blitz", "Rapid"]) { await click(`.gp-mode:visible [data-mode="${m}"]`)(); sum += await count(); }
+  if (sum !== all) errors.push(`[tryb-w-analizie] tryby razem mają ${sum} partii, a wszystkich jest ${all}`);
+}, ".gp-mode button.on");
+await view("tryb-w-analizie-wyczyszczony", async () => {
+  await click("#a-clear:visible")();
+  if (await page.locator("#a-filt:visible").count()) await click("#a-filt:visible")();
+}, "#a-list .game-card");
 await view("dociagniecie-zostawia-filtry", async () => {
   await page.fill("#a-opp:visible", "rywal1");
   const before = await page.locator("#a-list:visible .game-card").count();

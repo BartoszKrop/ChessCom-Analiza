@@ -76,24 +76,33 @@ export function openReplay(g, r, { info, onAnalyze, quiz = null, cta = "", done 
     on?.classList.add("on");
     list.scrollTo({ top: on ? on.offsetTop - list.clientHeight / 2 : 0, behavior: calm.matches ? "auto" : "smooth" });
   };
-  // Pytanie o ruch: dwie strzałki na planszy i dwa przyciski w tych samych kolorach.
+  // Pytanie o ruch: dwie strzałki na planszy, a na ich końcach pola do dotknięcia (przy wspólnym celu: na początkach).
   const ASK = ["#d99a1c", "#2f6fb3"], askBox = q(".rp-ask");
   const arrows = (list) => { bd.querySelector(".arrows")?.remove(); if (list) bd.insertAdjacentHTML("beforeend", `<svg class="arrows" viewBox="0 0 8 8">${list.map((a, i) => arrowSvg({ opacity: .9, ...a }, clip.flip, i)).join("")}</svg>`); };
-  const hush = () => { asking = false; arrows(); if (askBox) askBox.innerHTML = turn < quiz.length ? "<b>Patrz na partię…</b><small>Zaraz pytanie</small>" : "<b>I tak się skończyło…</b>"; };
+  const picks = (list) => { bd.querySelectorAll(".rp-pick").forEach((e) => e.remove()); bd.insertAdjacentHTML("beforeend", list.map(({ sq, i, name }) => {
+    const f = sq.charCodeAt(0) - 97, r = Number(sq[1]) - 1;
+    return `<button type="button" class="rp-pick" data-ask="${i}" aria-label="${esc(name)}" title="${esc(name)}" style="--c:${ASK[i]};left:${(clip.flip ? 7 - f : f) * 12.5}%;top:${(clip.flip ? r : 7 - r) * 12.5}%"></button>`;
+  }).join("")); };
+  let answered = false; // po odpowiedzi dotknięcie planszy puszcza partię dalej
+  const hush = () => { asking = answered = false; arrows(); if (quiz) picks([]); if (askBox) askBox.innerHTML = turn < quiz.length ? "<b>Patrz na partię…</b><small>Zaraz pytanie</small>" : "<b>I tak się skończyło…</b>"; };
   const ask = () => {
     const x = quiz[turn];
     asking = true; playing = false; paint();
     arrows(x.opts.map((o, i) => ({ from: o.from, to: o.to, color: ASK[i] })));
-    askBox.innerHTML = `<b>Co grasz?</b><small>${turn + 1} z ${quiz.length}</small><div>${x.opts.map((o, i) => `<button type="button" data-ask="${i}"><i style="background:${ASK[i]}"></i>${esc(o.san)}</button>`).join("")}</div>`;
+    const same = x.opts[0].to === x.opts[1].to;
+    picks(x.opts.map((o, i) => ({ sq: same ? o.from : o.to, i, name: o.san })));
+    askBox.innerHTML = `<b>Co grasz?</b><small>${turn + 1} z ${quiz.length}</small><p>Dotknij na planszy: ${x.opts.map((o, i) => `<span><i style="background:${ASK[i]}"></i>${esc(o.san)}</span>`).join(" albo ")}</p>`;
   };
   const answer = (i) => {
     const x = quiz[turn], ok = x.opts[i].ok, best = x.opts.find((o) => o.ok);
     if (ok) hits++;
+    answered = true; picks([]);
     arrows([{ from: best.from, to: best.to, color: "#3aa655" }]);
     askBox.innerHTML = `<b class="${ok ? "good" : "bad"}">${ok ? "Dobrze" : "Lepiej było"}: ${esc(best.san)}</b><small>${x.err ? `W partii było ${esc(x.played)}, −${Math.round(x.drop)}% szans.` : "Tak było w partii."}</small><div><button type="button" class="primary" data-ask="go">${turn < quiz.length - 1 ? "Dalej" : "Zobacz wynik"}</button></div>`;
     askBox.querySelector("button").focus({ preventScroll: true });
+    if (ok) timer = setTimeout(goOn, 1500); // trafiony ruch: partia rusza sama
   };
-  const goOn = () => { turn++; hush(); playing = true; show(player.n + 1); tick(); };
+  const goOn = () => { clearTimeout(timer); turn++; hush(); playing = true; show(player.n + 1); tick(); };
 
   const show = (n) => { endBox.classList.add("hidden"); player.show(n, true, Math.min(330, (pace(clip, n) * 0.38) / speed)); paint(); };
   const tick = () => {
@@ -143,6 +152,7 @@ export function openReplay(g, r, { info, onAnalyze, quiz = null, cta = "", done 
     const b = e.target.closest("[data-rp]"), mv = e.target.closest("[data-n]");
     if (mv) return jump(Number(mv.dataset.n));
     if (b) act[b.dataset.rp]();
+    else if (answered && e.target.closest(".bd")) goOn();
     else if (e.target.closest(".bd")) act.play(); // stuknięcie w planszę: pauza
   });
   seek.addEventListener("input", () => { if (asking) hush(); playing = false; clearTimeout(timer); show(Number(seek.value)); });

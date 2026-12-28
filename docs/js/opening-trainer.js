@@ -8,7 +8,7 @@ import { renderBoard } from "./board.js";
 import { engine } from "./analysis.js";
 
 // Trening debiutu: wybierasz debiut i grasz swoje ruchy na planszy, rywal odpowiada sam z bazy partii (lines.js).
-// Ruch spoza debiutu wraca na miejsce z wyjaśnieniem. Na telefonie zajmuje cały ekran, jak pełna analiza.
+// Ruch spoza debiutu wraca na miejsce z wyjaśnieniem. Zajmuje cały ekran, jak zadania.
 const LEARN_PLIES = 40;
 const HINT_COLORS = ["#5fae2e", "#3b8ee0", "#f0932b", "#b565e0"]; // podpowiedzi od najczęstszej; ten sam kolor ma strzałka i kafelek
 export function learnBox(el, games) {
@@ -61,7 +61,7 @@ export function learnBox(el, games) {
     renderBoard(d, { fen: x.dataset.fen, flip: x.dataset.flip === "b" });
     x.prepend(d.firstElementChild);
   });
-  // Na telefonie gra zajmuje cały ekran, więc jest osobnym krokiem historii: „wstecz” wraca do wyboru debiutu.
+  // Gra zajmuje cały ekran, więc jest osobnym krokiem historii: „wstecz” wraca do wyboru debiutu.
   let leave = null;
   box.addEventListener("leave", () => leave?.());
   const picker = () => {
@@ -118,9 +118,11 @@ export function learnBox(el, games) {
     tr = { path: [], errs: 0, wrong: null, note: null, swap: false, done: false };
     sel = null;
     box.classList.remove("picking");
-    if (matchMedia("(max-width: 760px)").matches) {
-      document.body.classList.add("noscroll");
-      leave ||= openLayer(() => { leave = null; picker(); });
+    document.body.classList.add("noscroll");
+    if (!leave) {
+      const esc = (e) => { if (e.key === "Escape") leave?.(); };
+      document.addEventListener("keydown", esc);
+      leave = openLayer(() => { leave = null; document.removeEventListener("keydown", esc); picker(); });
     }
     const o = L.get(t.name);
     part("title").innerHTML = `<b>${esc(trName(o.name))}</b>${o.variants.length ? `<label><span>${esc(t.variant ? tVariant(t.variant, state.opLang) : "Dowolny wariant")} ▾</span><select aria-label="Wariant"><option value="">Dowolny wariant</option>${o.variants.map((v) => `<option value="${esc(v.name)}"${v.name === t.variant ? " selected" : ""}>${esc(tVariant(v.name, state.opLang))}</option>`).join("")}</select></label>` : ""}`;
@@ -129,7 +131,6 @@ export function learnBox(el, games) {
     side.title = `Grasz ${t.color === "w" ? "białymi" : "czarnymi"}, zmień kolor`;
     side.setAttribute("aria-label", side.title);
     render(); reply();
-    if (!document.body.classList.contains("noscroll")) board.scrollIntoView({ block: "nearest" }); // komputer: cała plansza na ekranie
   };
   // Ruch rywala: najpierw taki, który prowadzi do debiutu, potem losowo z teorii, częste częściej.
   const reply = () => {
@@ -211,7 +212,7 @@ export function learnBox(el, games) {
       ? `<button type="button" class="primary" data-act="again">Jeszcze raz</button>`
       : list.slice(0, 4).map((r, i) => `<button type="button" data-mv="${esc(r.san)}" style="--hc:${HINT_COLORS[i]}"${i ? "" : ` class="top"`}><b>${esc(r.san)}</b><small>${r.pct == null ? "teoria" : r.pct < 1 ? "rzadko" : `${r.pct}%`}</small></button>`).join("");
     part("path").innerHTML = tr.path.map((x, i) => `<span${i === tr.path.length - 1 ? ` class="on"` : ""}>${i % 2 ? "" : `<i>${i / 2 + 1}.</i> `}${esc(x)}</span>`).join("");
-    part("path").scrollLeft = 1e5;
+    part("path").scrollLeft = part("path").scrollTop = 1e5; // telefon: jeden wiersz, komputer: zapis w dwóch kolumnach
     box.querySelector('[data-act="undo"]').disabled = tr.path.length < (t.color === "w" ? 1 : 2);
     const h = box.querySelector('[data-act="hint"]');
     h.classList.toggle("on", hints); h.setAttribute("aria-pressed", String(hints));

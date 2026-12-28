@@ -158,7 +158,7 @@ await view("film-plik", async () => {
   if (shots) await d.saveAs(`${shots}/film.mp4`);
   await click('.sh [data-sh="close"]')();
 }, ".rp-ctl");
-await view("obejrzyj-do-analizy", async () => { await click('.rp-end [data-rp="analyze"]')(); await page.locator(".rp").waitFor({ state: "detached" }); await click('.sf-panel.full .sf-nav [data-nav="first"]')(); }, ".sf-panel.full .board");
+await view("obejrzyj-do-analizy", async () => { await click('.rp-end [data-rp="analyze"]')(); await page.locator(".rp").waitFor({ state: "detached" }); await page.locator('.sf-panel.full .sf-nav [data-nav="first"].dim').waitFor(); }, ".sf-panel.full .sf-tryrow.tiles");
 // Dalej podsumowania kolejnych partii zamykają się same.
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
 await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
@@ -241,7 +241,24 @@ await view("analiza-zbiorcza", async () => {
   await page.locator("#b-out .train-all").waitFor({ timeout: 180000 });
 }, "#b-out");
 await view("zadania", click("#b-out .train-all"), ".tr-full .tr-board .board");
-await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-note");
+// Ten sam zły ruch co w partii (Ngf6): rywal pokazuje mata, potem można próbować dalej.
+await view("zadania-kara", async () => {
+  await click('.tr-full [data-sq="g8"]')();
+  await click('.tr-full [data-sq="f6"]')();
+  await page.locator('.tr-full [data-tr="retry"]').waitFor();
+  if (!/To mat/.test(await page.locator(".tr-coach").textContent())) throw new Error("brak opisu kary");
+}, '.tr-full [data-tr="retry"]');
+await view("zadania-pokaz", async () => { await click('.tr-full [data-tr="retry"]')(); await click('.tr-full [data-tr="show"]')(); }, ".tr-full .tr-note");
+// „Kontynuuj pozycję”: gra na próbę na fioletowej planszy, ruch dostaje ocenę, a rywal odpowiada.
+await view("zadania-dalej", async () => {
+  await page.waitForTimeout(900);
+  await click('.tr-full [data-tr="go"]')();
+  await page.locator(".tr-full .bd.hypo").waitFor();
+  await click('.tr-full [data-sq="e7"]')();
+  await click('.tr-full [data-sq="e6"]')();
+  await page.locator(".tr-full .tr-coach", { hasText: "Rywal gra" }).waitFor({ timeout: 30000 });
+}, ".tr-full .bd.hypo");
+await view("zadania-powrot", async () => { await click('.tr-full [data-tr="undo"]')(); await click('.tr-full [data-tr="undo"]')(); await page.locator(".tr-full .bd:not(.hypo)").waitFor(); }, '.tr-full [data-tr="go"]');
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
 await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
 // To samo na prawdziwej analizie: partia, w której był gruby błąd.
@@ -252,11 +269,17 @@ await view("prawdziwe-zgadywanie", async () => {
   await page.waitForTimeout(500);
   if (!(await page.locator(".rc").count())) { await click('.sf-panel.full .sf-nav [data-nav="first"]')(); await click('.sf-panel.full [data-nav="recap"]')(); }
   await click(".rc-guess")();
-}, ".rp-ask [data-ask]");
+  await page.locator(".rp .rp-pick").nth(1).waitFor();
+}, ".rp-ask p");
 await view("prawdziwe-zgadywanie-koniec", async () => {
   await click('.rp [data-rp="close"]')(); await page.locator(".rp").waitFor({ state: "detached" });
-  await click('.sf-panel.full [data-ptab="sum"]')();
+  if (await page.locator('.sf-panel.full [data-ptab="sum"]:visible').count()) await click('.sf-panel.full [data-ptab="sum"]')();
 }, ".sf-sumbox table");
+// Dotknięta ocena rozwija wyjaśnienie zaraz pod swoim wierszem, a lista ruchów jest w tym samym widoku.
+await view("podsumowanie-ocena", async () => {
+  await page.locator(".sf-sumbox tr.kr").first().dispatchEvent("click"); // na małym telefonie wiersz bywa pod przyklejonymi paskami
+  await page.locator(".sf-sumbox tr.kr.on + tr.khr").waitFor();
+}, ".sf-sumbox .mvgrid");
 await view("prawdziwe-zgadywanie-zamkniecie", async () => { await page.goBack(); await page.locator(".sf-panel").waitFor({ state: "detached" }); }, "#tabs .badge");
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
 await view("statystyki", tab("stats"), "#tab-content .sub-seg");
@@ -296,9 +319,9 @@ await page.removeLocatorHandler(page.locator(".rc .rc-start"));
 await view("trzy-zdania", () => demo("recap"), ".rc-story li");
 await view("trzy-zdania-zamkniecie", async () => { await click(".rc .rc-start")(); await page.locator(".rc").waitFor({ state: "detached" }); }, "#tab-content");
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
-await view("zgadnij-ruch", () => demo("quiz"), ".rp-ask [data-ask]");
-await view("zgadnij-odpowiedz", click(".rp-ask [data-ask]"), ".rp-ask [data-ask=go]");
-await view("zgadnij-koniec", async () => { while (await page.locator(".rp-end.hidden").count()) { const b = page.locator(".rp-ask [data-ask]").first(); if (await b.isVisible()) await b.click(); await page.waitForTimeout(150); } }, ".rp-end");
+await view("zgadnij-ruch", () => demo("quiz"), ".rp-ask p");
+await view("zgadnij-odpowiedz", click(".rp .rp-pick"), ".rp-ask [data-ask=go]");
+await view("zgadnij-koniec", async () => { while (await page.locator(".rp-end.hidden").count()) { const b = page.locator(".rp [data-ask]").first(); if (await b.isVisible().catch(() => false)) await b.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(150); } }, ".rp-end");
 await view("zgadnij-zamkniecie", async () => { await click('.rp [data-rp="close"]')(); await page.locator(".rp").waitFor({ state: "detached" }); }, "#tab-content");
 await view("gdzie-uciekl-czas", () => demo("czas"), "#czas-test .tm-bars");
 await view("gdzie-uciekl-czas-koniec", () => page.evaluate(() => document.querySelector("#czas-test").remove()), "#tab-content");
@@ -325,7 +348,11 @@ await view("nawyk-cwiczenie", async () => { await click(".hb-row")(); await clic
 await view("nawyk-koniec", async () => { await page.keyboard.press("Escape"); await page.locator(".tr-full").waitFor({ state: "detached" }); await page.evaluate(() => document.querySelector("#nawyki-test").remove()); }, "#tab-content");
 await view("wnioski-wyniki", click('[data-ins="score"]'), '[data-pane="score"] .self');
 await view("nauka-lista", tab("open"), ".learn-pick .ot");
-await view("nauka-gra", click(".learn-pick .ot"), ".learn-play .board");
+await view("nauka-gra", async () => {
+  await click(".learn-pick .ot")();
+  const w = (await page.locator(".learn-play .board").boundingBox()).width;
+  if (desktop && w < 700) throw new Error(`plansza na komputerze ma tylko ${Math.round(w)} px`);
+}, ".learn-play .board");
 await view("nauka-powrot", click('.learn-play [data-act="list"]'), ".learn-pick .ot");
 await view("drzewko", click('#tab-content [data-v="mine"]'), ".open-train .board");
 await view("rywal-formularz", click('#view [data-view="compare"]'), "#rival-form");

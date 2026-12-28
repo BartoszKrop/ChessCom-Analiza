@@ -17,7 +17,7 @@ const TIPS = {
     [q("#tab-content .tree-pos"), "To Twoje drzewko debiutów. Stuknij ruch, żeby zobaczyć, jak Ci po nim idzie."]],
   viewer: [[q(".sf-panel.full .sf-boardwrap .board"), "Możesz tu przesunąć figurę i sprawdzić własny pomysł. Partia się nie zmieni."],
     [q(".sf-panel.full .sf-evalchart"), "Przesuń palcem po wykresie, a plansza przewinie całą partię."],
-    [q('.sf-panel.full .sf-ptabs, .sf-panel.full [data-nav="err"]:not(:disabled)'), () => (document.querySelector(".sf-panel.full .sf-ptabs")?.offsetParent ? "Tu przełączasz opis ruchu, listę ruchów i podsumowanie partii." : "Ten przycisk przeskakuje od razu do Twojego następnego błędu.")]],
+    [q('.sf-panel.full .sf-ptabs, .sf-panel.full [data-nav="err"]:not(:disabled)'), () => (document.querySelector(".sf-panel.full .sf-ptabs")?.offsetParent ? "Tu przełączasz opis ruchu i podsumowanie z listą ruchów." : "Ten przycisk przeskakuje od razu do Twojego następnego błędu.")]],
   film: [[q(".rp .rp-ctl"), "Strzałki skaczą między ważnymi ruchami. Stuknięcie w planszę zatrzymuje film."]],
 };
 

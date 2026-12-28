@@ -221,7 +221,7 @@ tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 .sf-verdict { color: var(--k, var(--text)); }
 .sf-verdict.good { color: var(--win); }
 .link-btn { min-height: 0; padding: 0 4px; border: none; background: none; color: var(--accent); font-weight: 600; }
-.sf-movelist { margin-top: 10px; max-height: 330px; overflow-y: auto; position: relative; }
+.sf-h { margin: 16px 0 4px; }
 .mvgrid { display: grid; grid-template-columns: 2.6em 1fr 1fr; gap: 2px 4px; font-size: .92rem; }
 .mvgrid .no { color: var(--muted); padding: 4px 0; text-align: right; }
 .mv { min-height: 0; padding: 4px 8px; text-align: left; border: none; background: transparent; border-radius: 4px; color: var(--text); }
@@ -238,7 +238,6 @@ tr.clickable:hover td { background: rgba(127, 127, 127, .12); }
 .sf-batch-head select { min-height: 34px; padding: 4px 8px; }
 @media (max-width: 760px) {
   .sf-main { grid-template-columns: 1fr; }
-  .sf-movelist { max-height: 220px; }
 }
 
 /* Znaczki ocen ruchów (jak na Chess.com) */
@@ -264,7 +263,6 @@ body.noscroll { overflow: hidden; }
 .sf-panel.full.closing { pointer-events: none; }
 .sf-panel.full .sf-main { grid-template-columns: minmax(0, min(calc(100dvh - 130px), 68vw)) minmax(0, 1fr); margin-top: 0; justify-content: center; }
 .sf-panel.full .sf-boardwrap { width: 100%; }
-.sf-panel.full .sf-movelist { max-height: 46vh; }
 .sf-verdict.ok { color: var(--win); }
 .sf-verdict.bad { color: var(--loss); }
 .bd .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(255, 235, 59, .6); z-index: 0; }
@@ -456,7 +454,7 @@ html, body { touch-action: pan-y; -webkit-text-size-adjust: 100%; overscroll-beh
 
 .sf-sum tr.kr { cursor: pointer; }
 .sf-sum tr.kr:hover td, .sf-sum tr.kr.on td { background: rgba(127, 127, 127, .14); }
-.sf-kindhelp { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--bg); display: grid; gap: 4px; font-size: .9rem; animation: fadeIn .2s ease; }
+.sf-sum tr.khr td { padding: 2px 8px 9px; border-top: none; background: rgba(127, 127, 127, .14); color: var(--muted); font-size: .82rem; line-height: 1.35; animation: fadeIn .2s ease; }
 .mv.kh { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
 
 /* Dopracowania: przejścia, przypięte zakładki, „do góry", fokus */
@@ -586,8 +584,6 @@ body.noscroll #to-top { display: none; }
 .month-pick button, .month-pick select { min-height: 32px; padding: 2px 10px; font-size: .95rem; }
 .month-pick button:disabled { opacity: .35; }
 .sf-sum tr.acc2 td { padding-top: 0; font-size: .9rem; color: var(--muted); }
-.sf-sit { margin-top: 10px; }
-.sf-sit td .muted { font-size: .85em; }
 
 /* Tryb „co by było, gdyby”: własne pomysły w fioletach i różach. */
 .bd.hypo { touch-action: none; }
@@ -643,13 +639,10 @@ body.noscroll #to-top { display: none; }
   .sf-panel.full .sf-tools { grid-area: tools; margin: 8px 0 0; padding: 0; border: none; }
   .sf-panel.full .sf-side { display: contents; }
   .sf-panel.full .sf-side > .sf-info { grid-area: info; min-height: 0; max-height: 40dvh; overflow: auto; margin: 0 0 8px; }
-  .sf-panel.full .sf-side > :is(.sf-movelist, .sf-sumbox) { grid-area: side; min-height: 0; max-height: none; margin: 0; overflow: auto; overscroll-behavior: contain; }
+  .sf-panel.full .sf-side > .sf-sumbox { grid-area: side; min-height: 0; max-height: none; margin: 0; overflow: auto; overscroll-behavior: contain; }
   .sf-panel.full .sf-sumbox { padding: 0 8px 8px; border-radius: 6px; background: var(--card); }
-  .sf-panel.full:not([data-ptab="sum"]) .sf-sumbox, .sf-panel.full[data-ptab="sum"] .sf-movelist { display: none; }
-  .sf-panel.full .sf-ptabs { grid-area: tabs; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 0 8px; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--text) 9%, var(--card)); }
-  .sf-panel.full .sf-ptabs button { min-height: 40px; border: none; border-radius: 6px; background: none; color: var(--text); font-weight: 600; }
-  .sf-panel.full .sf-ptabs [data-ptab="move"] { display: none; }
-  .sf-panel.full .sf-ptabs :is([data-ptab="sum"].on, .on + [data-ptab="list"], [data-ptab="list"].on) { background: var(--accent); color: #fff; }
+  /* Tu podsumowanie z listą ruchów widać zawsze, więc zakładki nie są potrzebne. */
+  .sf-panel.full .sf-ptabs { display: none; }
   /* Zegary w nagłówku zamiast osobnego wiersza w opisie ruchu. */
   .sf-panel.full.has-clk .sf-fullhead .ttl, .sf-panel.full .sf-info .sf-clk { display: none; }
   .sf-panel.full .sf-headclk { display: block; margin-right: auto; }
@@ -1031,14 +1024,12 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   /* Wykres oceny: niski pasek nad szachownicą, widoczny w każdej zakładce. */
   .sf-panel.full > .sf-evaltitle { display: none; }
   .sf-panel.full > .sf-evalchart { order: -1; position: sticky; top: var(--hh); z-index: 6; height: calc(var(--ch) - 6px); min-height: 0; margin: 0 0 6px; box-shadow: 0 6px 0 var(--bg); }
-  .sf-panel.full .sf-movelist { max-height: max(84px, calc(100dvh - var(--hh) - var(--ch) - var(--bd) - 122px - env(safe-area-inset-bottom))); margin: 6px 0; }
   .sf-panel.full > .sf-source { order: 7; margin-bottom: 12px; }
   .sf-panel.full .sf-nav { order: 9; position: sticky; bottom: 0; z-index: 6; margin: auto -8px 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--grid); }
   .sf-panel.full .sf-nav button { min-height: 50px; }
   .sf-panel.full:not(.training) .sf-info > .sf-move, .sf-panel.full:not(.training) .sf-info > .sf-verdict,
   .sf-panel.full:not(.training) .sf-info > .sf-why, .sf-panel.full:not(.training) .sf-info > .sf-mate { display: none; }
   .sf-panel.full:not(.training):not([data-ptab="move"]) :is(.sf-brief, .sf-info),
-  .sf-panel.full:not([data-ptab="list"]) .sf-movelist,
   .sf-panel.full:not([data-ptab="sum"]) .sf-sumbox,
   .sf-panel.full:not([data-ptab="sum"]) > .sf-source { display: none; }
   .sf-panel.full.hypo-mode .sf-tools, .keys { display: none; }
@@ -1059,7 +1050,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .open-train { margin-bottom: 22px; }
 /* Kafelki debiutów: mała plansza z pozycją i nazwa. */
 .learn-list h4 { margin: 6px 0 0; }
-.ot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.ot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
 .ot { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 6px; text-align: center; }
 .ot b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .8rem; line-height: 1.2; }
 .ot-bd { position: relative; display: block; }
@@ -1070,7 +1061,8 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .ot.top em { background: var(--accent); }
 .learn-resume { display: flex; align-items: center; gap: 6px; text-align: left; }
 .learn-resume span { margin-left: auto; color: var(--muted); }
-.learn-play { display: grid; grid-template: "head head" auto "path path" auto "board coach" auto "board hints" auto "board bar" 1fr / minmax(0, 440px) minmax(0, 360px); gap: 8px 20px; }
+/* Gra zajmuje cały ekran. Komputer: duża plansza, obok trener, podpowiedzi, zapis partii i przyciski. */
+.learn-play { --bw: min(calc(100dvh - 92px), calc(100vw - 424px), 900px); position: fixed; inset: 0; z-index: 100; box-sizing: border-box; display: grid; grid-template: "head head" auto "board coach" auto "board hints" auto "board path" minmax(0, 1fr) "board bar" auto / var(--bw) minmax(0, 360px); gap: 12px 24px; justify-content: center; align-content: start; padding: 10px 20px; overflow: auto; background: var(--bg); }
 .learn-play > .board { grid-area: board; }
 .learn-play .bd, .learn-play .bd .pc { touch-action: none; -webkit-touch-callout: none; }
 .learn-play .bd .sq { cursor: pointer; }
@@ -1108,6 +1100,27 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .lp-bar button.on { color: var(--accent); }
 .lp-bar button:disabled { opacity: .35; cursor: default; }
 
+@media (min-width: 761px) {
+  .learn-q { max-width: 560px; }
+  .learn-more { justify-self: center; min-width: 280px; }
+  .learn-list h4 { margin-top: 14px; font-size: 1.15rem; }
+  .ot { padding: 9px; gap: 7px; transition: transform .15s; }
+  .ot b { font-size: .95rem; }
+  .ot:hover { transform: translateY(-3px); }
+  .lp-title > b { font-size: 1.35rem; }
+  .lp-title label { font-size: .95rem; }
+  .lp-msg { min-height: 76px; padding: 12px 16px; }
+  .lp-msg span { font-size: .95rem; }
+  .lp-hints { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .lp-hints button { min-height: 60px; }
+  .lp-hints > :only-child { grid-column: 1 / -1; }
+  .lp-path { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 0 10px; height: auto; min-height: 60px; overflow: auto; padding: 10px 14px; border-radius: 12px; background: var(--card); font-size: 1rem; line-height: 1.9; }
+  .lp-path:empty::before { content: "Tu pojawi się zapis ruchów"; grid-column: 1 / -1; font-size: .9rem; }
+  .lp-bar { align-self: end; align-items: stretch; width: 100%; gap: 8px; }
+  .lp-bar button { min-height: 60px; font-size: .88rem; }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) { .ot { transition: none; } .ot:hover { transform: none; } }
+
 /* Telefon: pełna analiza i nauka debiutu mieszczą się na jednym ekranie. */
 .sf-flip, .sf-headclk { display: none; }
 @media (max-width: 760px) {
@@ -1132,7 +1145,7 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full .sf-tools { margin: 10px 0 0; }
   .sf-panel.full .sf-tools [data-nav=flip] { display: none; }
 
-  .learn-play { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)); background: var(--bg); overflow: hidden; }
+  .learn-play { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)); overflow: hidden; }
   .learn-play > .board { flex: none; align-self: center; width: min(100%, calc(100dvh - 306px - max(6px, env(safe-area-inset-top)) - max(6px, env(safe-area-inset-bottom)))); }
   .lp-path { flex: none; padding: 0 4px; }
   .lp-bar { margin-top: auto; align-self: stretch; padding-top: 4px; border-top: 1px solid var(--grid); }
@@ -1176,6 +1189,9 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 .tr-note p { margin: 2px 0 0; color: var(--muted); font-size: .88rem; }
 .tr-bar { display: flex; gap: 10px; margin-top: auto; }
 .tr-bar button { flex: 1; min-width: 0; padding: 8px 6px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: 14px; font-weight: 600; }
+/* Gra na próbę po zadaniu: fiolet, jak własne ruchy w analizie. */
+.tr-full.hypo .tr-msg { background: color-mix(in srgb, #8f6bf5 22%, var(--card)); }
+.tr-full.hypo .tr-title b { color: #b08cf7; }
 .tr-full.end :is(.tr-board, .tr-note) { display: none; }
 .tr-full.end .tr-coach { margin: auto; }
 .tr-end { display: grid; justify-items: center; gap: 14px; text-align: center; }
@@ -1208,7 +1224,6 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
   .sf-panel.full > .sf-evaltitle { display: none; }
   .sf-panel.full > .sf-evalchart { order: -1; position: static; height: 72px; min-height: 0; margin: 0 0 6px; box-shadow: none; }
   .sf-panel.full .sf-ptabs { position: static; margin: 0; padding: 0; }
-  .sf-panel.full .sf-movelist { max-height: none; }
   .sf-panel.full .sf-nav { order: 9; position: sticky; bottom: 0; z-index: 6; margin: auto 0 0; padding: 6px 0 max(6px, env(safe-area-inset-bottom)); background: var(--bg); }
   .sf-panel.full .sf-nav button { min-height: 42px; }
   .sf-panel.full .sf-wait { display: contents; }
@@ -1591,3 +1606,26 @@ body:has(#start:not(.hidden)) .set-acc { display: none; }
 @media (orientation: landscape) and (max-height: 500px) { .sf-panel.full .sf-ptabs button { min-width: 0; padding: 0 3px; font-size: .86rem !important; } }
 .gc-when i { font-style: normal; }
 @media (max-width: 380px) { .gc-when i { display: none; } .gc-side { min-width: 0; } .game-card .fav-btn { width: 36px; } }
+
+/* „Zgadnij ruch”: wybiera się na planszy, dotykając pola na końcu strzałki. */
+.rp-pick { position: absolute; z-index: 7; box-sizing: border-box; width: 12.5%; height: 12.5%; min-height: 0; padding: 0; border: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 38%, transparent); box-shadow: 0 0 0 2px rgba(255, 255, 255, .75); cursor: pointer; animation: pick 1.2s ease-in-out infinite; }
+.rp-pick:hover { background: color-mix(in srgb, var(--c) 62%, transparent); }
+@keyframes pick { 50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, .75), 0 0 0 8px color-mix(in srgb, var(--c) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .rp-pick { animation: none; } }
+.rp-ask p { clear: both; margin: 8px 0 0; line-height: 1.6; }
+.rp-ask p span { font-weight: 700; white-space: nowrap; }
+.rp-ask p i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 50%; }
+@media (min-width: 900px) {
+  .rp-ask { padding: 18px 20px 20px; }
+  .rp-ask > b { font-size: 1.6rem; }
+  .rp-ask p { font-size: 1.1rem; }
+}
+
+/* Początek i koniec partii: trzy równe kafelki zamiast rozsypanych przycisków. */
+.sf-first b { display: block; font-size: 1.2rem; line-height: 1.2; }
+.sf-first small { color: var(--muted); font-size: .9rem; }
+.sf-panel .sf-tryrow.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.sf-panel .sf-tryrow.tiles .best-mini { display: grid; align-content: center; justify-items: center; gap: 3px; min-height: 60px; padding: 6px 4px; border-radius: 8px; border-color: var(--grid); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font-size: .84rem; line-height: 1.15; white-space: normal; text-align: center; }
+.sf-panel .sf-tryrow.tiles .best-mini svg { width: 21px; height: 21px; color: var(--accent); }
+@media (hover: hover) { .sf-panel .sf-tryrow.tiles .best-mini:hover { background: color-mix(in srgb, var(--text) 11%, transparent); } }
+@media (max-width: 760px) { .sf-panel .sf-tryrow.tiles .best-mini { min-height: 54px; font-size: .8rem; } .sf-panel .sf-tryrow.tiles .best-mini::after { content: none; } }

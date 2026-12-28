@@ -36,7 +36,7 @@
 [data-theme="own"] .topbar :focus-visible { outline-color: var(--zolty); }
 
 /* ---------- kartki, pola i przyciski: proste rogi i cienki obrys jak w druku ---------- */
-[data-theme="own"] :is(.card, .chart, .callout, .info, .error, .hbars, .metrics.strip, .sf-kindhelp, .toast, .tr-msg, .lp-msg, .tr-board, .tr-board .bd, .promo > div, .promo button, .open-analysis, .sf-mate, .sf-end, .progress, .ot, .duel-matches button, .os-list button, .profile img, .avatar-ph, .duel-face, .gc-name, .gc-sf, .gp-toggle) { border-radius: 3px; }
+[data-theme="own"] :is(.card, .chart, .callout, .info, .error, .hbars, .metrics.strip, .toast, .tr-msg, .lp-msg, .tr-board, .tr-board .bd, .promo > div, .promo button, .open-analysis, .sf-mate, .sf-end, .progress, .ot, .duel-matches button, .os-list button, .profile img, .avatar-ph, .duel-face, .gc-name, .gc-sf, .gp-toggle) { border-radius: 3px; }
 [data-theme="own"] :is(#install-banner, #rival-change, #to-top, #start-btn) { border-radius: 3px; }
 [data-theme="own"] :is(input, select, button) { border-color: var(--kreska); border-radius: 3px; }
 [data-theme="own"] :is(input, select) { background-color: var(--card); }
@@ -230,7 +230,6 @@
 [data-theme="own"] .sf-fullhead a { color: #fff; }
 [data-theme="own"] .sf-fullhead :focus-visible { outline-color: var(--zolty); }
 [data-theme="own"] .sf-info { background: var(--card); border: 1px solid var(--grid); border-radius: 3px; }
-[data-theme="own"] .sf-kindhelp { background: var(--zolty-blady); }
 [data-theme="own"] .sf-sum td, [data-theme="own"] .sf-sum th { font-size: .95rem; }
 [data-theme="own"] .sf-mate { background: var(--loss); box-shadow: none; }
 [data-theme="own"] .sf-end { border: none; background: var(--blekit); }
@@ -255,7 +254,6 @@
 [data-theme="own"] .sf-headclk .clk.low u { background: #ff8fb1; }
 
 /* Lista ruchów wygląda jak rubryki zapisu: numer, białe, czarne. */
-[data-theme="own"] .sf-movelist { background: var(--card); border: 1px solid var(--grid); }
 [data-theme="own"] .mvgrid { grid-template-columns: 2.8em 1fr 1fr; gap: 0; font-size: 1rem; }
 [data-theme="own"] .mvgrid > :not(.sf-endchip) { border-bottom: 1px solid var(--grid); }
 [data-theme="own"] .mvgrid .no { padding: 6px 8px 6px 0; border-right: 1px solid var(--grid); }
@@ -379,3 +377,5 @@
 [data-theme="own"] .f-seg button.on { background: var(--tusz); color: #fff; }
 [data-theme="own"] .f-king { border-color: var(--kreska); background: #fff; }
 [data-theme="own"] .f-king.b { background: var(--tusz); }
+[data-theme="own"] .sf-first b { font-family: var(--druk); font-size: 1.35rem; }
+[data-theme="own"] :is(.sf-tryrow.tiles .best-mini, .rp-pick) { border-radius: 3px; }

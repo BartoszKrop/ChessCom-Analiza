@@ -5,7 +5,7 @@ import { renderBoard } from "./board.js";
 import { badge, whyFull, openSfPanel } from "./analysis.js";
 import { state } from "./ui.js";
 import { startTrainer } from "./trainer.js";
-import { trainMark, checkAlt, saveResult } from "./training.js";
+import { trainMark, checkAlt, explore, saveResult } from "./training.js";
 import { habits, frames, lossMap, errorTimes, errorChain, streak, MIN_REPEAT } from "./habits.js";
 
 const date = (g) => `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}`;
@@ -51,7 +51,7 @@ function playBoards(boards, seqs) {
 
 const train = (h) => {
   const list = h.items.slice().reverse().map((x) => ({ p: x.p, i: x.i, r: x.res, g: x.game, flip: x.game.color === "b" }));
-  const series = () => startTrainer(list.slice(0, 10), { many: true, explain: whyFull, mark: trainMark, check: checkAlt, onResult: saveResult, onExit: () => {} });
+  const series = () => startTrainer(list.slice(0, 10), { many: true, explain: whyFull, mark: trainMark, check: checkAlt, explore, onResult: saveResult, onExit: () => {} });
   series();
 };
 

@@ -34,7 +34,7 @@ async function treeEval(eng, fen) {
 function openingTreeBox(el, games) {
   el.insertAdjacentHTML("beforeend", `
     <div class="tree">
-      <div class="seg small tree-color"><button data-c="w">${colorDot("w")}Białe</button><button data-c="b">${colorDot("b")}Czarne</button></div>
+      <div class="seg small sub-seg tree-color"><button data-c="w">${colorDot("w")}Białe</button><button data-c="b">${colorDot("b")}Czarne</button></div>
       <div class="tree-side"><div class="board"></div>
         <div class="tree-nav"><button data-nav="start" aria-label="Pozycja początkowa">Od początku</button><button data-nav="back">Cofnij ruch</button></div></div>
       <div class="tree-main"></div>
@@ -172,10 +172,11 @@ export function tabOpen(el, games) {
   show(state.treeView || "learn");
   const cols = [{ key: "name", label: "Debiut" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar }];
   const openGames = (group, color) => { state.anaPreset = { group, color }; switchTab("ana"); };
+  grid.insertAdjacentHTML("beforebegin", `<h3>Wyniki w debiutach</h3><p class="lead">Dotknij debiutu, żeby zobaczyć jego partie.</p>`);
   for (const [c, label] of [["w", `${colorDot("w")}Białe`], ["b", `${colorDot("b")}Czarne`]]) {
     const box = document.createElement("div");
     grid.appendChild(box);
-    box.insertAdjacentHTML("beforeend", `<h3>${label}</h3>`);
+    box.insertAdjacentHTML("beforeend", `<h4>${label}</h4>`);
     const sub = games.filter((g) => g.color === c);
     if (!sub.length) { info(box, "Brak partii"); continue; }
     const rows = openingTable(sub, (g) => g.group, 15).map((r) => ({ ...r, group: r.name, name: tOpening(r.name, state.opLang) }));
@@ -185,6 +186,5 @@ export function tabOpen(el, games) {
     det.innerHTML = `<summary>Szczegółowe warianty</summary>`;
     box.appendChild(det);
     table(det, cols, openingTable(sub, (g) => g.opening, 20).map((r) => ({ ...r, name: tOpening(r.name, state.opLang) })));
-    box.insertAdjacentHTML("beforeend", `<div class="info small">Wybierz debiut, żeby zobaczyć jego partie.</div>`);
   }
 }

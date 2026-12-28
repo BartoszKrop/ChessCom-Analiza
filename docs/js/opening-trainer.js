@@ -72,6 +72,7 @@ export function learnBox(el, games) {
     const counted = new Map();
     for (const g of games) { const o = L.byGroup(g.group); if (!o) continue; const c = counted.get(o) || { w: 0, b: 0, win: 0 }; c[g.color]++; if (g.result === "W") c.win++; counted.set(o, c); }
     const own = [...counted].map(([o, c]) => ({ o, n: c.w + c.b, win: Math.round((c.win / (c.w + c.b)) * 100), color: c.w === c.b ? o.side : c.w > c.b ? "w" : "b" })).sort((a, b) => b.n - a.n).slice(0, 6);
+    if (own.length > 2 && own.length % 2) own.pop(); // na telefonie są dwa w rzędzie, bez samotnego kafelka
     const saved = t && L.get(t.name);
     let more = false;
     listEl.innerHTML = `<input type="search" class="learn-q" placeholder="Szukaj, np. Caro-Kann albo London" aria-label="Szukaj debiutu" autocomplete="off"><div class="learn-list"></div>`;

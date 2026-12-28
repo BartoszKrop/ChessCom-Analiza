@@ -128,13 +128,13 @@ export function eloLayout() {
           { count: 1, step: "year", stepmode: "backward", label: "1R" },
           { step: "all", label: "Całość" },
         ],
-        bgcolor: css("--bg"), activecolor: css("--accent"), font: { color: css("--text") }, x: 0, y: 1.02, yanchor: "bottom",
+        bgcolor: css("--bg"), activecolor: css("--accent"), font: { color: css("--text"), size: 14 }, x: 0, y: 1.03, yanchor: "bottom",
       },
       type: "date", tickformat: "%m.%Y",
     },
     // Legenda pod wykresem, żeby nie nachodziła na przyciski zakresu (góra) ani ikonę resetu.
     legend: { orientation: "h", y: -0.16, yanchor: "top", x: 0.5, xanchor: "center" },
-    margin: { l: 50, r: 50, t: 44, b: 70 },
+    margin: { l: 50, r: 44, t: 48, b: 50 },
   };
 }
 

@@ -11,7 +11,26 @@ import { trainAllBox } from "./training.js";
 import { ratingBill } from "./deep.js";
 import { backupReminder } from "./backup-ui.js";
 import { sessionDrop } from "./noise.js";
+import { selfMonth, selfRows, MIN_SELF } from "./self.js";
 import { hbars, winRows } from "./charts.js";
+
+const MONTH_OF = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
+// Ty kontra Ty sprzed kilku miesięcy: po lewej dawniej, po prawej teraz. Celność i błędy tylko z zapisanych analiz.
+async function selfBox(box, allGames, month, goTo) {
+  const then = selfMonth(allGames, month);
+  if (!then) return;
+  const of = (m) => allGames.filter((g) => g.month === m), a = of(then), b = of(month);
+  const done = async (l) => (await Promise.all(l.filter((g) => g.link).map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies).filter(enoughMoves);
+  const [ra, rb] = await Promise.all([done(a), done(b)]), rows = selfRows(a, b, ra, rb);
+  if (!box.isConnected || !rows.length) return;
+  const old = `${MONTH_OF[Number(then.slice(5)) - 1]}`, short = (m) => monthName(m).split(" ")[0], up = rows.filter((r) => r.better > 0).length, down = rows.filter((r) => r.better < 0).length;
+  const val = (v, u) => `${num(v)}${u}`, miss = ra.length < MIN_SELF ? then : rb.length < MIN_SELF ? month : "";
+  box.innerHTML = `<h3>Ty kontra Ty z ${old}</h3><p class="lead">${up > down ? `Lepiej w ${up} z ${rows.length} rzeczy.` : up < down ? `Na razie dawny Ty wygrywa ${down} : ${up}.` : "Na razie remis."}</p>
+    <div class="card self"><div class="self-h"><span>${esc(short(then))}</span><span>${esc(short(month))}</span></div>
+    ${rows.map((r) => `<div class="self-r ${r.better > 0 ? "up" : r.better < 0 ? "down" : ""}"><b>${val(r.a, r.unit)}</b><span>${esc(r.label)}<small>${r.better > 0 ? "lepiej" : r.better < 0 ? "gorzej" : "bez zmian"}</small></span><b>${val(r.b, r.unit)}</b></div>`).join("")}
+    ${miss ? `<p class="fc-hint muted">Celność i błędy porównam, gdy w obu miesiącach będzie co najmniej ${MIN_SELF} analiz. <button type="button" class="link-btn">Przejdź do: ${esc(short(miss))}</button></p>` : ""}</div>`;
+  box.querySelector(".link-btn")?.addEventListener("click", () => goTo(miss));
+}
 
 const INS_SUBS = [["top", "Skrót"], ["game", "Twoja gra"], ["score", "Wyniki"]];
 export function tabInsights(el, allGames) {
@@ -138,6 +157,9 @@ export function tabInsights(el, allGames) {
     if (goBtn.dataset.running || !allDone) runMonth(() => analyzable.slice().sort((a, b) => b.endTs - a.endTs));
   });
   showSaved();
+
+  const versus = score.appendChild(document.createElement("div"));
+  selfBox(versus, allGames, month, (m) => { state.insMonth = m; store.set("insSub", "game"); renderTab(); }).catch(() => { /* bez porównania reszta działa */ });
 
   // Wyniki: przy każdej części najpierw wniosek, pod nim paski.
   const part = (title, text) => score.insertAdjacentHTML("beforeend", `<h3>${esc(title)}</h3>${text ? `<p class="lead">${text}</p>` : ""}`);

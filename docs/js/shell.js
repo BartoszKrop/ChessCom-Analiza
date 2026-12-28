@@ -1,6 +1,6 @@
 // Szkielet strony: motyw, nagłówek, pasek zakładek i rysowanie wybranej zakładki.
 import { showTips } from "./tips.js";
-import { store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
+import { esc, store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
 import { setMarks, savedAnalysis } from "./analysis.js";
 import { dueCount } from "./training.js";
 import { enoughMoves } from "./batch.js";
@@ -84,7 +84,8 @@ export function renderHeader() {
       return metric(m, s.current, "", `rekord ${s.peak}${trend}`, MODE_ICON[m]);
     }
     const r = eloSummary(state.rival.games, m);
-    return metric(m, `${s?.current ?? "–"} / ${r?.current ?? "–"}`, `rekord ${s?.peak ?? "–"}/${r?.peak ?? "–"}`, "", MODE_ICON[m]);
+    const row = (who, x, c) => `<div class="vs-row ${c}"><small>${esc(who)}</small><div class="value">${x?.current ?? "–"}</div></div>`;
+    return `<div class="metric" title="Rekordy: ${s?.peak ?? "–"} i ${r?.peak ?? "–"}"><div class="label">${MODE_ICON[m]} ${m}</div>${row("Ty", s, "me")}${row(state.rival.name, r, "opp")}</div>`;
   }).join("");
 }
 

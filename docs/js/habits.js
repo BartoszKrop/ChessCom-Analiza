@@ -52,6 +52,8 @@ function habitOf(res, i) {
   if (m.code === "capture") return m.pawn ? make("m|capture", "P", "Nie zbijasz wolnego pionka") : make("m|capture", "", "Nie zbijasz niebronionej figury");
   return { pin: make("m|pin", "", "Przeoczasz związanie"), discovered: make("m|discovered", "", "Przeoczasz atak z odsłony"), double: make("m|double", "", "Przeoczasz podwójny szach"), mate: make("m|mate", "", "Przeoczony mat") }[m.code] || null;
 }
+// Rada do jednego błędu (podsumowanie partii).
+export const tipFor = (res, i) => habitOf(res, i)?.tip || "";
 // Wszystkie Twoje błędy, dla których znamy lepszy ruch, od najstarszego.
 const errorsOf = (results) => byTime(results).flatMap(({ game, res }) => res.plies.map((p, i) => ({ game, res, i, p })).filter(({ p, i }) => p.mine && BAD.has(p.kind) && res.best?.[i] && res.fens?.[i]));
 

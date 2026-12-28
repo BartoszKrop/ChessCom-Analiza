@@ -9,6 +9,7 @@ import { Chess } from "../vendor/chess.js";
 import { outcome, severe } from "./punish.js";
 import { punishLine, trainingItems, startTrainer } from "./trainer.js";
 import { renderBoard, pickPromotion } from "./board.js";
+import { timeSpent, quizOf } from "./game-story.js";
 import { openRecap } from "./recap.js";
 import { openGuide } from "./guide.js";
 import { showTips } from "./tips.js";
@@ -63,6 +64,15 @@ const KIND_HELP = {
   blunder: "Ciężki błąd: strata co najmniej 20% szans na wygraną, często materiał albo mat.",
   mate: "Miałeś mata (w kilku ruchach), a zagrany ruch go odpuścił. Liczony osobno, nawet gdy przewaga i tak zostaje.",
 };
+// Gdzie uciekł czas: słupek na każdy Twój ruch, czerwony to długi namysł bez stawki.
+export function timeBox(r, g) {
+  const t = g.shared ? null : timeSpent(r);
+  if (!t) return "";
+  const max = Math.max(...t.items.map((x) => x.sp), 1);
+  return `<div class="tm-box"><h4>Gdzie uciekł czas</h4><p>${esc(t.text)}</p>
+    <div class="tm-bars">${t.items.map((x) => `<button type="button" data-tm="${x.i + 1}" class="${x.free ? "free" : x.long ? "long" : ""}" title="${x.no}. ${esc(x.san)}: ${Math.round(x.sp)} s" aria-label="${x.no}. ${esc(x.san)}, ${Math.round(x.sp)} s"><i style="height:${Math.max(3, (x.sp / max) * 100)}%"></i></button>`).join("")}</div>
+    <div class="tm-leg"><span>${t.items.some((x) => x.free) ? '<i class="free"></i>zbędny namysł' : ""}${t.items.some((x) => x.long && !x.free) ? '<i class="long"></i>trudna decyzja' : ""}</span><span>najdłużej ${Math.round(max)} s</span></div></div>`;
+}
 function summaryTable(r, g) {
   const who = names(g);
   const rows = KIND_LIST.filter((k) => r.counts[k] || r.countsOpp[k]).map((k) =>
@@ -74,7 +84,7 @@ function summaryTable(r, g) {
   return `<table class="sf-sum"><thead><tr><th></th><th class="num">${esc(who.me)}</th><th class="num">${esc(who.opp)}</th></tr></thead>
     <tbody><tr class="acc"><td>Celność</td><td class="num">${num(r.accuracy)}%</td><td class="num">${num(r.accuracyOpp)}%</td></tr>
     <tr class="acc2" title="Średnia strata na ruch w setnych piona (ACPL). Im mniej, tym lepiej."><td>Strata na ruch</td><td class="num">${v(me.all.acpl)}</td><td class="num">${v(op.all.acpl)}</td></tr>${rows}</tbody></table>
-    <div class="info small"><button type="button" class="link-btn" data-nav="guide">Co znaczą te znaczki?</button></div>
+    ${timeBox(r, g)}<div class="info small"><button type="button" class="link-btn" data-nav="guide">Co znaczą te znaczki?</button></div>
     ${g.shared ? "" : `<table class="sf-sum sf-sit" title="Celność · strata na ruch (ACPL) wg oceny silnika przed ruchem, z Twojej perspektywy: prowadzisz od +1,0, przegrywasz od −1,0"><thead><tr><th>Celność · ACPL</th><th class="num">Ty</th><th class="num">Rywal</th></tr></thead><tbody>${sit}</tbody></table>
     <div class="info small">Sytuacja z Twojej perspektywy (ocena silnika przed ruchem): „Prowadzisz” = Ty od +1,0, a rywal gra wtedy w gorszej pozycji; „Przegrywasz” odwrotnie. Obie kolumny opisują te same pozycje. ACPL w setnych piona, mniej = lepiej.</div>`}<div class="sf-kindhelp hidden"></div>`;
 }
@@ -430,10 +440,10 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     if (st?.auto) html = `<div class="sf-move alt-head auto">Rywal odpowiada: <b>${esc(st.san)}</b> <span class="muted">szybka odpowiedź silnika</span></div>` + html;
     if (vr.hints?.fen === fen) {
       const hl = vr.hints.list;
-      html += `<div class="hint-box"><b>💡 Najlepsze ruchy w tej pozycji</b>${hl ? (hl.length ? hl.map((h) => `<button class="hint-mv" data-hint="${h.uci}">${esc(h.san)} <b>${ev4me(h.white)}</b></button>`).join("") : " brak ruchów") : ` <span class="muted">liczę…</span>`}</div>`;
+      html += `<div class="hint-box"><b>${uiIcon("zarowka", 16)} Najlepsze ruchy w tej pozycji</b>${hl ? (hl.length ? hl.map((h) => `<button class="hint-mv" data-hint="${h.uci}">${esc(h.san)} <b>${ev4me(h.white)}</b></button>`).join("") : " brak ruchów") : ` <span class="muted">liczę…</span>`}</div>`;
     }
     if (!vr.punish || own) html += `<label class="auto-toggle"><input type="checkbox" data-autoreply${autoReply() ? " checked" : ""}> ${uiIcon("robot", 16)} Rywal odpowiada sam</label>`;
-    html += `<div class="var-line">${txt}</div><div class="muted">${st ? "Przesuń figurę, żeby grać dalej." : "Przesuń figurę, żeby sprawdzić swój ruch."} ↩️ partia, 💡 podpowiedź<span class="keys"> (skróty: Esc, P, ← →)</span>.</div>`;
+    html += `<div class="var-line">${txt}</div><div class="muted">${st ? "Przesuń figurę, żeby grać dalej." : "Przesuń figurę, żeby sprawdzić swój ruch."} ${uiIcon("powrot", 15)} wraca do partii, ${uiIcon("zarowka", 15)} podpowiada<span class="keys"> (skróty: Esc, P, ← →)</span>.</div>`;
     syncHypoChart();
     setInfo(html);
   }
@@ -538,9 +548,10 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   }
   // Arkusz z podsumowaniem: sam po analizie (analysis.js) i z przycisku na początku i końcu partii.
   // Partia jako film: z podsumowania albo z przycisku obok niego.
+  const guess = () => watchGame(g, r, { quiz: quizOf(r), onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }) });
   const watch = () => watchGame(g, r, { onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }) });
   const recap = () => openRecap(g, r, {
-    go: (i) => { setTab("move"); go(i); }, train, watch,
+    go: (i) => { setTab("move"); go(i); }, train, watch, guess,
     alive: () => !signal.aborted && panel.isConnected && !panel.classList.contains("closing"),
     share: (ply) => prepareShare(g, r, ply),
     done: () => { panel.focus({ preventScroll: true }); showTips("viewer"); },
@@ -643,6 +654,8 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   panel.addEventListener("click", (e) => {
     const pt = e.target.closest("button[data-ptab]");
     if (pt) return setTab(pt.dataset.ptab);
+    const tm = e.target.closest("[data-tm]");
+    if (tm) { setTab("move"); return go(Number(tm.dataset.tm)); }
     const kr = e.target.closest("tr[data-kind]");
     if (kr) return toggleKind(kr.dataset.kind);
     if (e.target.closest("[data-sug]") && vr) { const st = vr.steps[vr.n - 1]; if (st?.suggest) playSuggest(vr, st); return; }

@@ -5,7 +5,10 @@ import { renderTab, applyTheme, savedTheme, renderResults, switchTab } from "./s
 import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
 import { openSfPanel } from "./analysis.js";
-import { decodeShare, parseShort, SHARE_PREFIX, SHORT_PREFIX } from "./share.js";
+import { decodeShare, decodeFilm, parseShort, SHARE_PREFIX, SHORT_PREFIX, FILM_PREFIX } from "./share.js";
+import { resultOf } from "./replay-data.js";
+import { watchGame } from "./viewer.js";
+import { Chess } from "../vendor/chess.js";
 import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync } from "./session.js";
 import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
@@ -18,10 +21,26 @@ window.addEventListener("resize", () => {
   if (isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); renderTab(); }
 });
 
-const sharedLink = () => [SHARE_PREFIX, SHORT_PREFIX].some((p) => location.hash.startsWith(p));
-// Link do jednej partii (#g=… albo #partia=…): otwiera się sama analiza, bez wczytywania czyjegokolwiek konta.
+const sharedLink = () => [SHARE_PREFIX, SHORT_PREFIX, FILM_PREFIX].some((p) => location.hash.startsWith(p));
+// Link do jednej partii (#g=…, #partia=… albo #film=…): otwiera się sama analiza, bez wczytywania czyjegokolwiek konta.
 async function openShared() {
   if (!sharedLink()) return false;
+  // Link do filmu: oceny są w środku, więc film leci od razu, a analiza liczy się dopiero na życzenie.
+  if (location.hash.startsWith(FILM_PREFIX)) {
+    try {
+      const { game, moves, film } = await decodeFilm(location.hash.slice(FILM_PREFIX.length));
+      let analyze = false;
+      watchGame(game, { ...resultOf(moves, film, Chess), opening: film.opening }, {
+        cta: "Sprawdź swoje partie",
+        onAnalyze: (n) => { analyze = true; state.nextSfPly = n; openSfPanel(null, game); },
+        done: () => setTimeout(() => { if (!analyze) document.dispatchEvent(new Event("zamknieta-partia")); }),
+      });
+    } catch {
+      toast("Ten link do filmu jest uszkodzony.");
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    return true;
+  }
   if (location.hash.startsWith(SHORT_PREFIX)) {
     const spec = parseShort(location.hash), hash = location.hash;
     toast("Wczytuję partię…");

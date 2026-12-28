@@ -10,7 +10,8 @@ const SPARKS = Array.from({ length: 12 }, (_, i) => `<i class="spark${i % 2 ? " 
 const HEAVY = ["blunder", "mate", "miss"]; // po takich ruchach plansza drga
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-export function createPlayer({ bd, fill, name, score }) {
+// name i score (wyświetlacz pod planszą) oraz bar (ocena na pasku) są opcjonalne.
+export function createPlayer({ bd, fill, name, score, bar }) {
   let g = null, n = 0, mark = 0, pcs = [], pin = null, glow = null;
   bd.innerHTML = Array.from({ length: 64 }, (_, i) => `<div class="sq ${(i + (i >> 3)) % 2 ? "d" : "l"}"></div>`).join("") + `<div class="show-hl"></div><div class="show-hl"></div>`;
   const hl = bd.querySelectorAll(".show-hl");
@@ -72,6 +73,12 @@ export function createPlayer({ bd, fill, name, score }) {
     });
     if (pin) { const old = pin; pin = null; old.classList.add("out"); setTimeout(() => old.remove(), 200); }
     fill.style.height = `${winChance(cp)}%`;
+    if (bar) {
+      const mate = Math.abs(cp) > 9900;
+      bar.textContent = mate ? (Math.abs(cp) < 10000 ? `${cp < 0 ? "−" : ""}M${(10000 - Math.abs(cp)) / 10}` : cp < 0 ? "0-1" : "1-0") : `${cp < 0 ? "−" : "+"}${Math.abs(cp / 100).toFixed(1)}`;
+      bar.className = `${cp < 0 ? "b" : "w"} ${(cp < 0) === flipped(g) ? "low" : "high"}`; // liczba stoi po stronie tego, kto ma przewagę
+    }
+    if (!name) return;
     name.textContent = mv ? moveName(g, n) : g.title;
     score.textContent = Math.abs(cp) > 9900 ? "" : `${cp < 0 ? "–" : "+"}${Math.abs(cp / 100).toFixed(1).replace(".", ",")}`;
   }
@@ -84,9 +91,10 @@ export function createPlayer({ bd, fill, name, score }) {
     pin.style.setProperty("--bc", KIND[kind].color);
     pin.innerHTML = `<i class="ring"></i>${kind === "brilliant" ? SPARKS : ""}${badge(kind, "board")}`;
     bd.append(pin);
-    slideIn(name);
+    if (name) slideIn(name);
     if (!calm.matches && kind === "brilliant") bd.animate({ transform: ["scale(1)", "scale(1.04)", "scale(1)"] }, { duration: 700, easing: "ease-out" });
     if (!calm.matches && HEAVY.includes(kind)) bd.animate({ transform: ["none", "translateX(-5px)", "translateX(4px)", "translateX(-3px)", "none"] }, { duration: 340, delay: 120 });
+    if (!name) return;
     if (end && g.end) { name.textContent = g.end; score.textContent = g.acc.map((a) => a.toFixed(1).replace(".", ",")).join("   "); return; }
     name.textContent = `${moveName(g, n)} ${KIND[kind].name}${Math.abs(cp) > 9900 && Math.abs(cp) < 10000 ? `, mat w ${(10000 - Math.abs(cp)) / 10}` : ""}`;
   }
@@ -99,14 +107,14 @@ export function createPlayer({ bd, fill, name, score }) {
   }
 
   // Pokazuje pozycję po n ruchach. Następny ruch jest animowany, skok w inne miejsce nie. marked: czy pokazać znaczek oceny.
-  function show(to, marked = true) {
+  function show(to, marked = true, delay = 330) {
     const forward = to === n + 1;
     clearTimeout(mark);
     n = to;
     draw(forward);
     if (!n) return;
     const after = () => { if (marked) rate(); if (forward && g.mate && n === g.moves.length) fell(); };
-    if (forward && !calm.matches) mark = setTimeout(after, 330); else after();
+    if (forward && !calm.matches) mark = setTimeout(after, delay); else after();
   }
   return { load, show, stop: () => clearTimeout(mark), get n() { return n; }, get clip() { return g; } };
 }

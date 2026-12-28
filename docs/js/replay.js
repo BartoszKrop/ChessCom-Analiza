@@ -1,5 +1,6 @@
 // „Obejrzyj partię”: przeanalizowana partia jako film na pełnym ekranie. Zwykłe ruchy lecą szybko, przy ważnych zwalnia.
 import { store, esc, uiIcon } from "./ui.js";
+import { openShareSheet } from "./share-sheet.js";
 import { openLayer } from "./layers.js";
 import { keepAwake } from "./awake.js";
 import { KIND, badge } from "./analysis.js";
@@ -9,8 +10,8 @@ import { clipOf, clockAt, clockText, isKey, pace } from "./replay-data.js";
 
 const SPEEDS = [1, 2, 0.5];
 
-// names: podpisy graczy, result: tekst na koniec, onAnalyze(n): przejście do ruchu w analizie.
-export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) {
+// info: podpisy (viewer.js, filmInfo), onAnalyze(n): przejście do ruchu w analizie, cta: zachęta dla kogoś, kto dostał link.
+export function openReplay(g, r, { info, onAnalyze, cta = "", done = () => {} }) {
   const clip = clipOf(g, r), len = clip.moves.length;
   if (!len || document.querySelector(".rp")) return;
   let playing = true, timer = 0, speed = Number(store.get("replaySpeed", "1")) || 1;
@@ -26,11 +27,10 @@ export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) 
   root.tabIndex = -1;
   root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Obejrzyj partię");
   root.innerHTML = `
-    <header><b>${esc(names.title)}</b><button type="button" data-rp="close" aria-label="Zamknij" title="Zamknij">${uiIcon("zamknij", 22)}</button></header>
-    ${side("opp", names.opp, g.oppElo, g.color === "w" ? "b" : "w")}
-    <div class="show"><div class="show-row"><div class="evalbar"><div class="fill"></div></div><div class="bd" aria-hidden="true"></div></div></div>
-    ${side("me", names.me, g.elo, g.color)}
-    <div class="show-lcd" aria-live="off"><b></b><span></span></div>
+    <header><b>${esc(info.title)}</b><button type="button" data-rp="share" aria-label="Udostępnij" title="Udostępnij film albo partię">${uiIcon("udostepnij", 22)}</button><button type="button" data-rp="close" aria-label="Zamknij" title="Zamknij">${uiIcon("zamknij", 22)}</button></header>
+    ${side("opp", info.opp.name, g.oppElo, g.color === "w" ? "b" : "w")}
+    <div class="show"><div class="show-row"><div class="evalbar"><div class="fill"></div><span></span></div><div class="bd" aria-hidden="true"></div></div></div>
+    ${side("me", info.me.name, g.elo, g.color)}
     <div class="rp-graph"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0,100 L${pts.join(" L")} L100,100z"/><path class="mid" d="M0,50H100"/><path class="line" d="M${pts.join(" L")}"/></svg>${dots}<u></u>
       <input type="range" id="rp-seek" min="0" max="${len}" step="1" value="0" aria-label="Ruch"></div>
     <div class="rp-ctl">
@@ -40,10 +40,10 @@ export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) 
       <button type="button" data-rp="key+" aria-label="Następny ważny ruch" title="Następny ważny ruch">${uiIcon("dalej", 22)}</button>
       <button type="button" data-rp="speed" aria-label="Szybkość"></button>
     </div>
-    <div class="rp-end hidden"><b class="${esc(g.result || "")}">${esc(result)}</b><p></p><div><button type="button" data-rp="again">${uiIcon("powrot", 18)} Jeszcze raz</button><button type="button" data-rp="analyze" class="primary">Do analizy</button></div></div>`;
+    <div class="rp-end hidden"><b class="${esc(g.result || "")}">${esc(info.result)}</b><p></p><div><button type="button" data-rp="again">${uiIcon("powrot", 18)} Jeszcze raz</button><button type="button" data-rp="analyze" class="primary">${cta ? "Zobacz analizę" : "Do analizy"}</button></div><button type="button" data-rp="${cta ? "close" : "share"}" class="link-btn">${cta || "Udostępnij film"}</button></div>`;
   document.body.append(root);
   const q = (s) => root.querySelector(s), bd = q(".bd"), seek = q("#rp-seek"), endBox = q(".rp-end");
-  const player = createPlayer({ bd, fill: q(".fill"), name: q(".show-lcd b"), score: q(".show-lcd span") });
+  const player = createPlayer({ bd, fill: q(".fill"), bar: q(".evalbar span") });
   const num = (v) => (typeof v === "number" ? v.toFixed(1).replace(".", ",") : "–");
   const best = ["brilliant", "great"].map((k) => [k, r.counts?.[k] || 0]).filter(([, n]) => n).map(([k, n]) => `<span>${badge(k)} ${n}</span>`).join("");
   endBox.querySelector("p").innerHTML = `Celność <strong>${num(r.accuracy)}</strong> <span class="vs">rywal ${num(r.accuracyOpp)}</span>${best}`;
@@ -62,7 +62,7 @@ export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) 
     q('[data-rp="speed"]').textContent = `${String(speed).replace(".", ",")}×`;
     clocks();
   };
-  const show = (n, marked = isKey(clip.kinds[n - 1])) => { endBox.classList.add("hidden"); player.show(n, marked); paint(); };
+  const show = (n) => { endBox.classList.add("hidden"); player.show(n, true, Math.min(330, (pace(clip, n) * 0.38) / speed)); paint(); };
   const tick = () => {
     clearTimeout(timer);
     if (!playing) return;
@@ -73,7 +73,7 @@ export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) 
     timer = setTimeout(() => { show(player.n + 1); tick(); }, pace(clip, player.n) / speed);
   };
   const jump = (n) => { show(n); tick(); };
-  const play = (on) => { playing = on; if (on && player.n >= len) show(0); else paint(); tick(); };
+  const play = (on) => { const again = on && player.n >= len; playing = on; if (again) show(0); else paint(); tick(); };
 
   const release = keepAwake(), hidden = () => { if (document.visibilityState !== "visible") play(false); };
   document.addEventListener("visibilitychange", hidden);
@@ -88,6 +88,7 @@ export function openReplay(g, r, { names, result, onAnalyze, done = () => {} }) 
     close, start: () => jump(0), again: () => play(true), play: () => play(!playing),
     "key+": () => { const i = clip.kinds.findIndex((k, j) => j + 1 > player.n && isKey(k)); jump(i < 0 ? len : i + 1); },
     "key-": () => { let i = player.n - 1; while (i > 0 && !isKey(clip.kinds[i - 1])) i--; jump(Math.max(0, i)); },
+    share: () => { play(false); openShareSheet(g, r, { info, done: () => root.focus({ preventScroll: true }) }); },
     speed: () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; store.set("replaySpeed", speed); paint(); tick(); },
     analyze: () => { close(); onAnalyze(player.n); },
   };

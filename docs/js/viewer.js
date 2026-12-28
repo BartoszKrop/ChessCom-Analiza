@@ -2,7 +2,7 @@
 import { KIND_ICON, KIND, badge, engineMod, isBadMove, moveLabel, levelPicker, whyText, whyFull, setSfLevel, sfLevel } from "./analysis.js";
 import { tReason, tOpening } from "./i18n.js";
 import { favBtn, esc, toast, uiIcon, state, num } from "./ui.js";
-import { encodeShare, shortShare, plainNick, SHARE_PREFIX } from "./share.js";
+import { plainNick } from "./share.js";
 import { shareCard } from "./share-card.js";
 import { chartBox, css, plot } from "./charts.js";
 import { Chess } from "../vendor/chess.js";
@@ -10,6 +10,7 @@ import { punishLine, trainingItems, startTrainer } from "./trainer.js";
 import { renderBoard, pickPromotion } from "./board.js";
 import { openRecap } from "./recap.js";
 import { openReplay } from "./replay.js";
+import { myNick, openShareSheet, send, shareUrl } from "./share-sheet.js";
 import { checkAlt, saveResult, trainMark } from "./training.js";
 
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
@@ -75,22 +76,6 @@ function summaryTable(r, g) {
 }
 
 const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
-// Link otwiera u odbiorcy samą tę partię na tym ruchu (patrz share.js).
-const myNick = (g) => plainNick(g.shared ? g.me : g.account || state.data?.name);
-async function shareUrl(g, ply) {
-  return `${location.origin}${location.pathname}${shortShare(g, myNick(g), ply) || SHARE_PREFIX + await encodeShare(g, myNick(g), ply)}`;
-}
-async function shareMove(g, ply) {
-  const url = await shareUrl(g, ply), who = `${myNick(g)} – ${g.opp}`;
-  await send({ title: who, text: ply ? `${who}, ruch ${Math.ceil(ply / 2)}. Zobacz na planszy:` : `Partia ${who}:`, url }, url);
-}
-async function send(data, url) {
-  try {
-    if (navigator.share) return await navigator.share(data);
-  } catch (e) { if (e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(url); toast("Link skopiowany"); }
-  catch { toast("Nie udało się skopiować linku."); }
-}
 // Obrazek z wynikiem i link. Przygotowany z góry, bo iPhone pozwala udostępniać tylko tuż po stuknięciu.
 async function prepareShare(g, r, ply) {
   const url = await shareUrl(g, 0), pct = (v) => (typeof v === "number" ? `${num(v)}%` : "–");
@@ -100,6 +85,16 @@ async function prepareShare(g, r, ply) {
   const text = `${myNick(g)} – ${g.opp}: celność ${pct(r.accuracy)} i ${pct(r.accuracyOpp)}`;
   return () => (file && navigator.canShare?.({ files: [file] }) ? send({ files: [file], text: `${text}\n${url}` }, url) : send({ title: "ChessStats", text, url }, url));
 }
+
+// Podpisy do filmu z partii (na ekranie i w pliku).
+export function filmInfo(g, r) {
+  const pct = (v) => (typeof v === "number" ? num(v) : "–"), me = plainNick(g.shared ? g.me : g.account || state.data?.name) || "Ty";
+  return {
+    me: { name: me, elo: g.elo }, opp: { name: g.opp || "Rywal", elo: g.oppElo }, result: endText(g), sub: `Celność ${pct(r.accuracy)} · ${pct(r.accuracyOpp)}`,
+    title: tOpening((r.opening || g.group || "Partia").replace(/^[A-E]\d\d /, ""), state.opLang),
+  };
+}
+export const watchGame = (g, r, opts) => openReplay(g, r, { info: filmInfo(g, r), ...opts });
 
 export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   panel._ctl?.abort(); // ponowna analiza rysuje się w tym samym oknie: stare nasłuchy znikają
@@ -516,10 +511,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   }
   // Arkusz z podsumowaniem: sam po analizie (analysis.js) i z przycisku na początku i końcu partii.
   // Partia jako film: z podsumowania albo z przycisku obok niego.
-  const watch = () => openReplay(g, r, {
-    names: { me: g.shared ? g.me : g.me || state.data?.name || "Ty", opp: g.opp || "Rywal", title: tOpening((r.opening || g.group || "Partia").replace(/^[A-E]\d\d /, ""), state.opLang) },
-    result: endText(g), onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }),
-  });
+  const watch = () => watchGame(g, r, { onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }) });
   const recap = () => openRecap(g, r, {
     go: (i) => { setTab("move"); go(i); }, train, watch,
     alive: () => !signal.aborted && panel.isConnected && !panel.classList.contains("closing"),
@@ -640,7 +632,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     }
     const b = e.target.closest("[data-nav], [data-p]");
     if (!b) return;
-    if (b.dataset.nav === "share") return shareMove(g, vr ? vr.base : cur);
+    if (b.dataset.nav === "share") return openShareSheet(g, r, { ply: vr ? vr.base : cur, info: filmInfo(g, r), done: () => panel.focus({ preventScroll: true }) });
     if (b.dataset.nav === "var") return openVar(Number(b.dataset.base));
     if (b.dataset.nav === "punish") return openPunish(Number(b.dataset.base));
     if (b.dataset.nav === "try") return openTry(Number(b.dataset.base));

@@ -12,6 +12,10 @@ const FIELDS = { opp: "#a-opp", mode: "#a-mode", grp: "#a-group", res: "#a-res",
 
 const movesText = (n) => `${n} ${n === 1 ? "ruch" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "ruchy" : "ruchów"}`;
 
+// Wybór jednym stuknięciem: rząd przycisków, a wartość siedzi w ukrytym polu, tak samo jak przy listach.
+const seg = (id, label, options, hidden = false) => `<div class="gp-seg${hidden ? " hidden" : ""}" role="group" aria-label="${label}"><span>${label}</span><input type="hidden" id="${id}" value="">
+      <div class="f-seg">${options.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join("")}</div></div>`;
+
 export function tabAnalysis(el, games) {
   const $ = (s) => el.querySelector(s); // ta sama lista bywa też w schowanej zakładce, więc szukamy tylko u siebie
   const key = `${state.view}|${state.data.name}|${games[0]?.account || ""}`;
@@ -25,10 +29,9 @@ export function tabAnalysis(el, games) {
     <label class="gp-opp"><span>Rywal</span> <input id="a-opp" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Szukaj rywala"></label>
     <button type="button" id="a-filt" class="gp-toggle" aria-expanded="false" aria-controls="a-more-filters" aria-label="Filtry partii" title="Filtry partii">${uiIcon("filter")}<b class="hidden"></b></button>
     <div class="gp-more" id="a-more-filters">
-    <div class="gp-mode${modes.length > 1 ? "" : " hidden"}" role="group" aria-label="Tryb gry"><span>Tryb gry</span><input type="hidden" id="a-mode" value="">
-      <div class="f-seg">${["", ...modes].map((m) => `<button type="button" data-mode="${esc(m)}">${MODE_ICON[m] || ""}<span>${m ? esc(m) : "Każdy"}</span></button>`).join("")}</div></div>
+    ${seg("a-mode", "Tryb gry", [["", "Każdy"], ...modes.map((m) => [m, `${MODE_ICON[m]}<span>${m}</span>`])], modes.length < 2)}
+    ${seg("a-res", "Wynik", [["", "Każdy"], ["W", "Wygrane"], ["D", "Remisy"], ["L", "Porażki"]])}
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
-    <label>Wynik <select id="a-res"><option value="">Wszystkie</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Przegrane</option></select></label>
     <label>Dzień <input type="date" id="a-day"></label>
     <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">${ownMarks() ? KIND.brilliant.name : "Z ruchem !!"}</option><option value="great">${ownMarks() ? KIND.great.name : "Z ruchem !"}</option><option value="blunder">${ownMarks() ? KIND.blunder.name : "Z błędem rażącym ??"}</option></select></label>
   </div></div>
@@ -97,7 +100,7 @@ export function tabAnalysis(el, games) {
       next = next.filter((_, i) => saved[i]?.plies && (an === "any" || saved[i].plies.some((p) => p.mine && p.kind === an)));
     }
     list = next;
-    el.querySelectorAll(".gp-mode button").forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    el.querySelectorAll(".gp-seg").forEach((box) => { const v = box.querySelector("input").value; box.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); });
     const active = [mode, grp, r, day, an].filter(Boolean).length;
     $("#a-filt").classList.toggle("on", active > 0);
     $("#a-filt b").textContent = active; $("#a-filt b").classList.toggle("hidden", !active);
@@ -109,10 +112,10 @@ export function tabAnalysis(el, games) {
     restore = 0;
   };
   ["#a-opp", "#a-group", "#a-res", "#a-day", "#a-an"].forEach((sel) => $(sel).addEventListener("input", () => { preset.color = null; refill(); }));
-  $(".gp-mode").addEventListener("click", (e) => {
+  el.querySelectorAll(".gp-seg").forEach((box) => box.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) { $("#a-mode").value = b.dataset.mode; refill(); }
-  });
+    if (b) { box.querySelector("input").value = b.dataset.v; preset.color = null; refill(); }
+  }));
   $("#a-filt").addEventListener("click", () => {
     const open = $("#a-more-filters").classList.toggle("open");
     $("#a-filt").setAttribute("aria-expanded", String(open));

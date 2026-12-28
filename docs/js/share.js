@@ -12,15 +12,35 @@ const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob
 const safeUrl = (u) => (/^https:\/\/(www\.)?(chess\.com|lichess\.org)\/[\w\-./?=#]*$/.test(u || "") ? u : "");
 
 // g: partia z listy (widziana przez jej właściciela), me: jego nick, ply: numer półruchu.
-export async function encodeShare(g, me, ply = 0) {
-  const data = {
+const shareData = (g, me, ply = 0) => ({
     m: g.shared ? g.me : me, o: g.opp, c: g.color, r: g.result, p: ply,
     me: g.elo || 0, oe: g.oppElo || 0, t: g.endTs || 0, mode: g.mode, pl: g.platform, why: g.reason || "",
     op: g.opening || "", u: safeUrl(g.url || g.link), s: sanMoves(g.pgn, MAX_PLIES).join(" "),
-  };
+});
+export const encodeShare = async (g, me, ply = 0) => pack(shareData(g, me, ply));
+
+// Link do filmu: jak długi link, ale z ocenami ruchów i zegarami, żeby film ruszył od razu.
+export const FILM_PREFIX = "#film=";
+const KIND_CODES = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
+const pack = async (data) => {
   const raw = new TextEncoder().encode(JSON.stringify(data));
-  if (typeof CompressionStream === "undefined") return `j${b64(raw)}`;
-  return `z${b64(await pipe(raw, new CompressionStream("deflate-raw")))}`;
+  return typeof CompressionStream === "undefined" ? `j${b64(raw)}` : `z${b64(await pipe(raw, new CompressionStream("deflate-raw")))}`;
+};
+export const encodeFilm = async (g, me, r) => pack({
+  ...shareData(g, me), n: r.opening || "", k: r.plies.map((p) => KIND_CODES.indexOf(p.kind).toString(36)).join(""),
+  e: r.evals.slice(0, r.plies.length + 1).map((v, i, a) => Math.round(v / 10) - (i ? Math.round(a[i - 1] / 10) : 0)).join(","),
+  a: [r.accuracy ?? 0, r.accuracyOpp ?? 0], b: r.tcBase ?? null, q: r.plies.some((p) => typeof p.clk === "number") ? r.plies.map((p) => Math.round(p.clk ?? 0)).join(",") : "",
+});
+// Zwraca { game, moves, film }; sprawdza długości i zakresy, bo treść linku jest obca.
+export async function decodeFilm(code) {
+  const { game, moves, data: d } = await unpack(code), bad = () => { throw new Error("Zły link do filmu."); };
+  const kinds = [...String(d.k ?? "")].map((c) => KIND_CODES[parseInt(c, 36)]);
+  let sum = 0;
+  const evals = String(d.e ?? "").split(",").map((v) => Math.max(-10000, Math.min(10000, (sum += Number(v)) * 10)));
+  if (kinds.length !== moves.length || !kinds.every(Boolean) || evals.length !== moves.length + 1 || !evals.every(Number.isFinite)) bad();
+  const acc = [0, 1].map((i) => (Number.isFinite(d.a?.[i]) ? Math.max(0, Math.min(100, d.a[i])) : 0));
+  const clocks = d.q ? String(d.q).split(",").map(Number) : null;
+  return { game, moves, film: { kinds, evals, acc, color: game.color, opening: String(d.n ?? "").slice(0, 120), start: Number.isFinite(d.b) ? d.b : null, clocks: clocks?.length === moves.length && clocks.every((c) => c >= 0) ? clocks : null } };
 }
 
 export const SHORT_PREFIX = "#g=";
@@ -43,6 +63,10 @@ export function parseShort(hash) {
 
 // Zwraca { game, ply } albo rzuca błąd, gdy link jest uszkodzony. Treść linku jest obca: bierzemy tylko znane pola.
 export async function decodeShare(code) {
+  const { game, moves, data } = await unpack(code);
+  return { game, ply: Math.min(Math.max(0, Math.floor(Number(data.p) || 0)), moves.length) };
+}
+async function unpack(code) {
   if (!code || code.length > MAX_CHARS) throw new Error("Zły link do partii.");
   let bytes = unb64(code.slice(1));
   if (code[0] === "z") bytes = await pipe(bytes, new DecompressionStream("deflate-raw"));
@@ -60,5 +84,5 @@ export async function decodeShare(code) {
     platform: d.pl === "Lichess" ? "Lichess" : "Chess.com", reason: text(d.why, 40), opening, group: openingGroup(opening),
     moves: Math.ceil(moves.length / 2), pgn, moveTimes: [],
   };
-  return { game, ply: Math.min(num(d.p), moves.length) };
+  return { game, moves, data: d };
 }

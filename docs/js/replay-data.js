@@ -1,5 +1,5 @@
 // „Obejrzyj partię”: z zapisanej analizy robi film i układa jego tempo (bez DOM, z testem).
-export const KEY = ["brilliant", "great", "inaccuracy", "mistake", "miss", "blunder", "mate"]; // tylko te ruchy dostają znaczek i chwilę na obejrzenie
+export const KEY = ["brilliant", "great", "inaccuracy", "mistake", "miss", "blunder", "mate"]; // przy tych ruchach film zwalnia
 export const isKey = (kind) => KEY.includes(kind);
 
 export function clipOf(g, r) {
@@ -19,8 +19,20 @@ export function pace(clip, n) {
   if (kind === "brilliant") return 2800;
   if (kind === "inaccuracy") return 1200;
   if (isKey(kind)) return 1800;
-  const base = Math.max(430, Math.min(750, 45000 / len));
-  return kind === "book" ? Math.min(base, 480) : /[x+]/.test(clip.sans[n - 1]) ? base + 150 : base;
+  const base = Math.max(680, Math.min(1000, 62000 / len)); // krócej nie zdążyłoby się zobaczyć znaczka
+  return kind === "book" ? 680 : /[x+]/.test(clip.sans[n - 1]) ? base + 120 : base;
+}
+
+// Link do filmu niesie oceny, więc film odpala się od razu, bez liczenia. Odtwarza z nich to, czego film potrzebuje z analizy.
+export function resultOf(moves, film, Chess) {
+  const c = new Chess(), fens = [c.fen()], plies = [];
+  moves.forEach((san, i) => {
+    const m = c.move(san);
+    fens.push(c.fen());
+    plies.push({ san: m.san, lan: m.lan, from: m.from, to: m.to, kind: film.kinds[i], clk: film.clocks ? film.clocks[i] : null });
+  });
+  const mine = film.kinds.filter((_, i) => (i % 2 === 0) === (film.color === "w"));
+  return { fens, plies, evals: film.evals, accuracy: film.acc[0], accuracyOpp: film.acc[1], tcBase: film.start, counts: { brilliant: mine.filter((k) => k === "brilliant").length, great: mine.filter((k) => k === "great").length } };
 }
 
 // Zegar gracza (0 białe, 1 czarne) po n ruchach: z jego ostatniego ruchu, a przed pierwszym czas startowy.

@@ -27,6 +27,8 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
 | `player.js` | plansza z animacjami (ruch, bicie, szach, mat, znaczki) dla ekranu startowego i filmu z partii |
 | `replay.js`, `replay-data.js` | „Obejrzyj partię”: film z przeanalizowanej partii; tempo i zegary z testem |
+| `share-sheet.js` | okno „Udostępnij”: link do filmu, film jako plik, link do analizy |
+| `film.js`, `mp4.js` | film z partii jako plik MP4: klatki na płótnie, kodowanie WebCodecs, zapis pliku (z testem). Animacje rysuje osobno od `player.js`, więc zmiany w wyglądzie powtórz w obu |
 | `show.js`, `show-data.js`, `show-games.js` | żywa partia na ekranie startowym; ustawienie figur z testem; fragmenty partii (wygenerowane: dopisz partię w `tools/partie-start.json` i uruchom `node tools/partie-start.mjs`) |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |

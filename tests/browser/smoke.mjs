@@ -123,6 +123,14 @@ await view("obejrzyj-koniec", async () => {
   await page.locator("#rp-seek").evaluate((s) => { s.value = s.max - 1; s.dispatchEvent(new Event("input", { bubbles: true })); });
   await click('.rp [data-rp="play"]')();
 }, ".rp-end:not(.hidden) .primary");
+await view("udostepnij-okno", click('.rp [data-rp="share"]:visible'), ".sh .sh-row");
+await view("film-plik", async () => {
+  await click('.sh [data-sh="file"]')();
+  await page.locator(".sh-ready:not(.hidden)").waitFor({ timeout: 60000 });
+  const [d] = await Promise.all([page.waitForEvent("download"), click('.sh [data-sh="save"]')()]);
+  if (shots) await d.saveAs(`${shots}/film.mp4`);
+  await click('.sh [data-sh="close"]')();
+}, ".rp-ctl");
 await view("obejrzyj-do-analizy", async () => { await click('.rp-end [data-rp="analyze"]')(); await page.locator(".rp").waitFor({ state: "detached" }); await click('.sf-panel.full .sf-nav [data-nav="first"]')(); }, ".sf-panel.full .board");
 // Dalej podsumowania kolejnych partii zamykają się same.
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
@@ -161,9 +169,9 @@ await view("tryb-w-analizie", async () => {
   const all = await count();
   if (await page.locator("#a-filt:visible").count()) await click("#a-filt:visible")();
   let sum = 0;
-  for (const m of ["Bullet", "Blitz", "Rapid"]) { await click(`.gp-mode:visible [data-mode="${m}"]`)(); sum += await count(); }
+  for (const m of ["Bullet", "Blitz", "Rapid"]) { await click(`.gp-seg:visible [data-v="${m}"]`)(); sum += await count(); }
   if (sum !== all) errors.push(`[tryb-w-analizie] tryby razem mają ${sum} partii, a wszystkich jest ${all}`);
-}, ".gp-mode button.on");
+}, ".gp-seg button.on");
 await view("tryb-w-analizie-wyczyszczony", async () => {
   await click("#a-clear:visible")();
   if (await page.locator("#a-filt:visible").count()) await click("#a-filt:visible")();
@@ -239,6 +247,22 @@ await view("link-do-ruchu", async () => {
   await p.locator(".sf-panel .sf-fullhead .sf-close").click();
   await p.locator("#start-form").waitFor();
   await other.close();
+}, "#tab-content");
+// Link do filmu: film rusza od razu, a po zamknięciu zostaje ekran startowy.
+await view("link-do-filmu", async () => {
+  const { encodeFilm, FILM_PREFIX } = await import("../../docs/js/share.js");
+  const sans = "e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#".split(" "), game = { color: "w", result: "W", opp: "kolega", elo: 1200, oppElo: 1210, mode: "Blitz", platform: "Chess.com", pgn: "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0" };
+  const code = await encodeFilm(game, "ja", { opening: "C20 King's Pawn Game", plies: sans.map((_, i) => ({ kind: ["book", "book", "good", "best", "inaccuracy", "blunder", "best"][i], clk: 60 - i })), evals: [30, 30, 30, 20, 30, 0, 9990, 10000], accuracy: 90, accuracyOpp: 40, tcBase: 60 });
+  const p = await context.newPage();
+  p.on("pageerror", (e) => errors.push(`[link-do-filmu] ${e.message}`));
+  await p.goto(`${base}${FILM_PREFIX}${code}`);
+  await p.locator(".rp-end:not(.hidden)").waitFor({ timeout: 30000 });
+  if (!(await p.locator(".rp").innerText()).includes("kolega")) errors.push("[link-do-filmu] brak nicku rywala");
+  if (shots) await p.screenshot({ path: `${shots}/link-do-filmu.png` });
+  await p.locator('.rp-end .link-btn').click();
+  await p.locator(".rp").waitFor({ state: "detached" });
+  await p.waitForFunction(() => !location.hash);
+  await p.close();
 }, "#tab-content");
 // Krótki link: partia dociąga się po numerze, bez wczytywania konta.
 await view("krotki-link", async () => {

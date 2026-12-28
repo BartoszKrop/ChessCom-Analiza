@@ -84,7 +84,7 @@ export function renderHabits(out, results) {
   else {
     html(`<div class="hb-list">${list.map((h, k) => {
       const s = streak(h, results, 12);
-      return `<button type="button" class="hb-row" data-h="${k}"><b class="hb-n">${h.games}</b><span><b>${esc(h.label)}</b><span class="hb-dots" aria-hidden="true">${s.last.map((x) => `<i class="${x.hit ? "hit" : ""}"></i>`).join("")}</span><small>${s.clean ? `${s.clean} ${plForm(s.clean, "partia", "partie", "partii")} bez tego błędu` : "wrócił w ostatniej partii"}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+      return `<button type="button" class="hb-row" data-h="${k}"><b class="habit-n">${h.games}</b><span><b>${esc(h.label)}</b><span class="hb-dots" aria-hidden="true">${s.last.map((x) => `<i class="${x.hit ? "hit" : ""}"></i>`).join("")}</span><small>${s.clean ? `${s.clean} ${plForm(s.clean, "partia", "partie", "partii")} bez tego błędu` : "wrócił w ostatniej partii"}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
     }).join("")}</div>`);
   }
 

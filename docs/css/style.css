@@ -1453,7 +1453,7 @@ body:has(#start:not(.hidden)) .set-acc { display: none; }
 /* Powtarzające się błędy */
 .hb-list { display: grid; gap: 10px; }
 .hb-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px 12px 12px; border: none; border-radius: 8px; background: var(--card); color: var(--text); text-align: left; }
-.hb-n { display: grid; place-items: center; height: 48px; border-radius: 6px; background: var(--loss); color: #fff; font-size: 1.6rem; }
+.habit-n { display: grid; place-items: center; height: 48px; border-radius: 6px; background: var(--loss); color: #fff; font-size: 1.6rem; }
 .hb-row > span > b { display: block; font-size: 1.02rem; line-height: 1.25; }
 .hb-row small, .habit small, .hb-when small { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; }
 .hb-row .chev { font-size: 1.4rem; color: var(--accent); }

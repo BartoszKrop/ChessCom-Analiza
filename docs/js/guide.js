@@ -19,7 +19,7 @@ const pages = () => {
   ];
 };
 
-export const legendHtml = () => `<section class="legend"><h4>Co znaczą znaczki</h4>${pages().map((p) => `<div><h5>${p.short}</h5>${p.items.map(([k, t]) => `<p>${badge(k)}<span><b>${KIND[k].name}</b><small>${t}</small></span></p>`).join("")}</div>`).join("")}</section>`;
+export const legendHtml = () => `<section class="mark-legend"><h4>Co znaczą znaczki</h4>${pages().map((p) => `<div><h5>${p.short}</h5>${p.items.map(([k, t]) => `<p>${badge(k)}<span><b>${KIND[k].name}</b><small>${t}</small></span></p>`).join("")}</div>`).join("")}</section>`;
 
 const SEEN = "guideSeen";
 export const guideDue = () => !store.get(SEEN, "");

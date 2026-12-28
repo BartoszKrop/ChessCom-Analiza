@@ -138,12 +138,52 @@ export function eloLayout() {
   };
 }
 
+// Rekord na wykresie: król stoi na najwyższym punkcie. Pomijamy krótkie serie i rekord ustawiony właśnie teraz (stoi tam już bieżący wynik).
+const records = (traces) => traces.filter((t) => t.mode === "lines" && t.y.length >= 10).flatMap((t) => {
+  const top = t.y.reduce((b, v, i) => (v > t.y[b] ? i : b), 0);
+  if (top > t.y.length * 0.94) return [];
+  return [{ x: t.x[top], y: t.y[top], text: `<span style="font-size:22px">♚\uFE0E</span><br>${t.y[top]}`, showarrow: false, yanchor: "bottom", yshift: 2, font: { color: t.line.color, size: 12 } }];
+});
+
+// Linia rankingu rysuje się od pierwszej partii, a kropka z liczbą jedzie na jej końcu.
+function runLine(box, traces) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const groups = box.querySelectorAll(".scatterlayer .trace"), ax = box._fullLayout?.yaxis, notes = [...box.querySelectorAll(".infolayer .annotation")];
+  if (!ax?.p2l || groups.length !== traces.length) return;
+  const runs = [];
+  for (let i = 0; i + 1 < traces.length; i += 2) {
+    const path = groups[i].querySelector(".js-line"), end = groups[i + 1], len = path?.getTotalLength?.();
+    if (!len) continue;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.innerHTML = `<circle r="4" fill="${traces[i].line.color}"/><text x="8" y="4" font-size="12" fill="${traces[i].line.color}"></text>`;
+    groups[i].append(g);
+    path.style.strokeDasharray = `${len} ${len}`;
+    end.style.opacity = 0;
+    runs.push({ path, end, len, g });
+  }
+  notes.forEach((n) => { n.style.opacity = 0; });
+  const token = (box._run = {}), t0 = performance.now();
+  const stop = () => { runs.forEach(({ path, end, g }) => { path.style.strokeDasharray = path.style.strokeDashoffset = ""; end.style.opacity = ""; g.remove(); }); notes.forEach((n) => { n.style.transition = "opacity .4s"; n.style.opacity = ""; }); };
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - t0) / 1500)), e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2;
+    if (box._run !== token || !box.isConnected || k === 1) return stop();
+    for (const { path, len, g } of runs) {
+      const p = path.getPointAtLength(len * e);
+      path.style.strokeDashoffset = len * (1 - e);
+      g.setAttribute("transform", `translate(${p.x} ${p.y})`);
+      g.lastChild.textContent = Math.round(ax.p2l(p.y));
+    }
+    requestAnimationFrame(step);
+  };
+  step(t0);
+}
+
 // Jeden wykres rankingu z przełącznikiem trybu. modes: tryby z partiami, od najczęściej granego; traces(tryb) daje linie.
 export function eloByMode(parent, modes, traces) {
   if (!modes.length) return;
   parent.insertAdjacentHTML("beforeend", `<h3>Ranking${modes.length > 1 ? "" : ` ${modes[0]}`}</h3>${modes.length > 1 ? `<div class="f-seg elo-seg" role="group" aria-label="Tryb gry">${modes.map((m, i) => `<button type="button" data-v="${m}" aria-pressed="${!i}"${i ? "" : ' class="on"'}>${MODE_ICON[m] || ""}<span>${m}</span></button>`).join("")}</div>` : ""}`);
   const seg = parent.querySelector(".elo-seg"), box = chartBox(parent);
-  const draw = (m) => plot(box, traces(m), eloLayout());
+  const draw = (m) => { const t = traces(m); return plot(box, t, { ...eloLayout(), annotations: records(t) }).then(() => runLine(box, t)); };
   seg?.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.classList.contains("on")) return;

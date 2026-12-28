@@ -60,7 +60,7 @@ export function tabAnalysis(el, games) {
     const year = g.day.slice(0, 4) === String(new Date().getFullYear()) ? "" : `.${g.day.slice(2, 4)}`; // rok tylko przy starszych partiach
     const date = `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}${year}`, hour = `${String(g.hour).padStart(2, "0")}:${String(g.date.getMinutes()).padStart(2, "0")}`;
     const fresh = state.freshLinks.has(g.link);
-    return `<div class="game-card ${res[1]}${fresh ? " fresh" : ""}" data-i="${i}">
+    return `<div class="game-card ${res[1]}${fresh ? " fresh" : ""}${state.freshIn.has(g.link) ? " in" : ""}" data-i="${i}">
       <span class="gc-res" role="img" aria-label="${res[0]}" title="${res[0]}">${res[2]}</span>
       <div class="gc-main">
         <div class="gc-opp">${fresh ? `<em class="gc-new">nowa</em>` : ""}<span class="gc-color ${g.color}" role="img" aria-label="${g.color === "w" ? "Grałeś białymi" : "Grałeś czarnymi"}"></span><button type="button" class="gc-name" title="Bilans z tym graczem">${esc(g.opp)}</button> <span class="muted">${g.oppElo}</span></div>
@@ -82,6 +82,7 @@ export function tabAnalysis(el, games) {
       const r = await savedAnalysis(g);
       if (r) markSf(g.link, r);
     });
+    if (page.length) state.freshIn = new Set();
     shown = Math.min(shown + PAGE, list.length);
     $("#a-more").classList.toggle("hidden", shown >= list.length);
     remember();

@@ -44,7 +44,7 @@ export async function openRecap(g, r, { go, train, watch, share, alive, done }) 
   const title = g.shared ? (g.result === "D" ? "Remis" : `Wygrał ${esc(g.result === "W" ? g.me : g.opp)}`) : { W: "Wygrana!", D: "Remis", L: "Porażka" }[g.result] || "Koniec partii";
   const how = g.reason ? tReason(g.reason).toLowerCase() : "";
   const acc = (label, v, cls) => `<div class="rc-acc ${cls}"><span>${esc(label)}</span><b>${typeof v === "number" ? v.toLocaleString("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "–"}</b><small>celność %</small></div>`;
-  const rows = recapRows(r).map((x) => `<button type="button" class="rc-row" data-go="${x.ply}"${x.ply ? "" : " disabled"} aria-label="${KIND[x.kind].short}: ${esc(g.shared ? g.me : "Ty")} ${x.me}, ${esc(g.opp)} ${x.opp}">
+  const rows = recapRows(r).map((x, i) => `<button type="button" class="rc-row" style="--i:${i}" data-go="${x.ply}"${x.ply ? "" : " disabled"} aria-label="${KIND[x.kind].short}: ${esc(g.shared ? g.me : "Ty")} ${x.me}, ${esc(g.opp)} ${x.opp}">
       <b class="${x.me ? "" : "zero"}">${x.me}</b><span>${badge(x.kind)} ${KIND[x.kind].short}</span><b class="${x.opp ? "" : "zero"}">${x.opp}</b></button>`).join("");
   const key = turningPoint(r.plies), kp = key ? r.plies[key - 1] : null;
   const items = g.shared ? 0 : trainingItems(r).length;
@@ -63,7 +63,7 @@ export async function openRecap(g, r, { go, train, watch, share, alive, done }) 
   document.body.appendChild(root);
   const close = openLayer(() => { root.remove(); done(); });
   root.querySelector(".os").focus({ preventScroll: true });
-  countUp(root, ".rc-acc b");
+  countUp(root, ".rc-acc b", 1200);
   const ready = share(note?.ply || r.plies.length); // plansza na obrazku: najładniejszy ruch albo koniec partii
   root.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
   root.addEventListener("click", (e) => {

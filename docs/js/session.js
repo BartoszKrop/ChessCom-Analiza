@@ -1,4 +1,6 @@
 // Dane gracza na ekranie: wczytanie, dociąganie nowych partii, rywal, ostatnio wyszukiwani i filtry.
+import { knightLoader } from "./loader.js";
+import { eloRun, eloValues } from "./polish.js";
 import { store, $, esc, state, toast, plGames } from "./ui.js";
 import { fetchPlayer, fetchLatest, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
@@ -43,7 +45,7 @@ function progressUI(el) {
 }
 
 async function load(user, plat, progressEl) {
-  const p = progressEl ? progressUI(progressEl) : { update() {}, hide() {} };
+  const p = progressEl === "skoczek" ? knightLoader() : progressEl ? progressUI(progressEl) : { update() {}, hide() {} };
   p.update(0, 0, `Pobieranie ${user} (${plat})...`);
   try {
     const out = await fetchPlayer(user, plat, (d, t, txt) => p.update(d, t, txt));
@@ -139,8 +141,8 @@ export async function startAnalysis(e, auto = false) {
       await sync({ silent: true });
       return;
     }
-    const a = await load(n1, p1, $("#progress"));
-    const b = state.scope === "single" ? null : await load(n2, p2, $("#progress"));
+    const a = await load(n1, p1, "skoczek");
+    const b = state.scope === "single" ? null : await load(n2, p2, "skoczek");
     applyLoaded(a, b, [n1, p1], [n2, p2]);
     if (latest) openLatest();
     jumpToNew = null;
@@ -228,6 +230,7 @@ let freshTimer = 0;
 function markFresh(games) {
   if (!games.length) return;
   state.freshLinks = new Set(games.map((g) => g.link));
+  state.freshIn = new Set(state.freshLinks); // wejście na listę odgrywa się raz
   clearTimeout(freshTimer);
   freshTimer = setTimeout(() => {
     state.freshLinks = new Set();
@@ -242,10 +245,11 @@ function applyNewGames(added, oldMax) {
   if (preset.dataset.days !== "own") setPreset(Number(preset.dataset.days));
   else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
-  const y = scrollY;
+  const y = scrollY, elo = added > 0 ? eloValues() : null;
   renderResults();
+  if (elo) eloRun(elo);
   scrollTo(0, y); // przerysowanie nie może przenosić w inne miejsce listy
-  if (added > 0) toast(added === 1 ? "1 nowa partia" : `Nowe partie: ${added}`);
+  if (added > 0) toast(added === 1 ? `Nowa partia${state.freshLinks.size === 1 ? `: ${{ W: "wygrana", D: "remis", L: "porażka" }[state.data.games.find((g) => state.freshLinks.has(g.link))?.result] || ""}` : ""}` : `Nowe partie: ${added}`);
   else toast(watched(state.data).length ? "Brak nowych partii. Sprawdzam dalej" : "Brak nowych partii");
 }
 
@@ -255,7 +259,7 @@ export async function loadRival(e) {
   if (!user) return;
   showError($("#results-error"), null);
   try {
-    const r = await load(user, plat, $("#progress2"));
+    const r = await load(user, plat, "skoczek");
     state.rival = { name: r.profile.name, avatar: r.profile.avatar, user, plat, games: r.games };
     const url = new URL(location.href);
     url.searchParams.set("user2", user); url.searchParams.set("platform2", plat); url.searchParams.set("mode", "compare");

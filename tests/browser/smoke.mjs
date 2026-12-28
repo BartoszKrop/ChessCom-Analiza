@@ -238,6 +238,26 @@ await view("historia", click('#tab-content [data-sub="hist"]'), "#tab-content .s
 await view("czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
 await view("wnioski-skrot", tab("ins"), '[data-pane="top"] .focus');
 await view("wnioski-gra", click('[data-ins="game"]'), '[data-pane="game"]');
+// Powtarzające się błędy: wyniki są zmyślone, bo w partiach testowych nic nie powtarza się dość często.
+const again = (() => {
+  const kinds = [["e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#", 6, "fork", "O-O"], ["e4 e5 Nf3 Nc6 Nd4 Nxd4 c3 Nc6 d4 exd4 cxd4 d5", 4, "capture", "Bb5"], ["e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#", 9, "mate", "dxe5"]];
+  return Array.from({ length: 24 }, (_, n) => {
+    const [text, at, code, bestSan] = kinds[[0, 1, 0, 2, 1, 0][n % 6]], sans = text.split(" "), c = new Chess(), fens = [c.fen()], white = at % 2 === 0, hit = n % 4 !== 3 && n < 22;
+    const plies = sans.map((san, i) => { const m = c.move(san); fens.push(c.fen()); return { san: m.san, from: m.from, to: m.to, no: 1 + (i >> 1), mine: (i % 2 === 0) === white, kind: hit && i === at ? "blunder" : "good", drop: hit && i === at ? 32 : 0, bestSan: i === at ? bestSan : null, line: [], why: null, motif: hit && i === at ? { side: "allowed", code } : null, sp: 5, tl: 400, phase: "open" }; });
+    for (let i = sans.length; i < 80; i++) plies.push({ san: i > 66 && (i + 1) % 3 === 0 && n % 2 ? "Rxa1" : "Kd2", no: 1 + (i >> 1), mine: (i % 2 === 0) === white, kind: i > 68 && i % 3 === 0 && n % 2 ? "mistake" : "good", drop: 12, sp: 5, tl: i > 64 ? 20 : 300, motif: null, why: null, phase: "end" });
+    return { game: { link: `nawyk-${n}`, color: white ? "w" : "b", endTs: 1.79e9 + n * 9000, day: `2026-12-${String(n + 1).padStart(2, "0")}`, opp: `rywal${n}`, result: "L", hour: 18, month: "2026-12" },
+      res: { plies, fens, best: sans.map(() => "a2a3"), evals: plies.map(() => 0).concat(0), raw: { pv: Object.assign(Array(82).fill([]), { [at + 1]: sans.slice(at + 1, at + 5) }) }, tcBase: 600 } };
+  });
+})();
+await view("nawyki", async () => {
+  await page.evaluate(async (results) => { const { renderHabits } = await import(new URL("js/habits-view.js", document.baseURI)); const out = document.createElement("div"); out.id = "nawyki-test"; document.querySelector("#tab-content").before(out); renderHabits(out, results); }, again);
+}, ".hb-list");
+await view("nawyk", async () => { await click(".hb-row")(); await page.waitForTimeout(2400); }, ".hb-three .bd");
+await view("nawyk-zamkniecie", async () => { await click(".habit .os-close")(); await page.locator(".habit").waitFor({ state: "detached" }); }, ".hb-list");
+await view("nawyk-pole", click(".hb-map button"), ".habit .os-list");
+await view("nawyk-pole-zamkniecie", async () => { await click(".habit .os-close")(); await page.locator(".habit").waitFor({ state: "detached" }); }, ".hb-list");
+await view("nawyk-cwiczenie", async () => { await click(".hb-row")(); await click(".hb-train")(); }, ".tr-full .bd");
+await view("nawyk-koniec", async () => { await page.keyboard.press("Escape"); await page.locator(".tr-full").waitFor({ state: "detached" }); await page.evaluate(() => document.querySelector("#nawyki-test").remove()); }, "#tab-content");
 await view("wnioski-wyniki", click('[data-ins="score"]'), '[data-pane="score"]');
 await view("nauka-lista", tab("open"), ".learn-pick .ot");
 await view("nauka-gra", click(".learn-pick .ot"), ".learn-play .board");

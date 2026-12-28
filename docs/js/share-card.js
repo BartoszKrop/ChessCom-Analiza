@@ -3,10 +3,10 @@ import { KIND } from "./analysis.js";
 
 const W = 1080, H = 1350;
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-const WOOD = (f) => image(new URL(`../css/wood/${f}.webp`, import.meta.url).href);
+export const WOOD = (f) => image(new URL(`../css/wood/${f}.webp`, import.meta.url).href);
 
 // Bierki z motywu „Drewno” siedzą w zmiennych CSS, więc działają też przy innym motywie strony.
-async function pieces(codes) {
+export async function pieces(codes) {
   const el = document.body.appendChild(Object.assign(document.createElement("div"), { hidden: true }));
   el.dataset.theme = "wood";
   const cs = getComputedStyle(el), src = codes.map((c) => cs.getPropertyValue(`--${c}`).trim().replace(/^url\((["']?)(.*)\1\)$/s, "$2"));

@@ -35,3 +35,17 @@ test("krótki link: numer partii zamiast całego zapisu", () => {
   // Udostępnienie dalej zachowuje gracza, z którego perspektywy jest partia.
   assert.equal(shortShare({ shared: true, me: "ona", url: g.link, link: `share:${g.link}`, endTs: g.endTs }, "x"), "#g=c/ona/2023-11/1/0");
 });
+
+test("link do filmu: oceny, zegary i celność przechodzą, uszkodzony odpada", async () => {
+  const { encodeFilm, decodeFilm } = await import("../../docs/js/share.js");
+  const { resultOf, clipOf } = await import("../../docs/js/replay-data.js");
+  const { Chess } = await import("../../docs/vendor/chess.js");
+  const kinds = ["book", "book", "best", "good", "inaccuracy", "blunder", "brilliant"], evals = [30, 40, 30, 50, 40, -120, 9990, 10000];
+  const r = { opening: "C20 Italian Game", plies: kinds.map((kind, i) => ({ kind, clk: 180 - i })), evals, accuracy: 71.5, accuracyOpp: 95.2, tcBase: 180 };
+  const { game, moves, film } = await decodeFilm(await encodeFilm(g, "ja", r));
+  assert.deepEqual([film.kinds, film.evals, film.acc, film.start], [kinds, evals, [71.5, 95.2], 180]);
+  const clip = clipOf(game, resultOf(moves, film, Chess));
+  assert.deepEqual([clip.moves.at(-1), clip.mate, clip.flip, clip.clocks.at(-1)], ["h5f7", true, true, 174]);
+  await assert.rejects(decodeFilm(await encodeShare(g, "ja")));
+  await assert.rejects(decodeFilm(await encodeFilm(g, "ja", { ...r, evals: evals.slice(1) })));
+});

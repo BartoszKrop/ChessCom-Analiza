@@ -1,6 +1,6 @@
 // Zakładki porównania z rywalem (pojedynek rysuje duelview.js).
 import { names, table, shortName, metric, info, state, esc, isNarrow, MONTHS_PL, plGames, store, toast, colorDot, num } from "./ui.js";
-import { winBar, css, plot, chartBox, LINE50, eloTraces, eloLayout, activityBucket } from "./charts.js";
+import { winBar, css, plot, chartBox, LINE50, eloTraces, eloByMode, activityBucket } from "./charts.js";
 import {
   sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, timeResults, quickResigns, opponents, counts, pct, totalHours, reasonShares,
   groupWin, lengthBin, LENGTH_BINS, movePace, SESSION_GAP,
@@ -80,16 +80,9 @@ export function tabCompareStats(el, g1, g2) {
     ${metric("Porażki", `${pct(c1.L, c1.n)}% / ${pct(c2.L, c2.n)}%`)}
     ${metric("Czas gry", `${num(totalHours(g1))} h / ${num(totalHours(g2))} h`)}</div>`);
 
-  const grid = document.createElement("div");
-  grid.className = "grid3";
-  el.appendChild(grid);
-  for (const m of MODES.slice().reverse()) {
-    const a = g1.filter((g) => g.mode === m), b = g2.filter((g) => g.mode === m);
-    if (!a.length && !b.length) continue;
-    const box = document.createElement("div");
-    grid.appendChild(box);
-    plot(chartBox(box, `ELO ${m}`), [[a, u1, "--p1"], [b, u2, "--p2"]].filter(([l]) => l.length).flatMap(([l, n, c]) => eloTraces(l, n, css(c))), eloLayout());
-  }
+  const played = (m) => g1.concat(g2).filter((g) => g.mode === m).length;
+  eloByMode(el, MODES.filter(played).sort((a, b) => played(b) - played(a)), (m) => [[g1, u1, "--p1"], [g2, u2, "--p2"]]
+    .map(([l, n, c]) => [l.filter((g) => g.mode === m), n, c]).filter(([l]) => l.length).flatMap(([l, n, c]) => eloTraces(l, n, css(c))));
 
   const grid2 = document.createElement("div");
   grid2.className = "grid2";

@@ -7,7 +7,7 @@ import {
 import { switchTab } from "./shell.js";
 import { tOpening, tReason } from "./i18n.js";
 import { MODES, DAYS } from "./parse.js";
-import { plot, chartBox, eloTraces, css, eloLayout, hbars, activityBucket, winBar, LINE50, winRows } from "./charts.js";
+import { plot, chartBox, eloTraces, eloByMode, css, hbars, activityBucket, winBar, LINE50, winRows } from "./charts.js";
 
 // Partie rozstrzygnięte na czas i najczęstsi rywale (all-time): dane ogólne, nie wnioski miesięczne.
 function timeResultsBox(el, games) {
@@ -42,10 +42,10 @@ export function tabStats(el, games) {
   el.insertAdjacentHTML("beforeend", `<div class="callout"><b>Ulubione debiuty:</b><div class="fav"><span>${colorDot("w")}<b>${esc(favW ? tOpening(favW, state.opLang) : "Brak")}</b></span><span>${colorDot("b")}<b>${esc(favB ? tOpening(favB, state.opLang) : "Brak")}</b></span></div></div>`);
 
   const byMode = MODES.map((m) => [m, games.filter((g) => g.mode === m)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);
-  for (const [m, list] of byMode) {
-    const accounts = [...new Set(list.map((g) => g.account))];
-    plot(chartBox(el, `Ranking ${m}`), accounts.flatMap((acc, i) => eloTraces(list.filter((g) => g.account === acc), acc, i ? css("--draw") : css("--accent"))), eloLayout());
-  }
+  eloByMode(el, byMode.map(([m]) => m), (mode) => {
+    const list = byMode.find(([m]) => m === mode)[1];
+    return [...new Set(list.map((g) => g.account))].flatMap((acc, i) => eloTraces(list.filter((g) => g.account === acc), acc, i ? css("--draw") : css("--accent")));
+  });
 
   const grid = document.createElement("div");
   grid.className = "grid2";

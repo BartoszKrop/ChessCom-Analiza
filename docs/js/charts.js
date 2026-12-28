@@ -1,5 +1,5 @@
 // Wykresy: wczytywanie Plotly, wspólny wygląd, paski wygranych i ranking.
-import { isNarrow, esc, plGames, SMALL_SAMPLE } from "./ui.js";
+import { isNarrow, esc, MODE_ICON, plGames, SMALL_SAMPLE } from "./ui.js";
 
 // Plotly (duży plik) ładujemy dopiero przy pierwszym wykresie, żeby strona startowa i lista partii były lekkie.
 // W docs/vendor leży mniejsza paczka „cartesian” (2.35.2): ma słupki, linie i mapę ciepła, których tu używamy.
@@ -136,6 +136,21 @@ export function eloLayout() {
     legend: { orientation: "h", y: -0.16, yanchor: "top", x: 0.5, xanchor: "center" },
     margin: { l: 50, r: 50, t: 44, b: 70 },
   };
+}
+
+// Jeden wykres rankingu z przełącznikiem trybu. modes: tryby z partiami, od najczęściej granego; traces(tryb) daje linie.
+export function eloByMode(parent, modes, traces) {
+  if (!modes.length) return;
+  parent.insertAdjacentHTML("beforeend", `<h3>Ranking${modes.length > 1 ? "" : ` ${modes[0]}`}</h3>${modes.length > 1 ? `<div class="f-seg elo-seg" role="group" aria-label="Tryb gry">${modes.map((m, i) => `<button type="button" data-v="${m}" aria-pressed="${!i}"${i ? "" : ' class="on"'}>${MODE_ICON[m] || ""}<span>${m}</span></button>`).join("")}</div>` : ""}`);
+  const seg = parent.querySelector(".elo-seg"), box = chartBox(parent);
+  const draw = (m) => plot(box, traces(m), eloLayout());
+  seg?.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.classList.contains("on")) return;
+    seg.querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+    draw(b.dataset.v);
+  });
+  draw(modes[0]);
 }
 
 export function eloTraces(list, name, color) {

@@ -109,11 +109,11 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] #elo-cards .trend.down { color: #7d1c0c; }
 [data-theme="wood"] #elo-cards .value { margin: 5px 0 4px; font: 400 1.95rem/1 "Zegar", var(--druk); white-space: nowrap; }
 [data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards .value { font-size: clamp(.92rem, 4.3vw, 1.6rem); }
-/* W „Debiutach” zegar jest niski, żeby plansza była wyżej. */
-[data-theme="wood"] #results:has(#tabs [data-tab$="open"].on) #elo-cards { padding: 9px 12px; }
-[data-theme="wood"] #results:has(#tabs [data-tab$="open"].on) #elo-cards :is(.sub, .ui) { display: none; }
-[data-theme="wood"] #results:has(#tabs [data-tab="open"].on) #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
-[data-theme="wood"] #results:has(#tabs [data-tab="open"].on) #elo-cards .value { margin: 0; font-size: 1.3rem; }
+/* W „Analizie” i „Debiutach” zegar jest niski: lista partii i plansza są wyżej, a trend i rekord widać w Statystykach. */
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab="ana"]).on) #elo-cards { padding: 9px 12px; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab="ana"]).on) #elo-cards :is(.sub, .ui) { display: none; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab="open"], [data-tab="ana"]).on) #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
+[data-theme="wood"] #results:has(#tabs :is([data-tab="open"], [data-tab="ana"]).on) #elo-cards .value { margin: 0; font-size: 1.3rem; }
 @media (max-width: 385px) { [data-theme="wood"] #elo-cards .label .ui { display: none; } [data-theme="wood"] #elo-cards .value { font-size: 1.75rem; } }
 @media (min-width: 761px) { [data-theme="wood"] .view-row, [data-theme="wood"] #elo-cards { max-width: 620px; } [data-theme="wood"] .view-row { margin-right: 0; padding-right: 36px; } }
 
@@ -380,3 +380,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .f-dates { gap: 16px; padding: 0 4px; }
 [data-theme="wood"] :is(#p1-plat, #p2-plat, #rival-plat) { -webkit-appearance: none; appearance: none; padding-right: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2324130a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 11px center / 11px 7px no-repeat #fbecca; }
 [data-theme="wood"] :is(#p1, #p2, #rival-nick) { background-color: #fbecca; }
+/* Nieprzeanalizowana partia ma lekki przycisk, więc od razu widać te z policzoną celnością. */
+[data-theme="wood"] .gc-sf:not(.done) { background: none; box-shadow: none; color: #7a3614; padding-bottom: 2px; font-size: 1rem; }
+[data-theme="wood"] .gc-sf:not(.done):not(:disabled)::after { content: " ›"; }
+@media (hover: hover) { [data-theme="wood"] .gc-sf:not(.done):hover { background: color-mix(in srgb, var(--mosiadz) 70%, transparent); } }

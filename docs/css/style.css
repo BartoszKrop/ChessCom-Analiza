@@ -1332,3 +1332,4 @@ table, .metric .value, .metric .sub, .hbars, .evalbar { font-variant-numeric: ta
 #rival-form .row > select { flex: none; border-right: none; border-radius: 8px 0 0 8px; }
 #rival-form .row > input { flex: 1 1 auto; min-width: 0; border-radius: 0 8px 8px 0; }
 #rival-form > button { width: 100%; min-height: 50px; }
+.elo-seg { max-width: 420px; margin-bottom: 10px; }

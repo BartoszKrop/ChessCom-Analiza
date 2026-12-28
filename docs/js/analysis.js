@@ -214,10 +214,10 @@ function waitHtml(g, under = `<div class="progress"><div class="bar"></div><span
 // Przycisk analizy na karcie partii: po analizie pokazuje celność.
 export function markSf(link, res) {
   document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => {
-    const acc = Math.round(res.accuracy), n = bigErrors(res); // błędy rażące razem z przeoczonymi matami
+    const acc = Math.round(res.accuracy), n = bigErrors(res); // grube błędy razem z przeoczonymi matami
     b.classList.add("done");
     b.innerHTML = n ? `<b>${acc}%</b> <b class="gc-err">${n} ${markHtml("blunder")}</b>` : `<b>${acc}%</b>`;
-    b.title = `Celność ${acc}%, błędy rażące: ${n}`;
+    b.title = `Celność ${acc}%, grube błędy: ${n}`;
     b.setAttribute("aria-label", b.title);
   });
 }

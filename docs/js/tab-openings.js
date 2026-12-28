@@ -154,20 +154,22 @@ function openingTreeBox(el, games) {
 }
 
 export function tabOpen(el, games) {
-  // Trening na górze, pod nim listy debiutów. Dwa widoki: nauka wybranego debiutu i drzewko z własnych partii.
-  el.insertAdjacentHTML("beforeend", `<h3>Trening debiutów</h3><div class="seg small sub-seg"><button data-v="learn">Nauka debiutu</button><button data-v="mine">Moje partie</button></div><div class="open-train"></div>`);
+  // Dwie zakładki: nauka wybranego debiutu oraz własne debiuty (drzewko z partii i listy z wynikami).
+  el.insertAdjacentHTML("beforeend", `<div class="seg small sub-seg"><button data-v="learn">Nauka</button><button data-v="mine">Moje debiuty</button></div><div class="open-train"></div>`);
   const body = el.lastElementChild, seg = body.previousElementSibling;
   const show = (v) => {
     state.treeView = v;
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
     body.innerHTML = "";
+    lists.classList.toggle("hidden", v === "learn");
     (v === "learn" ? learnBox : openingTreeBox)(body, games);
   };
   seg.addEventListener("click", (e) => { const v = e.target.closest("button")?.dataset.v; if (v && v !== state.treeView) show(v); });
-  show(state.treeView || "learn");
-  const grid = document.createElement("div");
+  const lists = document.createElement("div"), grid = document.createElement("div");
   grid.className = "grid2";
-  el.appendChild(grid);
+  lists.append(grid);
+  el.append(lists);
+  show(state.treeView || "learn");
   const cols = [{ key: "name", label: "Debiut" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` }, { key: "bar", label: "W / R / P", html: wdlBar }];
   const openGames = (group, color) => { state.anaPreset = { group, color }; switchTab("ana"); };
   for (const [c, label] of [["w", `${colorDot("w")}Białe`], ["b", `${colorDot("b")}Czarne`]]) {

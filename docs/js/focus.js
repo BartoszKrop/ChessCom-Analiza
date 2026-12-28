@@ -10,7 +10,7 @@ const MIN_CASES = 8; // od tylu przypadków wzorzec silnika trafia na listę
 // Wzorce ze Stockfisha: od jakiej wartości są warte uwagi (from) i przy jakiej mają pełną wagę (full).
 const ENGINE = {
   "Oddana figura jednym ruchem": { from: 0.5, full: 2, title: "Oddajesz figury jednym ruchem", tip: "Przed ruchem sprawdź, co rywal może zbić." },
-  "Błąd rażący w 15 ruchach": { from: 25, full: 70, title: "Błędy rażące już w debiucie", tip: "Zwolnij w pierwszych 15 ruchach." },
+  "Gruby błąd w 15 ruchach": { from: 25, full: 70, title: "Grube błędy już w debiucie", tip: "Zwolnij w pierwszych 15 ruchach." },
   "Wygrane z przewagi +3,0": { from: 75, full: 35, title: "Wypuszczasz wygrane partie", tip: "Przy dużej przewadze wymieniaj figury i upraszczaj." },
   "Kara za błąd rywala": { from: 50, full: 15, title: "Nie wykorzystujesz błędów rywala", tip: "Po każdym ruchu rywala sprawdź, co przestał bronić." },
   "Błędy w niedoczasie": { from: 35, full: 80, title: "Błędy w niedoczasie", tip: "Zostaw więcej czasu na drugą połowę partii." },

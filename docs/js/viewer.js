@@ -55,13 +55,13 @@ const KIND_HELP = {
   great: "Jedyny dobry ruch w pozycji, wyraźne wykorzystanie błędu rywala albo skuteczne widełki, wyraźnie lepsze od innych ruchów. Inne ruchy byłyby wyraźnie słabsze.",
   best: "Ruch, który wybrał silnik (nie tracisz nic).",
   excellent: "Prawie tak dobry jak najlepszy: strata poniżej 2% szans na wygraną.",
-  good: "Solidny ruch, który traci mniej niż 5% szans na wygraną.",
+  good: "Ruch w porządku, który traci mniej niż 5% szans na wygraną.",
   book: "Ruch z teorii debiutowej (baza debiutów Lichess). Nie liczy się do błędów ani do pochwał, chyba że to wyraźny błąd, np. znana pułapka.",
   inaccuracy: "Ruch słabszy od najlepszego: strata 5–10% szans na wygraną.",
   mistake: "Wyraźnie pogarsza pozycję: strata 10–20% szans na wygraną.",
   miss: "Błąd zagrany tuż po błędzie rywala, czyli przegapiona okazja na wykorzystanie jego pomyłki.",
   blunder: "Ciężki błąd: strata co najmniej 20% szans na wygraną, często materiał albo mat.",
-  mate: "Przeoczony mat: miałeś mata (w kilku ruchach), a zagrany ruch go odpuścił. Liczony osobno, nawet gdy przewaga i tak zostaje.",
+  mate: "Miałeś mata (w kilku ruchach), a zagrany ruch go odpuścił. Liczony osobno, nawet gdy przewaga i tak zostaje.",
 };
 function summaryTable(r, g) {
   const who = names(g);
@@ -126,7 +126,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
       </div>
       <div class="sf-side">
         <div class="sf-info"></div>
-        ${summaryTable(r, g)}
+        <div class="sf-sumbox">${summaryTable(r, g)}</div>
         <div class="sf-movelist"></div>
       </div>
     </div>`;
@@ -176,7 +176,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
   chart.addEventListener("pointerdown", (e) => { if (e.button > 0) return; try { chart.setPointerCapture(e.pointerId); } catch { /* bez przechwytywania też działa */ } scrubTo(e.clientX); }, { capture: true });
   chart.addEventListener("pointermove", (e) => { if (scrub !== null) scrubTo(e.clientX); }, { capture: true });
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) chart.addEventListener(t, () => { scrub = null; setTimeout(() => panel.classList.remove("scrub"), 60); });
-  panel.insertAdjacentHTML("beforeend", `<div class="sf-source"><span>Poziom analizy</span>${levelPicker(eng, r.depth || 12)}<button class="link-btn sf-redo"></button><div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></div>`);
+  panel.insertAdjacentHTML("beforeend", `<details class="sf-source"><summary>Analiza ${esc((eng.LEVELS.find((l) => l.depth === (r.depth || 12))?.name || "").toLowerCase() || `gł. ${r.depth || 12}`)} · <u>zmień poziom</u></summary>${levelPicker(eng, r.depth || 12)}<button class="link-btn sf-redo"></button><div class="info small">Źródło: Stockfish 18 lite · głębokość ${r.depth || 12}</div></details>`);
 
   const bestSanAt = (i) => (i < N ? r.plies[i].bestSan || r.plies[i].san : null);
 

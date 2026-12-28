@@ -42,8 +42,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] h4 { font-size: 1.12rem; }
 [data-theme="wood"] .hero h2 { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1; letter-spacing: -.01em; text-wrap: balance; }
 [data-theme="wood"] .brand h1 { font-size: 1.5rem; }
-[data-theme="wood"] .settings summary { color: var(--text); }
-[data-theme="wood"] .settings-body { z-index: 46; border: none; box-shadow: 0 10px 24px rgba(20, 8, 2, .45); }
+[data-theme="wood"] #settings-btn { color: var(--text); }
 [data-theme="wood"] :focus-visible { outline-color: var(--accent); }
 
 /* ---------- karty i pola ---------- */
@@ -320,7 +319,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .sf-panel .sf-boardwrap .evalbar { margin: 17px 0; }
 
 /* ---------- filtry: rowek w drewnie, wybrane pole to mosiężny klawisz ---------- */
-[data-theme="wood"] .filters summary { min-height: 44px; padding: 4px 14px 8px; border: none; border-radius: 6px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1rem; font-weight: 700; }
+[data-theme="wood"] .filters summary { padding: 0 0 5px; border: none; border-radius: 6px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1rem; font-weight: 700; }
 [data-theme="wood"] .filters .filter-summary { color: inherit; }
 [data-theme="wood"] .f-head h3 { font-size: 1.6rem; }
 [data-theme="wood"] .f-group h4 { font-size: 1.05rem; color: var(--text); }
@@ -340,7 +339,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .show-lcd span { font: 400 1.65rem/1 "Zegar", var(--druk); }
 @media (max-width: 760px) {
   [data-theme="wood"] body:has(#start:not(.hidden)) .topbar { position: relative; z-index: 1; background: var(--orzech), var(--ciemny); }
-  [data-theme="wood"] body:has(#start:not(.hidden)) :is(.brand, .settings summary) { --bg: #3a1e0f; color: var(--na-ciemnym); }
+  [data-theme="wood"] body:has(#start:not(.hidden)) :is(.brand, #settings-btn) { --bg: #3a1e0f; color: var(--na-ciemnym); }
 }
 @media (min-width: 761px) { [data-theme="wood"] .show { border-radius: 10px; } }
 
@@ -406,3 +405,18 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards .value { line-height: 31px; letter-spacing: -.02em; }
 [data-theme="wood"] #results:has(#view [data-view="compare"].on):has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .value { font-size: clamp(.78rem, 3.5vw, 1.3rem); line-height: 1; }
 @media (max-width: 760px) { [data-theme="wood"] #results:has(#view [data-view="compare"].on) #elo-cards :is(.label, .sub) { font-size: .74rem; letter-spacing: -.01em; } }
+[data-theme="wood"] .seg.sub-seg, [data-theme="wood"] .sf-panel.full .sf-ptabs { padding: 4px; border-radius: 8px; background: #d9b67c; box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
+[data-theme="wood"] .seg.sub-seg button { min-height: 42px; border-radius: 5px; background: none; box-shadow: none; color: #46260f; font-size: 1.05rem; padding: 4px 6px; }
+[data-theme="wood"] .seg.sub-seg button.on { padding: 4px 6px 8px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); }
+[data-theme="wood"] :is(.hero-tiles > div, .duo > div, .elo-row) { box-shadow: var(--cien); }
+[data-theme="wood"] :is(.hero-tiles, .duo, .elo-row, .ins-run) b { font-family: var(--druk); }
+[data-theme="wood"] .ins-run { box-shadow: none; }
+@media (max-width: 760px) {
+  [data-theme="wood"] .sf-panel.full .sf-ptabs { padding: 0 8px; border-radius: 0; background: var(--card); box-shadow: none; }
+  [data-theme="wood"] #view button { min-height: 46px; padding-bottom: 12px; }
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  [data-theme="wood"] .sf-panel.full .sf-ptabs button { font-size: 1.05rem; padding-bottom: 4px; }
+  [data-theme="wood"] .sf-panel.full .sf-ptabs :is([data-ptab="sum"].on, .on + [data-ptab="list"], [data-ptab="list"].on) { padding-bottom: 8px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); }
+  [data-theme="wood"] .sf-panel.full .sf-headclk .clk { background: var(--lcd); }
+}

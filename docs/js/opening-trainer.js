@@ -50,11 +50,11 @@ export function learnBox(el, games) {
     return fens.get(key);
   };
   // n: ile razy grasz ten debiut, top: najczęstszy
-  const tile = (o, { v = null, color = o.side, n = 0, top = false } = {}) => {
+  const tile = (o, { v = null, color = o.side, n = 0, win = 0, top = false } = {}) => {
     const path = v ? v.path : o.path;
     return `<button type="button" class="ot${top ? " top" : ""}" data-o="${esc(o.name)}" data-side="${color}"${v ? ` data-v="${esc(v.path.join(" "))}"` : ""} title="${esc(fmtPath(path))}">
-      <span class="ot-bd" data-fen="${esc(fenOf(path))}" data-flip="${color}">${n ? `<em>${top ? "★ " : ""}${n}×</em>` : ""}</span>
-      <b>${esc(v ? tVariant(v.name, state.opLang) : trName(o.name))}</b></button>`;
+      <span class="ot-bd" data-fen="${esc(fenOf(path))}" data-flip="${color}"></span>
+      <b>${esc(v ? tVariant(v.name, state.opLang) : trName(o.name))}</b>${n ? `<small>${win}% z ${n} partii</small>` : ""}</button>`;
   };
   const minis = (el) => el.querySelectorAll(".ot-bd").forEach((x) => {
     const d = document.createElement("span");
@@ -70,8 +70,8 @@ export function learnBox(el, games) {
     document.body.classList.remove("noscroll");
     // Debiut może być Twój albo rywala: kolor bierzemy ten, którym częściej go grasz.
     const counted = new Map();
-    for (const g of games) { const o = L.byGroup(g.group); if (!o) continue; const c = counted.get(o) || { w: 0, b: 0 }; c[g.color]++; counted.set(o, c); }
-    const own = [...counted].map(([o, c]) => ({ o, n: c.w + c.b, color: c.w === c.b ? o.side : c.w > c.b ? "w" : "b" })).sort((a, b) => b.n - a.n).slice(0, 6);
+    for (const g of games) { const o = L.byGroup(g.group); if (!o) continue; const c = counted.get(o) || { w: 0, b: 0, win: 0 }; c[g.color]++; if (g.result === "W") c.win++; counted.set(o, c); }
+    const own = [...counted].map(([o, c]) => ({ o, n: c.w + c.b, win: Math.round((c.win / (c.w + c.b)) * 100), color: c.w === c.b ? o.side : c.w > c.b ? "w" : "b" })).sort((a, b) => b.n - a.n).slice(0, 6);
     const saved = t && L.get(t.name);
     let more = false;
     listEl.innerHTML = `<input type="search" class="learn-q" placeholder="Szukaj, np. Caro-Kann albo London" aria-label="Szukaj debiutu" autocomplete="off"><div class="learn-list"></div>`;
@@ -84,7 +84,7 @@ export function learnBox(el, games) {
       } else {
         const pop = L.popular(more ? 24 : 6, own.map((x) => x.o));
         list.innerHTML = `${saved ? `<button type="button" class="learn-resume" data-resume>Wróć do: <b>${esc(trName(saved.name))}</b> <span aria-hidden="true">›</span></button>` : ""}
-          ${own.length ? `<h4>Grasz najczęściej</h4><div class="ot-grid">${own.map((x, i) => tile(x.o, { n: x.n, top: !i, color: x.color })).join("")}</div>` : ""}
+          ${own.length ? `<h4>Grasz najczęściej</h4><div class="ot-grid">${own.map((x, i) => tile(x.o, { n: x.n, win: x.win, top: !i, color: x.color })).join("")}</div>` : ""}
           <h4>Popularne</h4><div class="ot-grid">${pop.map((o) => tile(o)).join("")}</div>
           ${more ? "" : `<button type="button" class="learn-more" data-act="more">Pokaż więcej debiutów</button>`}`;
       }

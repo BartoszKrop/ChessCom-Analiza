@@ -1,6 +1,6 @@
 // Start strony: podpięcie przycisków, service worker, wykrywanie nowej wersji, parametry z adresu.
 // Tego pliku nie importuj z innych modułów (bez mapy importów wczytałby się drugi raz).
-import { isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
+import { uiIcon, isNarrow, $, store, state, toast, bottomNav } from "./ui.js";
 import { renderTab, applyTheme, savedTheme, renderResults, switchTab } from "./shell.js";
 import { initBackup } from "./backup-ui.js";
 import { openLayer } from "./layers.js";
@@ -111,6 +111,20 @@ async function init() {
   $("#f-done").addEventListener("click", closeFilters);
   filters.querySelector(".filters-back").addEventListener("click", closeFilters);
   document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.days === "own") markPreset("own"); else setPreset(Number(b.dataset.days)); readFilters(); }));
+  // Ustawienia: arkusz od dołu (telefon) albo okno na środku; „wstecz” je zamyka.
+  const settings = $("#settings");
+  let leaveSettings = null;
+  const closeSettings = () => leaveSettings?.();
+  settings.querySelector(".os-close").innerHTML = uiIcon("zamknij");
+  $("#settings-btn").addEventListener("click", () => {
+    settings.classList.remove("hidden");
+    leaveSettings = openLayer(() => { settings.classList.add("hidden"); leaveSettings = null; $("#settings-btn").focus({ preventScroll: true }); });
+    settings.querySelector(".os").focus({ preventScroll: true });
+  });
+  settings.addEventListener("click", (e) => { if (e.target === settings || e.target.closest(".os-close")) closeSettings(); });
+  settings.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeSettings(); } });
+  $("#set-share").addEventListener("click", () => { closeSettings(); $("#share-btn").click(); });
+  $("#set-change").addEventListener("click", () => { closeSettings(); changePlayer(); });
   $("#share-btn").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("Link skopiowany"); }
     catch { toast("Nie udało się skopiować. Skopiuj adres z paska przeglądarki."); }
@@ -159,8 +173,8 @@ async function init() {
   setScope(scope);
   if (q.get("platform2")) $("#p2-plat").value = q.get("platform2") === "Lichess" ? "Lichess" : "Chess.com";
   if (q.get("user2")) $("#p2-nick").value = q.get("user2");
-  $("#show-guide").addEventListener("click", () => { document.querySelector(".settings").open = false; openGuide(); });
-  $("#reset-tips").addEventListener("click", () => { resetTips(); document.querySelector(".settings").open = false; toast("Wskazówki pojawią się znowu"); if (state.data) showTips(state.tab); });
+  $("#show-guide").addEventListener("click", () => { closeSettings(); openGuide(); });
+  $("#reset-tips").addEventListener("click", () => { resetTips(); closeSettings(); toast("Wskazówki pojawią się znowu"); if (state.data) showTips(state.tab); });
   const auto = $("#auto-latest");
   auto.checked = store.get("autoLatest", "1") !== "0";
   auto.addEventListener("change", () => { store.set("autoLatest", auto.checked ? "1" : "0"); state.latestSession = null; });

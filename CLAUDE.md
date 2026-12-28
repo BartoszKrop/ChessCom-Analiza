@@ -47,6 +47,8 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 
 Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`; motyw „Autorski” („Blankiet”) w całości w `own.css`, a motyw „Drewno” w `wood.css` (tekstury i czcionka cyfr zegara w `docs/css/wood/`); oba wczytywane na końcu.
 
+Ikonę aplikacji rysuje `node tools/ikona.mjs`.
+
 Pozostałe projekty ekranu startowego („Zegar szachowy”, „Zagadka na start”) leżą w `projekty/ekran-startowy/`, poza stroną.
 
 ## Każda zmiana w `docs/`

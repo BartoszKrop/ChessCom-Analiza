@@ -317,17 +317,18 @@ await view("w-trakcie-liczenia", async () => {
 await view("w-trakcie-anulowane", click(".sf-cancel"), "#tab-content");
 await view("wskazowki", async () => {
   await page.locator(".sf-panel").waitFor({ state: "detached", timeout: 60000 }).catch(() => page.goBack());
-  await click(".settings summary")(); await click("#reset-tips")();
+  await click("#settings-btn")(); await click("#reset-tips")();
   await page.locator(".tip").waitFor();
 }, ".tip p");
 await view("wskazowki-druga", click(".tip button"), ".tip p");
 await view("wskazowki-wnioski", async () => { await click(".tip button")(); await tab("ins")(); await page.locator(".tip").waitFor(); }, ".tip p");
 await view("wskazowki-koniec", async () => { await page.keyboard.press("Escape"); await page.locator(".tip").waitFor({ state: "detached" }); await page.evaluate(() => localStorage.setItem("tips", "off")); }, "#tab-content");
-await view("motyw-autorski", async () => { await click(".settings summary")(); await page.selectOption("#theme", "own"); await click(".settings summary")(); }, "#tab-content > *");
-await view("motyw-chesscom", async () => { await click(".settings summary")(); await page.selectOption("#theme", "chesscom"); await click(".settings summary")(); }, "#tab-content > *");
-await view("motyw-drewno", async () => { await click(".settings summary")(); await page.selectOption("#theme", "wood"); await click(".settings summary")(); }, "#tab-content > *");
+await view("motyw-autorski", async () => { await click("#settings-btn")(); await page.selectOption("#theme", "own"); await click("#settings .os-close")(); }, "#tab-content > *");
+await view("motyw-chesscom", async () => { await click("#settings-btn")(); await page.selectOption("#theme", "chesscom"); await click("#settings .os-close")(); }, "#tab-content > *");
+await view("motyw-drewno", async () => { await click("#settings-btn")(); await page.selectOption("#theme", "wood"); await click("#settings .os-close")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
-await view("zmiana-gracza", click("#change-btn"), "#recent");
+await view("ustawienia", click("#settings-btn"), "#settings #set-change");
+await view("zmiana-gracza", click("#set-change"), "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=smoke&latest=1`), ".sf-panel.full .board");
 for (const n of ["licencje", "prywatnosc"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
 

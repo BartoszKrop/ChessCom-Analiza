@@ -54,6 +54,7 @@ function tabStatsAll(el, parts, args) {
     renderTab({ keep: true });
   });
   el.appendChild(bar);
+  filterNote(el, true);
   parts[cur](el, ...args);
 }
 
@@ -97,10 +98,10 @@ function slimHeader() {
   if (noFilters) $("#filters").open = false;
 }
 // Filtry ustawione w Statystykach działają też tutaj, więc nie mogą być niewidoczne.
-function filterNote(el) {
+function filterNote(el, here = false) {
   const text = $("#filter-summary").textContent.replace(/^· /, "");
-  if (STATS_TABS.includes(state.tab) || !text) return;
-  el.insertAdjacentHTML("beforeend", `<div class="filter-note"><span>Filtry ze Statystyk: <b></b></span><button type="button" class="link-btn">Wyczyść</button></div>`);
+  if (STATS_TABS.includes(state.tab) !== here || !text) return;
+  el.insertAdjacentHTML("beforeend", `<div class="filter-note"><span>${here ? "Filtry" : "Filtry ze Statystyk"}: <b></b></span><button type="button" class="link-btn">Wyczyść</button></div>`);
   el.lastElementChild.querySelector("b").textContent = text;
   el.lastElementChild.querySelector("button").addEventListener("click", () => { resetFilters(); renderResults(); });
 }
@@ -193,7 +194,7 @@ export function renderTab({ keep = false } = {}) {
     fitCharts(el);
     return;
   }
-  if (!g1.length) return info(el, "Brak partii dla wybranych filtrów.");
+  if (!g1.length) { el.classList.add("no-games"); filterNote(el, true); return info(el, "Brak partii dla wybranych filtrów."); }
   ({ stats: (e, ...a) => tabStatsAll(e, { gen: tabStats, hist: tabHist, time: tabTime }, a), ins: tabInsights, open: tabOpen, ana: tabAnalysis })[state.tab](el, g1);
   fitCharts(el);
   showTips(state.tab);

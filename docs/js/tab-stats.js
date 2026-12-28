@@ -1,5 +1,5 @@
 // Zakładka „Statystyki”: Ogólne, Historia, Czas.
-import { table, info, esc, wdlBar, state, metric, plGames, MONTHS_PL, isNarrow, SMALL_SAMPLE, colorDot, num } from "./ui.js";
+import { table, info, esc, wdlBar, state, plForm, plGames, MONTHS_PL, isNarrow, SMALL_SAMPLE, colorDot, num } from "./ui.js";
 import {
   timeResults, opponents, counts, pct, totalHours, mostCommon, reasonShares, monthGrid, groupWin, dayHourGrid, lengthBin, LENGTH_BINS,
   movePace, streakEffect,
@@ -34,9 +34,11 @@ function opponentsBox(el, games) {
 
 export function tabStats(el, games) {
   const c = counts(games);
-  el.insertAdjacentHTML("beforeend", `<div class="metrics">
-    ${metric("Partie", c.n)}${metric("W / R / P", `${c.W} / ${c.D} / ${c.L}`)}
-    ${metric("Wygrane", `${pct(c.W, c.n)}%`)}${metric("Czas gry", `${num(totalHours(games))} h`)}</div>`);
+  // Najważniejsza liczba na dużym kafelku, reszta obok na małych.
+  el.insertAdjacentHTML("beforeend", `<div class="hero-tiles"><div class="ht-big"><small>Wygrane</small><b class="value">${pct(c.W, c.n)}%</b>
+      <div class="ht-bar" aria-hidden="true"><i class="w" style="flex:${c.W}"></i><i class="d" style="flex:${c.D}"></i><i class="l" style="flex:${c.L}"></i></div>
+      <span><em>${c.W} ${plForm(c.W, "wygrana", "wygrane", "wygranych")}</em>${c.D ? `<em>${c.D} ${plForm(c.D, "remis", "remisy", "remisów")}</em>` : ""}<em>${c.L} ${plForm(c.L, "porażka", "porażki", "porażek")}</em></span></div>
+    <div><small>Partie</small><b>${c.n}</b></div><div><small>Czas gry</small><b>${num(totalHours(games))} h</b></div></div>`);
   const favW = mostCommon(games.filter((g) => g.color === "w").map((g) => g.group));
   const favB = mostCommon(games.filter((g) => g.color === "b").map((g) => g.group));
   el.insertAdjacentHTML("beforeend", `<div class="callout"><b>Ulubione debiuty:</b><div class="fav"><span>${colorDot("w")}<b>${esc(favW ? tOpening(favW, state.opLang) : "Brak")}</b></span><span>${colorDot("b")}<b>${esc(favB ? tOpening(favB, state.opLang) : "Brak")}</b></span></div></div>`);

@@ -31,13 +31,12 @@
 [data-theme="own"] .brand { color: #fff; }
 [data-theme="own"] .brand .mark { stroke: var(--tusz); }
 [data-theme="own"] .brand h1 { font-size: 1.55rem; font-weight: 700; }
-[data-theme="own"] .settings summary { color: var(--na-tuszu); }
-[data-theme="own"] .settings summary:hover, [data-theme="own"] .settings[open] summary { color: var(--tusz); background: var(--zolty); }
+[data-theme="own"] #settings-btn { color: var(--na-tuszu); }
+[data-theme="own"] #settings-btn:hover, [data-theme="own"] #settings-btn:active { color: var(--tusz); background: var(--zolty); }
 [data-theme="own"] .topbar :focus-visible { outline-color: var(--zolty); }
-[data-theme="own"] .settings-body { z-index: 46; border-color: var(--tusz); box-shadow: 0 10px 24px rgba(20, 28, 79, .22); }
 
 /* ---------- kartki, pola i przyciski: proste rogi i cienki obrys jak w druku ---------- */
-[data-theme="own"] :is(.card, .chart, .callout, .info, .error, .hbars, .metrics.strip, .sf-kindhelp, .settings-body, .toast, .tr-msg, .lp-msg, .tr-board, .tr-board .bd, .promo > div, .promo button, .open-analysis, .sf-mate, .sf-end, .progress, .ot, .duel-matches button, .os-list button, .profile img, .avatar-ph, .duel-face, .gc-name, .gc-sf, .gp-toggle) { border-radius: 3px; }
+[data-theme="own"] :is(.card, .chart, .callout, .info, .error, .hbars, .metrics.strip, .sf-kindhelp, .toast, .tr-msg, .lp-msg, .tr-board, .tr-board .bd, .promo > div, .promo button, .open-analysis, .sf-mate, .sf-end, .progress, .ot, .duel-matches button, .os-list button, .profile img, .avatar-ph, .duel-face, .gc-name, .gc-sf, .gp-toggle) { border-radius: 3px; }
 [data-theme="own"] :is(#install-banner, #rival-change, #to-top, #start-btn) { border-radius: 3px; }
 [data-theme="own"] :is(input, select, button) { border-color: var(--kreska); border-radius: 3px; }
 [data-theme="own"] :is(input, select) { background-color: var(--card); }
@@ -54,7 +53,7 @@
 [data-theme="own"] .progress .bar { background: var(--zolty); opacity: 1; }
 [data-theme="own"] .duel-tug i, [data-theme="own"] .duel-row.opp .duel-tug i { border-radius: 0; }
 [data-theme="own"] .toast { background: var(--tusz); color: #fff; }
-[data-theme="own"] .settings summary, [data-theme="own"] .icon-btn, [data-theme="own"] .sf-close { border-radius: 3px; }
+[data-theme="own"] #settings-btn, [data-theme="own"] .icon-btn, [data-theme="own"] .sf-close { border-radius: 3px; }
 [data-theme="own"] .icon-btn { color: var(--text); }
 [data-theme="own"] .icon-btn:hover { background: var(--zolty); }
 

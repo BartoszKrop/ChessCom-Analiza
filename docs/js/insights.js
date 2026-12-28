@@ -117,9 +117,9 @@ export function patterns(results) {
   }
   if (hung >= 3) { const per = Math.round((hung / n) * 100) / 100; out.push({ icon: "🎁", g: "Błędy", label: "Oddana figura jednym ruchem", n, ex: examples(myPly((p) => p.why?.code === "material" && p.why.pts >= 3)), m: per, up: -1, unit: "/partię", val: `${String(Math.round(per * 10) / 10).replace(".", ",")} / partię`, text: `Ruchy oddające co najmniej figurę (≥ 3 pkt): ${hung} w ${hungGames} z ${n} partii.` }); }
 
-  // 7. Wczesne błędy rażące.
+  // 7. Wczesne grube błędy.
   const early = results.filter((x) => x.res.plies.some((p) => p.mine && p.kind === "blunder" && p.no <= 15)).length;
-  if (early >= 3 && pct(early, n) >= 25) out.push({ icon: "⚡", g: "Błędy", label: "Błąd rażący w 15 ruchach", n, ex: examples(myPly((p) => p.kind === "blunder" && p.no <= 15)),  m: pct(early, n), up: -1,val: `${pct(early, n)}% partii`, bars: [{ l: "partie", v: pct(early, n) }], text: `Błąd rażący w pierwszych 15 ruchach: ${early} z ${n} partii.` });
+  if (early >= 3 && pct(early, n) >= 25) out.push({ icon: "⚡", g: "Błędy", label: "Gruby błąd w 15 ruchach", n, ex: examples(myPly((p) => p.kind === "blunder" && p.no <= 15)),  m: pct(early, n), up: -1,val: `${pct(early, n)}% partii`, bars: [{ l: "partie", v: pct(early, n) }], text: `Gruby błąd w pierwszych 15 ruchach: ${early} z ${n} partii.` });
 
   // 8. Przebieg partii z Twojej perspektywy: kto prowadził, comebacki i roztrwonione przewagi.
   const myEvals = (x) => { const sg = x.game.color === "w" ? 1 : -1; return x.res.evals.map((v) => sg * v); };
@@ -186,7 +186,7 @@ export function patterns(results) {
   }
   if (oppErr >= 8) {
     const r = pct(oppErrPunished, oppErr);
-    out.push({ icon: "🎣", g: "Reakcje", label: "Kara za błąd rywala", n: oppErr, ex: examples(myPly((p, i, r) => i >= 1 && !r.plies[i - 1].mine && BIG.has(r.plies[i - 1].kind) && !PUNISH.has(p.kind))),  m: r, up: 1,val: `${r}%`, bars: [{ l: "wykorzystane", v: r }], text: `Po błędzie rywala odpowiadasz najlepszym lub znakomitym ruchem w ${oppErrPunished} z ${oppErr} przypadków.` });
+    out.push({ icon: "🎣", g: "Reakcje", label: "Kara za błąd rywala", n: oppErr, ex: examples(myPly((p, i, r) => i >= 1 && !r.plies[i - 1].mine && BIG.has(r.plies[i - 1].kind) && !PUNISH.has(p.kind))),  m: r, up: 1,val: `${r}%`, bars: [{ l: "wykorzystane", v: r }], text: `Po błędzie rywala odpowiadasz najlepszym lub prawie najlepszym ruchem w ${oppErrPunished} z ${oppErr} przypadków.` });
   }
 
   // 11. Motywy taktyczne w Twoich błędach: czego rywal nie musiał się starać, a co przeoczyłeś.

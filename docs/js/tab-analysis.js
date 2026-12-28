@@ -33,7 +33,7 @@ export function tabAnalysis(el, games) {
     ${seg("a-res", "Wynik", [["", "Każdy"], ["W", "Wygrane"], ["D", "Remisy"], ["L", "Porażki"]])}
     <label>Debiut <select id="a-group"><option value="">Wszystkie</option>${groups.map((g) => `<option value="${esc(g)}">${esc(tOpening(g, state.opLang))}</option>`).join("")}</select></label>
     <label>Dzień <input type="date" id="a-day"></label>
-    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">${ownMarks() ? KIND.brilliant.name : "Z ruchem !!"}</option><option value="great">${ownMarks() ? KIND.great.name : "Z ruchem !"}</option><option value="blunder">${ownMarks() ? KIND.blunder.name : "Z błędem rażącym ??"}</option></select></label>
+    <label title="Filtr działa na partiach już przeanalizowanych Stockfishem (zapisanych w przeglądarce)">Analiza <select id="a-an"><option value="">Wszystkie</option><option value="fav">★ Ulubione</option><option value="any">Przeanalizowane</option><option value="brilliant">${ownMarks() ? KIND.brilliant.name : "Z ruchem !!"}</option><option value="great">${ownMarks() ? KIND.great.name : "Z ruchem !"}</option><option value="blunder">${ownMarks() ? KIND.blunder.name : "Z grubym błędem ??"}</option></select></label>
   </div></div>
   <div class="gp-count"><span id="a-count" class="muted"></span><button type="button" id="a-clear" class="link-btn hidden">Wyczyść filtry</button></div>
   <div id="a-list" class="game-list"></div>

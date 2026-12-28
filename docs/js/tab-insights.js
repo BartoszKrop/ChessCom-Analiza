@@ -1,5 +1,5 @@
 // Zakładka „Wnioski” (Skrót, Twoja gra, Wyniki) dla wybranego miesiąca.
-import { state, monthName, store, signed, metric, esc, plGames, SMALL_SAMPLE, how } from "./ui.js";
+import { state, monthName, store, signed, esc, num, plForm, plGames, SMALL_SAMPLE, how } from "./ui.js";
 import { renderTab, switchTab } from "./shell.js";
 import { monthSummary, prevMonth, SESSION_GAP, sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, pct, quickResigns } from "./stats.js";
 import { focusItems, MIN_GAMES } from "./focus.js";
@@ -33,8 +33,8 @@ export function tabInsights(el, allGames) {
   const analyzable = games.filter((g) => g.link);
   // Wszystkie widoki są w dokumencie naraz, więc przełączanie nie przerywa analizy ani nie zamyka otwartej partii.
   const sub = INS_SUBS.some(([k]) => k === store.get("insSub", "top")) ? store.get("insSub", "top") : "top";
-  el.insertAdjacentHTML("beforeend", `<div class="seg small sub-seg">${INS_SUBS.map(([k, l]) => `<button type="button" data-ins="${k}">${l}</button>`).join("")}</div>
-    <div class="ins-run hidden"><span></span><button type="button" class="primary"></button></div><div class="ins-prog"></div>
+  el.insertAdjacentHTML("afterbegin", `<div class="seg small sub-seg">${INS_SUBS.map(([k, l]) => `<button type="button" data-ins="${k}">${l}</button>`).join("")}</div>`);
+  el.insertAdjacentHTML("beforeend", `<div class="ins-run hidden"><span></span><i aria-hidden="true"><u></u></i><button type="button" class="primary"></button></div><div class="ins-prog"></div>
     ${INS_SUBS.map(([k]) => `<div data-pane="${k}"></div>`).join("")}`);
   const seg = el.querySelector(".sub-seg"), pane = (k) => el.querySelector(`[data-pane="${k}"]`);
   const showSub = (k) => {
@@ -49,11 +49,13 @@ export function tabInsights(el, allGames) {
 
   // Miesiąc w liczbach, jeden zwarty pasek nad wnioskami.
   const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
-  const delta = (a, b, unit = "") => (prev.n ? `${signed(a - b)}${unit} vs ${monthName(prev.month).split(" ")[0]}` : "");
+  const before = monthName(prev.month).split(" ")[0];
+  const delta = (d, one, few, many) => (!prev.n ? "" : d ? `o ${num(Math.abs(d))} ${plForm(Math.abs(d), one, few, many)} ${d > 0 ? "więcej" : "mniej"} niż ${before}` : `tyle samo co ${before}`);
   const top = pane("top"), out = pane("game"), score = pane("score");
-  top.insertAdjacentHTML("beforeend", `<div class="metrics strip">${metric("Partie", cur.n, delta(cur.n, prev.n))}${metric("Wygrane", `${cur.winPct}%`, delta(cur.winPct, prev.winPct, " pp"))}${
-    Object.entries(cur.elo).map(([m, e]) => metric(m, signed(e.change), `ranking ${e.end}`)).join("")}</div>`);
-  const [focusBox, trainBox, billBox, remind] = Array.from({ length: 4 }, () => top.appendChild(document.createElement("div")));
+  // Najpierw co poprawić, dopiero potem liczby z miesiąca.
+  const [focusBox, numbers, trainBox, billBox, remind] = Array.from({ length: 5 }, () => top.appendChild(document.createElement("div")));
+  numbers.innerHTML = `<div class="duo"><div><small>Partie</small><b>${cur.n}</b><em>${delta(cur.n - prev.n, "partię", "partie", "partii")}</em></div><div><small>Wygrane</small><b>${cur.winPct}%</b><em>${delta(cur.winPct - prev.winPct, "punkt", "punkty", "punktów")}</em></div></div>
+    ${Object.keys(cur.elo).length ? `<div class="elo-row"><small>Zmiana rankingu</small>${Object.entries(cur.elo).map(([m, e]) => `<span title="ranking ${e.end}">${m} <b class="${e.change > 0 ? "up" : e.change < 0 ? "down" : ""}">${signed(e.change)}</b></span>`).join("")}</div>` : ""}`;
   // Debiuty, kolory i sesje oceniamy na 3 miesiącach (wybrany i dwa poprzednie), żeby nie brać przypadku za słabość.
   const since = prevMonth(prevMonth(month));
   const wide = allGames.filter((g) => g.month >= since && g.month <= month);
@@ -83,11 +85,11 @@ export function tabInsights(el, allGames) {
     allDone = !missing;
     runBox.classList.toggle("hidden", !analyzable.length);
     runBox.classList.toggle("done", allDone);
-    runBox.firstElementChild.innerHTML = allDone ? "<b>Wszystkie partie przeanalizowane</b><small>Błędy i wzorce z tego miesiąca są gotowe.</small>"
-      : `<b>${rs.length ? `Przeanalizowane: ${rs.length} z ${analyzable.length}` : "Sprawdź, co kosztuje Cię partie"}</b><small>Silnik oceni każdy ruch i pokaże Twoje powtarzające się błędy.</small>`;
-    goLabel = allDone ? "Zobacz moją grę" : `Przeanalizuj ${plGames(missing).replace("partia", "partię")}`;
+    runBox.firstElementChild.innerHTML = `Przeanalizowane <b>${rs.length} z ${analyzable.length}</b>`;
+    runBox.querySelector("u").style.width = `${pct(rs.length, analyzable.length)}%`;
+    goLabel = allDone ? "Zobacz moją grę" : rs.length ? "Dokończ" : "Analizuj";
     if (!goBtn.dataset.running) goBtn.textContent = goLabel;
-    if (!rs.length) { out.innerHTML = `<div class="info">Tu pojawią się Twoje błędy i wzorce, gdy partie będą przeanalizowane. Uruchomisz ją przyciskiem powyżej.</div>`; return; }
+    if (!rs.length) { out.innerHTML = `<div class="info">Tu pojawią się Twoje błędy i wzorce, gdy przeanalizujesz partie przyciskiem powyżej.</div>`; return; }
     const [eng, prev, older] = await Promise.all([engine().catch(() => null), getPrev().catch(() => []), getOlder().catch(() => [])]);
     if (!eng || tok !== showTok || !out.isConnected) return;
     const paint = () => {

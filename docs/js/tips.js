@@ -22,7 +22,7 @@ const TIPS = {
 };
 
 let stop = null;
-const COVER = ".os-back, .tr-full, .learn.full, .promo";
+const COVER = ".os-back:not(.hidden), .tr-full, .learn.full, .promo";
 export function showTips(key, delay = 700) {
   if (store.get("tips", "") === "off" || seen().includes(key)) return;
   setTimeout(() => {

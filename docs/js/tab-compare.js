@@ -22,18 +22,19 @@ import { renderTab, switchTab } from "./shell.js";
 export function tabCompareIns(el, g1, g2) {
   const [u1, u2] = names();
   const pair = (fn, order) => [[g1, u1, "--p1"], [g2, u2, "--p2"]].map(([l, n, c]) => winBar(fn(l), order, n, css(c)));
-  plot(chartBox(el, "Wygrane wg numeru partii w sesji"), pair(sessionIndexWin, SESSION_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { type: "category", title: { text: "Która partia w sesji (przerwa > 2 h = nowa sesja)" } } });
+  plot(chartBox(el, "Wygrane w kolejnych partiach sesji"), pair(sessionIndexWin, SESSION_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { type: "category", title: { text: "Która partia z rzędu" } } });
   plot(chartBox(el, "Wygrane wg siły rywala"), pair(ratingDiffWin, DIFF_ORDER), { ...LINE50, barmode: "group", yaxis: { range: [0, 100], title: { text: "% wygranych" } }, xaxis: { type: "category", title: { text: "Ranking rywala minus własny" } } });
 
-  el.insertAdjacentHTML("beforeend", "<h3>Partie rozstrzygnięte na czas</h3>");
-  const tr = (l) => timeResults(l);
-  const rows = [];
-  for (const [name, l] of [[u1, g1], [u2, g2]]) for (const r of tr(l)) rows.push({ ...r, who: name });
-  table(el, [
-    { key: "who", label: "Gracz", fmt: (v) => shortName(v, 14) }, { key: "mode", label: "Tryb" },
-    { key: "lossPct", label: "Porażki na czas", num: true, nowrap: true, html: (r) => `${r.lossPct}% <span class="muted">(${r.lostOnTime}/${r.losses})</span>` },
-    { key: "winPct", label: "Wygrane na czas", num: true, nowrap: true, html: (r) => `${r.winPct}% <span class="muted">(${r.wonOnTime}/${r.wins})</span>` },
-  ], rows, { scroll: true });
+  // Dwie krótkie tabele zamiast jednej szerokiej: na telefonie widać obu graczy bez przewijania w bok.
+  const t1 = timeResults(g1), t2 = timeResults(g2), modes = [...new Set([...t1, ...t2].map((r) => r.mode))], late = document.createElement("div");
+  const of = (l, mode) => l.find((r) => r.mode === mode), share = (r, p, n, all) => (r?.[all] ? `${r[p]}% <span class="muted">(${r[n]}/${r[all]})</span>` : `<span class="muted">–</span>`);
+  late.className = "grid2";
+  for (const [title, p, n, all] of [["Porażki na czas", "lossPct", "lostOnTime", "losses"], ["Wygrane na czas", "winPct", "wonOnTime", "wins"]]) {
+    const box = late.appendChild(document.createElement("div"));
+    box.innerHTML = `<h3>${title}</h3>`;
+    table(box, [{ key: "mode", label: "Tryb" }, ...[[t1, u1], [t2, u2]].map(([l, u], i) => ({ key: `p${i}`, label: shortName(u, 10), num: true, nowrap: true, html: (r) => share(of(l, r.mode), p, n, all) }))], modes.map((mode) => ({ mode, p0: of(t1, mode)?.[p] ?? -1, p1: of(t2, mode)?.[p] ?? -1 })));
+  }
+  el.append(late);
 
   el.insertAdjacentHTML("beforeend", `<h3 title="Porażki przez poddanie albo porzucenie partii przed 20. ruchem">Szybkie poddania (przed 20. ruchem)</h3>`);
   const q1 = quickResigns(g1), q2 = quickResigns(g2);
@@ -41,11 +42,11 @@ export function tabCompareIns(el, g1, g2) {
 
   const o1 = new Map(opponents(g1).map((o) => [o.opp.toLowerCase(), o]));
   const common = opponents(g2).filter((o) => o1.has(o.opp.toLowerCase())).slice(0, 10);
-  el.insertAdjacentHTML("beforeend", "<h3>Wspólni rywale</h3>");
+  el.insertAdjacentHTML("beforeend", `<h3>Wspólni rywale</h3><p class="lead">Procent wygranych, w nawiasie liczba partii.</p>`);
   if (!common.length) return info(el, "Brak wspólnych rywali z co najmniej 3 partiami u obu graczy.");
   table(el, [
-    { key: "opp", label: "Rywal" }, { key: "an", label: `Gry ${shortName(u1, 8)}`, num: true }, { key: "aw", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
-    { key: "bn", label: `Gry ${shortName(u2, 8)}`, num: true }, { key: "bw", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
+    { key: "opp", label: "Rywal", fmt: (v) => shortName(v, 16) }, { key: "aw", label: shortName(u1, 10), num: true, nowrap: true, html: (r) => `${r.aw}% <span class="muted">(${r.an})</span>` },
+    { key: "bw", label: shortName(u2, 10), num: true, nowrap: true, html: (r) => `${r.bw}% <span class="muted">(${r.bn})</span>` },
   ], common.map((o) => { const a = o1.get(o.opp.toLowerCase()); return { opp: o.opp, an: a.n, aw: a.winPct, bn: o.n, bw: o.winPct }; }), { scroll: true });
 }
 

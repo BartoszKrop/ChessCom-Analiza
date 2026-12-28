@@ -1,5 +1,6 @@
 // Test strony w prawdziwej przeglądarce, bez sieci: zmyślone partie zamiast API Chess.com, przejście po wszystkich widokach.
-// Uruchomienie: node tests/browser/smoke.mjs [--shots KATALOG] [--desktop] [--theme own|wood]
+// Uruchomienie: node tests/browser/smoke.mjs [--shots KATALOG] [--desktop | --narrow] [--theme own|wood]
+// --narrow: mały telefon (360×640) i długie nicki
 // Sprawdza, czy nic nie rzuca błędów i czy każdy widok coś pokazuje; --shots zapisuje zrzut każdego widoku.
 // Wymaga pakietu playwright (w środowisku Claude jest zainstalowany globalnie). Nie działa w CI.
 import { createServer } from "node:http";
@@ -9,7 +10,9 @@ import { Chess } from "../../docs/vendor/chess.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? "" : process.argv[i + 1] || ""; };
-const shots = arg("--shots"), desktop = process.argv.includes("--desktop"), theme = arg("--theme");
+const PHONE = process.argv.includes("--narrow") ? { width: 360, height: 640 } : { width: 390, height: 844 };
+const NICK = process.argv.includes("--narrow") ? "bartosz_szachista_2009" : "smoke", RIVAL = process.argv.includes("--narrow") ? "wielki_mistrz_warszawa" : "drugi";
+const shots = arg("--shots"), desktop = process.argv.includes("--desktop"), narrow = process.argv.includes("--narrow"), theme = arg("--theme");
 const DOCS = new URL("../../docs/", import.meta.url);
 const MIME = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", svg: "image/svg+xml", png: "image/png", webmanifest: "application/manifest+json" };
 
@@ -35,13 +38,13 @@ const pgnOf = (line, inc) => {
 export const makeGames = (user, n, shift = 0) => Array.from({ length: n }, (_, i) => {
   const line = LINES[(i + shift) % LINES.length], meWhite = i % 2 === 0;
   const mate = line.endsWith("#"), whiteWon = mate || i % 3 === 0;
-  const me = { username: user, rating: 1400 + ((i * 13) % 90), result: "" }, opp = { username: `rywal${i % 6}`, rating: 1380 + ((i * 29) % 160), result: "" };
+  const me = { username: user, rating: 1400 + ((i * 13) % 90), result: "" }, opp = { username: `${narrow ? "rywal_o_dlugim_nicku" : "rywal"}${i % 6}`, rating: 1380 + ((i * 29) % 160), result: "" };
   const [w, b] = meWhite ? [me, opp] : [opp, me];
   [w.result, b.result] = whiteWon ? ["win", mate ? "checkmated" : "resigned"] : ["resigned", "win"];
   const { pgn } = pgnOf(line);
   const name = ["Italian Game", "Philidor Defense", "Queens Gambit Declined", "Sicilian Defense Najdorf Variation", "Caro Kann Defense"][(i + shift) % LINES.length];
   return {
-    url: `https://www.chess.com/game/live/${user === "smoke" ? 1000 + i : `${user}${i}`}`, end_time: NOW - Math.floor((n - 1 - i) * (3 * MONTH / n)), rules: "chess",
+    url: `https://www.chess.com/game/live/${user === NICK ? 1000 + i : `${user}${i}`}`, end_time: NOW - Math.floor((n - 1 - i) * (3 * MONTH / n)), rules: "chess",
     time_class: ["blitz", "rapid", "bullet"][i % 3], time_control: "180", white: w, black: b,
     pgn: `[Event "Live Chess"]\n[TimeControl "180"]\n[ECOUrl "https://www.chess.com/openings/${name.replaceAll(" ", "-")}"]\n\n${pgn}${whiteWon ? "1-0" : "0-1"}`,
   };
@@ -59,16 +62,16 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : { width: 390, height: 844 }, hasTouch: !desktop, isMobile: !desktop });
+const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: desktop ? { width: 1366, height: 860 } : PHONE, hasTouch: !desktop, isMobile: !desktop });
 await context.addInitScript((t) => { if (t) localStorage.setItem("theme2", t); localStorage.setItem("installDismissed", "1"); localStorage.setItem("tips", localStorage.getItem("tips") ?? "off"); }, theme);
 let extra = 0;
 await context.route(/https:\/\//, (route) => {
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
   if (!m) return route.abort();
-  const user = m[1], games = makeGames(user, user === "drugi" ? 20 : 45, user === "drugi" ? 2 : 0);
+  const user = m[1], games = makeGames(user, user === RIVAL ? 20 : 45, user === RIVAL ? 2 : 0);
   // Kolejne „nowe partie” po odświeżeniu (test dociągania).
-  if (user === "smoke") for (let i = 0; i < extra; i++) games.push({ ...games.at(-2), url: `https://www.chess.com/game/live/nowa${i}`, end_time: NOW + i + 1 });
-  if (user === "drugi") games.slice(-4).forEach((g, i) => { (g.white.username === "drugi" ? g.black : g.white).username = "smoke"; g.url += `h${i}`; });
+  if (user === NICK) for (let i = 0; i < extra; i++) games.push({ ...games.at(-2), url: `https://www.chess.com/game/live/nowa${i}`, end_time: NOW + i + 1 });
+  if (user === RIVAL) games.slice(-4).forEach((g, i) => { (g.white.username === RIVAL ? g.black : g.white).username = NICK; g.url += `h${i}`; });
   const ym = (g) => new Date(g.end_time * 1000).toISOString().slice(0, 7).replace("-", "/");
   const json = !m[2] ? { username: user } : m[3] === "archives"
     ? { archives: [...new Set(games.map(ym))].map((x) => `https://api.chess.com/pub/player/${user}/games/${x}`) }
@@ -129,7 +132,7 @@ const click = (sel) => () => page.locator(sel).filter({ visible: true }).first()
 const tab = (t) => click(`#tabs [data-tab="${t}"]`);
 
 await view("start", () => page.goto(`${base}?latest=0`), "#start-form");
-await view("analiza-lista", async () => { await page.fill("#p1-nick", "smoke"); await page.click("#start-btn"); }, "#a-list .game-card");
+await view("analiza-lista", async () => { await page.fill("#p1-nick", NICK); await page.click("#start-btn"); }, "#a-list .game-card");
 await view("pelna-analiza", click(".gc-sf"), ".sf-panel.full .sf-main");
 // Podsumowanie wyskakuje samo po analizie, prowadzi do ruchu i da się je otworzyć ponownie.
 await view("poradnik", async () => {}, ".gd .gd-row");
@@ -185,12 +188,12 @@ await view("powrot-do-partii", async () => {
 }, ".sf-panel.full .board");
 // Obrót telefonu przy otwartej analizie: okno zostaje, plansza jest duża, a po zamknięciu strona się przewija.
 if (!desktop) await view("obrot-poziomo", async () => {
-  await page.setViewportSize({ width: 844, height: 390 });
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
   await page.waitForTimeout(500);
   const w = (await page.locator(".sf-panel.full .sf-boardwrap > .board").boundingBox())?.width || 0;
   if (w < 340) throw new Error(`plansza w poziomie ma ${Math.round(w)} px`);
 }, ".sf-panel.full .sf-main");
-if (!desktop) await view("obrot-pionowo", async () => { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); }, ".sf-panel.full .sf-main");
+if (!desktop) await view("obrot-pionowo", async () => { await page.setViewportSize(PHONE); await page.waitForTimeout(300); }, ".sf-panel.full .sf-main");
 await view("zamkniecie-pelnej", click('.sf-panel.full .sf-fullhead [data-nav="full"]'), "#a-list .game-card");
 await view("wstecz-zamyka-analize", async () => {
   await click(".gc-sf")();
@@ -241,6 +244,21 @@ await view("zadania", click("#b-out .train-all"), ".tr-full .tr-board .board");
 await view("zadania-pokaz", click('.tr-full [data-tr="show"]'), ".tr-full .tr-note");
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
 await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
+// To samo na prawdziwej analizie: partia, w której był gruby błąd.
+await view("prawdziwe-zgadywanie", async () => {
+  await click(".gc-sf:has(.gc-err)")();
+  await page.removeLocatorHandler(page.locator(".rc .rc-start"));
+  await page.locator(".sf-panel.full .sf-main").waitFor();
+  await page.waitForTimeout(500);
+  if (!(await page.locator(".rc").count())) { await click('.sf-panel.full .sf-nav [data-nav="first"]')(); await click('.sf-panel.full [data-nav="recap"]')(); }
+  await click(".rc-guess")();
+}, ".rp-ask [data-ask]");
+await view("prawdziwe-zgadywanie-koniec", async () => {
+  await click('.rp [data-rp="close"]')(); await page.locator(".rp").waitFor({ state: "detached" });
+  await click('.sf-panel.full [data-ptab="sum"]')();
+}, ".sf-sumbox table");
+await view("prawdziwe-zgadywanie-zamkniecie", async () => { await page.goBack(); await page.locator(".sf-panel").waitFor({ state: "detached" }); }, "#tabs .badge");
+await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
 await view("statystyki", tab("stats"), "#tab-content .sub-seg");
 await view("ranking-tryb", async () => { await click('.elo-seg [data-v="Rapid"]')(); await page.locator('.elo-seg [data-v="Rapid"].on').waitFor(); }, ".elo-seg + .chart .main-svg");
 await view("filtry", async () => {
@@ -266,12 +284,12 @@ const story = (() => {
   const kinds = { 5: "inaccuracy", 14: "mistake", 17: "blunder", 18: "great", 24: "good", 26: "miss", 30: "brilliant" }, best = { 14: "Qxb7", 17: "Qc7", 26: "Qb8+" }, sp = [1, 1, 2, 2, 3, 6, 4, 38, 5, 9, 31, 5, 7, 4, 12, 3, 2];
   const plies = sans.map((san, i) => { const m = c.move(san); fens.push(c.fen()); return { san: m.san, lan: m.lan, from: m.from, to: m.to, no: 1 + (i >> 1), mine: i % 2 === 0, kind: kinds[i] || (i < 4 ? "book" : "best"), drop: { 14: 12, 17: 34, 26: 24 }[i] || 0, bestSan: best[i] || null, line: best[i] ? [best[i]] : [], sp: sp[i >> 1], clk: 180 - i * 4.8, tl: 180 - i * 4.8, wb: 60, motif: null, why: null, phase: "middle" }; });
   const evals = fens.map((_, i) => (i < 6 ? 20 : i < 15 ? 160 : i < 18 ? 60 : i < 27 ? 500 : i < 31 ? 250 : 9990)), count = (mine) => Object.fromEntries(["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"].map((k) => [k, plies.filter((p) => p.mine === mine && p.kind === k).length]));
-  return { game: { link: "opera", color: "w", me: "smoke", opp: "Książę", elo: 1500, oppElo: 1480, result: "W", mode: "Blitz", day: "2026-12-01", endTs: 1.78e9 }, r: { fens, plies, evals, best: sans.map(() => "a2a3"), counts: count(true), countsOpp: count(false), accuracy: 88.2, accuracyOpp: 61.4, tcBase: 180, raw: { pv: [], second: fens.map(() => 160) } } };
+  return { game: { link: "opera", color: "w", me: NICK, opp: "Książę", elo: 1500, oppElo: 1480, result: "W", mode: "Blitz", day: "2026-12-01", endTs: 1.78e9 }, r: { fens, plies, evals, best: sans.map(() => "a2a3"), counts: count(true), countsOpp: count(false), accuracy: 88.2, accuracyOpp: 61.4, tcBase: 180, raw: { pv: [], second: fens.map(() => 160) } } };
 })();
 const demo = (fn) => page.evaluate(async ([{ game, r }, fn]) => {
   const load = (f) => import(new URL(`js/${f}.js`, document.baseURI)), done = () => {};
   if (fn === "recap") (await load("recap")).openRecap(game, r, { go: done, train: done, watch: done, guess: done, share: async () => done, alive: () => true, done });
-  if (fn === "quiz") (await load("replay")).openReplay(game, r, { quiz: (await load("game-story")).quizOf(r), info: { me: { name: "smoke" }, opp: { name: "Książę" }, title: "Obrona Philidora", result: "Wygrana" }, onAnalyze: done });
+  if (fn === "quiz") (await load("replay")).openReplay(game, r, { quiz: (await load("game-story")).quizOf(r), info: { me: { name: game.me }, opp: { name: "Książę" }, title: "Obrona Philidora", result: "Wygrana" }, onAnalyze: done });
   if (fn === "czas") { const el = document.createElement("div"); el.id = "czas-test"; el.className = "card"; el.innerHTML = (await load("viewer")).timeBox(r, game); document.querySelector("#tab-content").before(el); }
 }, [story, fn]);
 await page.removeLocatorHandler(page.locator(".rc .rc-start"));
@@ -311,14 +329,14 @@ await view("nauka-gra", click(".learn-pick .ot"), ".learn-play .board");
 await view("nauka-powrot", click('.learn-play [data-act="list"]'), ".learn-pick .ot");
 await view("drzewko", click('#tab-content [data-v="mine"]'), ".open-train .board");
 await view("rywal-formularz", click('#view [data-view="compare"]'), "#rival-form");
-await view("pojedynek", async () => { await page.fill("#rival-nick", "drugi"); await page.click("#rival-form .primary"); }, "#tab-content > *");
+await view("pojedynek", async () => { await page.fill("#rival-nick", RIVAL); await page.click("#rival-form .primary"); }, "#tab-content > *");
 for (const t of ["cana", "cins", "copen", "cstats"]) await view(`porownanie-${t}`, tab(t), "#tab-content > *");
 await view("porownanie-historia", click('#tab-content [data-sub="hist"]'), "#tab-content .sub-seg ~ *");
 await view("porownanie-czas", click('#tab-content [data-sub="time"]'), "#tab-content .sub-seg ~ *");
 await view("link-do-ruchu", async () => {
   const { encodeShare } = await import("../../docs/js/share.js");
   const code = await encodeShare({ color: "w", result: "W", opp: "kolega", pgn: "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#", platform: "Chess.com", mode: "Blitz" }, "autor", 5);
-  const other = await context.browser().newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const other = await context.browser().newContext({ viewport: PHONE, serviceWorkers: "block" });
   await other.addInitScript(() => localStorage.setItem("guideSeen", "1"));
   const p = await other.newPage();
   p.on("pageerror", (e) => errors.push(`[link-do-ruchu] ${e.message}`));
@@ -348,9 +366,9 @@ await view("link-do-filmu", async () => {
 }, "#tab-content");
 // Krótki link: partia dociąga się po numerze, bez wczytywania konta.
 await view("krotki-link", async () => {
-  const last = makeGames("smoke", 45).at(-1), p = await context.newPage();
+  const last = makeGames(NICK, 45).at(-1), p = await context.newPage();
   p.on("pageerror", (e) => errors.push(`[krotki-link] ${e.message}`));
-  await p.goto(`${base}#g=c/smoke/${new Date(last.end_time * 1000).toISOString().slice(0, 7)}/1044/3`);
+  await p.goto(`${base}#g=c/${NICK}/${new Date(last.end_time * 1000).toISOString().slice(0, 7)}/1044/3`);
   await p.locator(".sf-panel.full .sf-main").waitFor({ timeout: 60000 });
   if (!(await p.locator(".sf-panel").innerText()).includes("rywal")) errors.push("[krotki-link] brak nicku rywala");
   if (shots) await p.screenshot({ path: `${shots}/krotki-link.png` });
@@ -396,7 +414,7 @@ await view("motyw-drewno", async () => { await click("#settings-btn")(); await p
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("ustawienia", click("#settings-btn"), "#settings #set-change");
 await view("zmiana-gracza", click("#set-change"), "#recent");
-await view("ostatnia-partia", () => page.goto(`${base}?user=smoke&latest=1`), ".sf-panel.full .board");
+await view("ostatnia-partia", () => page.goto(`${base}?user=${NICK}&latest=1`), ".sf-panel.full .board");
 for (const n of ["licencje", "prywatnosc"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
 
 await browser.close();

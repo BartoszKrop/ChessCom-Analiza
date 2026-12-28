@@ -436,3 +436,4 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 @media (max-width: 760px) { [data-theme="wood"] #tabs:has([data-tab="duel"]) button { font-size: .9rem; } }
 [data-theme="wood"] .rp-ask button:not(.primary) { border: none; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -5px 0 var(--kant), 0 2px 4px rgba(40, 18, 2, .4); padding-bottom: 9px; font-family: var(--druk); }
 [data-theme="wood"] :is(.rc-guess, .rc-train) { border: none; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -5px 0 var(--kant), 0 2px 4px rgba(40, 18, 2, .4); padding-bottom: 9px; font-family: var(--druk); font-size: 1.05rem; }
+@media (max-width: 380px) { [data-theme="wood"] #elo-cards .vs-row .value { font-size: 1.22rem; } [data-theme="wood"] #elo-cards .vs-row small { font-size: .74rem; } }

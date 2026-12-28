@@ -80,7 +80,9 @@ export function renderHabits(out, results) {
   out.append(box);
   const list = habits(results).slice(0, 5), html = (s) => box.insertAdjacentHTML("beforeend", s);
   html(`<h3>Powtarzające się błędy</h3>${list.length ? `<p class="lead">Z ${plGames(results.length).replace(/partie$/, "partii")} z ostatnich 6 miesięcy. Dotknij, żeby zobaczyć je na planszach i się oduczyć.</p>` : ""}`);
-  if (!list.length) html(`<div class="info">Żaden błąd nie powtórzył się jeszcze w ${MIN_REPEAT} partiach. Przeanalizuj więcej, a wzór sam wyjdzie.</div>`);
+  const t = errorTimes(results), early = !list.length && t.moves < 300;
+  if (early) html(`<div class="info">Na razie jest za mało analiz, żeby coś pewnie powiedzieć. Zwykle wystarcza 10–15 partii: wtedy zobaczysz tu błędy, które wracają, i chwile, w których mylisz się najczęściej.</div>`);
+  else if (!list.length) html(`<div class="info">Żaden błąd nie powtórzył się jeszcze w ${MIN_REPEAT} partiach. Przeanalizuj więcej, a wzór sam wyjdzie.</div>`);
   else {
     html(`<div class="hb-list">${list.map((h, k) => {
       const s = streak(h, results, 12);
@@ -102,9 +104,9 @@ export function renderHabits(out, results) {
     }
   }
 
-  const t = errorTimes(results);
-  html("<h3>Kiedy błądzisz częściej</h3>");
-  if (!t.rows.length) html(`<div class="info">${t.moves < 300 ? "Za mało ruchów, żeby coś pewnie powiedzieć. Pokażę to, gdy przybędzie analiz." : "Nie widać okoliczności, w których mylisz się wyraźnie częściej. Grasz równo."}</div>`);
+  if (!early) html("<h3>Kiedy błądzisz częściej</h3>");
+  if (early) { /* jeden komunikat wyżej wystarczy */ }
+  else if (!t.rows.length) html(`<div class="info">${t.moves < 300 ? "Za mało ruchów, żeby coś pewnie powiedzieć. Pokażę to, gdy przybędzie analiz." : "Nie widać okoliczności, w których mylisz się wyraźnie częściej. Grasz równo."}</div>`);
   else {
     const top = Math.max(...t.rows.map((r) => r.rate)), one = (v) => num(Math.round(v * 10) / 10);
     html(`<p class="lead">Błędy na 100 ruchów. Zwykle: ${one(t.rate)}.</p><div class="card hb-when">${t.rows.map((r, k) => `<button type="button" data-t="${k}"><span><b>${esc(r.label)}</b><small>${esc(r.note)}</small></span><b>${one(r.rate)}</b><span class="hb-bar" aria-hidden="true"><i style="width:${(r.rate / top) * 100}%"></i><u style="left:${(r.rest / top) * 100}%"></u></span></button>`).join("")}<p class="fc-hint muted">Kreska to pozostałe ruchy. Pokazuję tylko różnice, które trudno wytłumaczyć przypadkiem.</p></div>`);

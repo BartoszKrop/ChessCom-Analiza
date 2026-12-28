@@ -1573,3 +1573,21 @@ body:has(#start:not(.hidden)) .set-acc { display: none; }
   .filters-sheet { right: auto; left: 0; width: 624px; }
 }
 @media (max-width: 760px) { footer { padding-bottom: calc(118px + var(--nav)); } } /* przycisk „do góry” nie zasłania stopki */
+
+/* Wąski telefon i długie nicki */
+#elo-cards .metric:has(.vs-row) { min-width: 0; overflow: hidden; grid-template-columns: minmax(0, 1fr); }
+.vs-row { min-width: 0; }
+.vs-row small { flex: 0 1 auto; min-width: 0; }
+.vs-row .value { flex: none; }
+.gc-opp { display: flex; align-items: baseline; min-width: 0; }
+.gc-opp > * { flex: none; }
+.gc-opp > .gc-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-opp > .muted, .gc-opp > small { margin-left: 4px; }
+.ins-row .il { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 380px) {
+  .profile h2.long { font-size: 1.25rem !important; line-height: 1.3 !important; }
+  .vs-row small { font-size: .72rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .sf-panel.full .sf-ptabs button { min-width: 0; padding: 0 3px; font-size: .86rem !important; } }
+.gc-when i { font-style: normal; }
+@media (max-width: 380px) { .gc-when i { display: none; } .gc-side { min-width: 0; } .game-card .fav-btn { width: 36px; } }

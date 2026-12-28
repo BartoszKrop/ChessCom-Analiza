@@ -68,7 +68,7 @@ export function tabAnalysis(el, games) {
       </div>
       <div class="gc-side">
         ${g.link ? `<button type="button" data-link="${esc(g.link)}" class="gc-sf" aria-label="Analiza partii">Analiza</button>` : ""}
-        <span class="gc-when" title="${date}, ${hour} · ${movesText(g.moves)}">${date} ${hour}</span>
+        <span class="gc-when" title="${date}, ${hour} · ${movesText(g.moves)}">${date}<i> ${hour}</i></span>
       </div>
       ${favBtn(g)}
     </div>`;

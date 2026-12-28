@@ -62,6 +62,7 @@ function tabStatsAll(el, parts, args) {
 export function renderHeader() {
   const d = state.data;
   $("#player-name").textContent = d.name;
+  $("#player-name").classList.toggle("long", d.name.length > 14);
   const av = $("#avatar"), ph = $("#avatar-ph");
   // Bez zdjęcia pokazujemy pierwszą literę nicku, żeby układ się nie zmieniał.
   ph.textContent = d.name[0].toUpperCase();
@@ -85,7 +86,7 @@ export function renderHeader() {
     }
     const r = eloSummary(state.rival.games, m);
     const row = (who, x, c) => `<div class="vs-row ${c}"><small>${esc(who)}</small><div class="value">${x?.current ?? "–"}</div></div>`;
-    return `<div class="metric" title="Rekordy: ${s?.peak ?? "–"} i ${r?.peak ?? "–"}"><div class="label">${MODE_ICON[m]} ${m}</div>${row("Ty", s, "me")}${row(state.rival.name, r, "opp")}</div>`;
+    return `<div class="metric" title="Rekordy: ${s?.peak ?? "–"} i ${r?.peak ?? "–"}"><div class="label">${MODE_ICON[m]} ${m}</div>${row("Ty", s, "me")}${row(state.rival.name.length > 7 ? "Rywal" : state.rival.name, r, "opp")}</div>`;
   }).join("");
 }
 

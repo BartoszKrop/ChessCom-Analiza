@@ -179,9 +179,10 @@ export function tabOpen(el, games) {
     const rows = openingTable(sub, (g) => g.group, 15).map((r) => ({ ...r, group: r.name, name: tOpening(r.name, state.opLang) }));
     table(box, cols, rows, { onRow: (r) => openGames(r.group, c) });
     const det = document.createElement("details");
-    det.innerHTML = `<summary style="cursor:pointer;margin:10px 0">Szczegółowe warianty</summary>`;
+    det.className = "how";
+    det.innerHTML = `<summary>Szczegółowe warianty</summary>`;
     box.appendChild(det);
     table(det, cols, openingTable(sub, (g) => g.opening, 20).map((r) => ({ ...r, name: tOpening(r.name, state.opLang) })));
-    box.insertAdjacentHTML("beforeend", `<div class="info small">Kliknij debiut, żeby zobaczyć jego partie.</div>`);
+    box.insertAdjacentHTML("beforeend", `<div class="info small">Wybierz debiut, żeby zobaczyć jego partie.</div>`);
   }
 }

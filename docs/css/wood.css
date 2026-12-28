@@ -49,7 +49,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 /* ---------- karty i pola ---------- */
 [data-theme="wood"] :is(.card, .chart, .hbars, .callout, .metrics.strip, .table-wrap, .ot, .lp-msg, .duel-matches button) { border-radius: 8px; border-color: transparent; box-shadow: var(--cien); }
 [data-theme="wood"] .card .card, [data-theme="wood"] .card :is(.hbars, .chart, .table-wrap) { box-shadow: 0 0 0 1px var(--grid); }
-[data-theme="wood"] .info { background: none; }
+[data-theme="wood"] .info { padding-left: 0; padding-right: 0; background: none; }
 [data-theme="wood"] .callout { background: var(--lcd); color: var(--na-lcd); }
 [data-theme="wood"] .error { background: #f3c3a4; }
 [data-theme="wood"] :is(input, select) { background-color: var(--card); border: 1.5px solid #7a5029; border-radius: 6px; }
@@ -86,7 +86,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .gc-color.b { background: #2a160c; }
 [data-theme="wood"] footer .link-btn { min-height: 44px; padding: 0 8px; }
 [data-theme="wood"] footer { color: var(--text); }
-[data-theme="wood"] :is(.sf-batch > summary, #tab-content details > summary[style]) { min-height: 44px; margin: 0 !important; line-height: 44px; color: var(--text); }
+[data-theme="wood"] .sf-batch > summary { min-height: 48px; margin: 0; color: var(--text); font: 700 1.1rem/1.2 var(--druk); }
 [data-theme="wood"] .sf-batch { padding-top: 0; padding-bottom: 0; }
 [data-theme="wood"] .sf-batch[open] { padding-bottom: 10px; }
 [data-theme="wood"] .sf-ptabs button, [data-theme="wood"] .icon-btn { color: var(--text); }
@@ -320,8 +320,8 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .sf-panel .sf-boardwrap .evalbar { margin: 17px 0; }
 
 /* ---------- filtry: rowek w drewnie, wybrane pole to mosiężny klawisz ---------- */
-[data-theme="wood"] .filters summary { font-family: var(--druk); font-size: 1rem; font-weight: 700; border: none; box-shadow: var(--cien); }
-[data-theme="wood"] .filters.active summary { background: var(--mosiadz); }
+[data-theme="wood"] .filters summary { min-height: 44px; padding: 4px 14px 8px; border: none; border-radius: 6px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1rem; font-weight: 700; }
+[data-theme="wood"] .filters .filter-summary { color: inherit; }
 [data-theme="wood"] .f-head h3 { font-size: 1.6rem; }
 [data-theme="wood"] .f-group h4 { font-size: 1.05rem; color: var(--text); }
 [data-theme="wood"] .f-seg { padding: 4px; border-radius: 8px; background: #d9b67c; box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
@@ -350,7 +350,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .rp-clk { background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 400 1.35rem/1 "Zegar", var(--druk); }
 [data-theme="wood"] .rp-graph { background: #f4deb4; }
 [data-theme="wood"] .rp-graph u { background: #1d0e06; }
-[data-theme="wood"] :is(.rp-ctl button, .rc-watch, .rp-end [data-rp="again"], .sh-ready button):not(.primary) { border: none; border-radius: 7px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1.1rem; }
+[data-theme="wood"] :is(.rp-ctl button, .rc-watch, .rp-end [data-rp="again"], .sh-ready button, .learn-more, .tree-games):not(.primary) { border: none; border-radius: 7px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1.1rem; }
 [data-theme="wood"] .rp-end { border: none; background: #f4deb4; color: #2a160c; }
 [data-theme="wood"] .rp-end > b { font: 700 1.9rem/1.05 var(--druk); }
 [data-theme="wood"] .rp-side .gc-color { box-shadow: 0 0 0 1.5px var(--na-ciemnym); }
@@ -368,3 +368,15 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .ins-run { border-radius: 8px; box-shadow: var(--cien); }
 [data-theme="wood"] .tip { --tip: #2c170b; --on-tip: #fbecca; }
 [data-theme="wood"] .tip-ring { border-color: #e9b233; }
+
+/* ---------- drobne ujednolicenia ---------- */
+[data-theme="wood"] .metrics:not(#elo-cards, .strip) > .metric { box-shadow: var(--cien); }
+[data-theme="wood"] .card .metrics:not(#elo-cards, .strip) > .metric { box-shadow: none; }
+[data-theme="wood"] :is(.bill summary b, .rp-end [data-rp="again"]) { font-family: var(--druk); font-weight: 700; }
+[data-theme="wood"] .bill summary b { font-size: 1.35rem; }
+[data-theme="wood"] :is(.learn-more, .tree-games) { min-height: 46px; font-weight: 700; }
+[data-theme="wood"] :is(.learn-q, .f-dates input) { border: none; border-radius: 5px; min-height: 44px; background-color: #fbecca; box-shadow: inset 0 2px 4px rgba(60, 28, 6, .35), 0 0 0 4px #d9b67c, 0 5px 0 0 rgba(255, 246, 220, .5); }
+[data-theme="wood"] .learn-q { width: calc(100% - 8px); margin: 4px; }
+[data-theme="wood"] .f-dates { gap: 16px; padding: 0 4px; }
+[data-theme="wood"] :is(#p1-plat, #p2-plat, #rival-plat) { -webkit-appearance: none; appearance: none; padding-right: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2324130a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 11px center / 11px 7px no-repeat #fbecca; }
+[data-theme="wood"] :is(#p1, #p2, #rival-nick) { background-color: #fbecca; }

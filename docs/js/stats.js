@@ -1,8 +1,8 @@
 // Agregacje statystyk. Partie są posortowane od najstarszej.
 
-export const LENGTH_BINS = ["0-20", "21-30", "31-40", "41-50", "51-60", "61-70", "71+"];
+export const LENGTH_BINS = ["0–20", "21–30", "31–40", "41–50", "51–60", "61–70", "71+"];
 export const lengthBin = (m) =>
-  m <= 20 ? "0-20" : m <= 30 ? "21-30" : m <= 40 ? "31-40" : m <= 50 ? "41-50" : m <= 60 ? "51-60" : m <= 70 ? "61-70" : "71+";
+  m <= 20 ? "0–20" : m <= 30 ? "21–30" : m <= 40 ? "31–40" : m <= 50 ? "41–50" : m <= 60 ? "51–60" : m <= 70 ? "61–70" : "71+";
 
 export const SESSION_GAP = 7200; // przerwa (s), po której zaczyna się nowa sesja
 

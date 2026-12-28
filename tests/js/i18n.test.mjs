@@ -5,9 +5,9 @@ import { openingGroup } from "../../docs/js/parse.js";
 import { OPENINGS } from "../../docs/js/lines.js";
 
 test("debiuty i warianty po polsku", () => {
-  assert.equal(tOpening("Sicilian Defense: Najdorf Variation", "pl"), "Obrona Sycylijska: wariant Najdorf");
+  assert.equal(tOpening("Sicilian Defense: Najdorf Variation", "pl"), "Obrona sycylijska: wariant Najdorf");
   assert.equal(tOpening("Caro-Kann Defense: Advance Variation", "pl"), "Obrona Caro-Kann: wariant z pchnięciem");
-  assert.equal(tOpening("Kings Pawn Opening Kings Knight Variation 2...Nc6", "pl"), "Pion Królewski: wariant Kings Knight 2...Nc6");
+  assert.equal(tOpening("Kings Pawn Opening Kings Knight Variation 2...Nc6", "pl"), "Pion królewski: wariant Kings Knight 2...Nc6");
   assert.equal(tVariant("Classical Defense", "pl"), "obrona klasyczna");
   assert.equal(tVariant("Najdorf Variation", "en"), "Najdorf Variation");
   assert.equal(openingGroup("King's Knight Opening"), "King's Knight Opening");

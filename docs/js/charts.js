@@ -44,7 +44,7 @@ const whenVisible = (el) => (chartObserver ? new Promise((resolve) => { el._show
 export function plot(el, traces, layout = {}) {
   const base = {
     paper_bgcolor: css("--card"), plot_bgcolor: "rgba(0,0,0,0)",
-    font: { color: css("--muted"), size: isNarrow() ? 11 : 12 }, margin: { l: 50, r: 10, t: 36, b: 50 },
+    font: { family: getComputedStyle(document.body).fontFamily, color: css("--muted"), size: isNarrow() ? 11 : 12 }, margin: { l: 50, r: 10, t: 36, b: 50 },
     legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0, xanchor: "left" },
     xaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid"), showgrid: false },
     yaxis: { gridcolor: css("--grid"), zerolinecolor: css("--grid") },
@@ -52,6 +52,15 @@ export function plot(el, traces, layout = {}) {
   };
   // Wykresy są nieruchome: bez przesuwania, przybliżania i zmiany zakresu.
   const merged = { ...base, ...layout, dragmode: false, xaxis: { ...base.xaxis, ...layout.xaxis, fixedrange: true }, yaxis: { ...base.yaxis, ...layout.yaxis, fixedrange: true } };
+  // Opis osi trzyma się liczb, a nie krawędzi karty.
+  for (const ax of [merged.xaxis, merged.yaxis]) if (ax.title) { ax.title = { standoff: 10, ...ax.title }; ax.automargin = true; }
+  if (!merged.xaxis.title) merged.margin = { ...merged.margin, b: Math.min(merged.margin.b, 34) };
+  // Jedna seria nie potrzebuje legendy: mówi o niej tytuł.
+  if (traces.filter((t) => t.showlegend !== false && t.type !== "heatmap").length < 2) merged.showlegend = false;
+  else if (layout.legend?.y < 0) merged.margin.b = layout.margin.b;
+  // Przy dwóch–trzech słupkach nie rozciągamy ich na całą szerokość.
+  const bars = new Set(traces.filter((t) => t.type === "bar").flatMap((t) => t.x));
+  if (bars.size && bars.size < 5 && !merged.bargap) merged.bargap = isNarrow() ? 0.4 : 1 - bars.size * 0.13;
   // Rysujemy w następnej klatce, gdy siatka (np. dwa wykresy obok siebie) ma już docelowe szerokości.
   ensurePlotly().catch(() => {});
   return whenVisible(el).then(ensurePlotly).then((P) => new Promise((resolve) => requestAnimationFrame(() => resolve(P.react(el, traces, merged, { displayModeBar: false, displaylogo: false, scrollZoom: false, doubleClick: false, responsive: true }))))).catch((e) => { el.innerHTML = `<div class="info">${esc(e.message)}</div>`; });

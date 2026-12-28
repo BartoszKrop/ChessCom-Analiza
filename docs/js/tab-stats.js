@@ -29,7 +29,7 @@ function opponentsBox(el, games) {
     { key: "opp", label: "Rywal" }, { key: "n", label: "Gry", num: true }, { key: "winPct", label: "Wygr.", num: true, fmt: (v) => `${v}%` },
     { key: "bar", label: "W / R / P", html: wdlBar }, { key: "last", label: "Ostatnio", nowrap: true, fmt: (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` },
   ], opps.slice(0, 20), { onRow: (r) => { state.anaPreset = { opp: r.opp }; switchTab("ana"); } });
-  el.insertAdjacentHTML("beforeend", `<div class="info small">Kliknij rywala, żeby zobaczyć wasze partie.</div>`);
+  el.insertAdjacentHTML("beforeend", `<div class="info small">Wybierz rywala, żeby zobaczyć wasze partie.</div>`);
 }
 
 export function tabStats(el, games) {
@@ -70,7 +70,7 @@ export function tabHist(el, games) {
   plot(calBox, [{
     type: "heatmap", x: MONTHS_PL, y: cal.years.map(String), z: cal.z, xgap: 3, ygap: 3,
     text: cal.z.map((row) => row.map((v) => (v ? String(v) : ""))), texttemplate: "%{text}",
-    textfont: { color: css("--text"), size: isNarrow() ? 9 : 11 },
+    textfont: { size: isNarrow() ? 10 : 12 }, // bez koloru: Plotly dobiera jasny albo ciemny do tła pola
     colorscale: [[0, css("--bg")], [0.0001, css("--grid")], [1, css("--accent")]], zmin: 0,
     hovertemplate: "%{x} %{y}: %{z} partii<extra></extra>", hoverongaps: false, showscale: false,
   }], {

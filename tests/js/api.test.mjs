@@ -49,3 +49,24 @@ test("nextWait: próby rzedną i po ok. 10 minutach się kończą", () => {
   for (let w; (w = nextWait(n)) != null; n++) { assert.ok(n === 0 || w >= nextWait(n - 1)); sum += w; }
   assert.ok(sum >= 8 * 60000 && sum <= 12 * 60000);
 });
+
+test("nowy gracz: najnowsze partie przychodzą przed resztą historii, miesiące od najnowszego", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: T("2026-12-27T17:00:00Z") });
+  const months = ["2026/07", "2026/08", "2026/09", "2026/10", "2026/11"], url = (m) => `https://api.chess.com/pub/player/ja/games/${m}`;
+  const routes = { ja: { username: "Ja" }, "ja/games/archives": { archives: [...months, "2026/12"].map(url) }, "ja/games/2026/12": { games: [game(12, "2026-12-27T16:58:00Z")] } };
+  months.forEach((m, i) => { routes[`ja/games/${m}`] = { games: [game(i, `${m.replace("/", "-")}-10T12:00:00Z`)] }; });
+  const seen = mock(routes), first = [], latest = [];
+  const all = await fetchPlayer("Ja", "Chess.com", null, { onFirst: (p) => first.push([p.profile.name, p.games.at(-1).link.split("/").pop(), p.games.length]), onLatest: (g) => latest.push(g.length) });
+  assert.equal(all.games.length, 6);
+  assert.equal(first.length, 1);
+  assert.deepEqual(first[0].slice(0, 2), ["Ja", "12"]);
+  assert.ok(first[0][2] < 6);
+  assert.deepEqual(latest, [1]);
+  assert.deepEqual(seen.filter((u) => /games\/2026\/(0|1[01])/.test(u)).map((u) => u.slice(-7)), [...months].reverse());
+});
+
+test("stop przerywa pobieranie historii", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: T("2026-12-27T17:00:00Z") });
+  mock({ ja: { username: "Ja" }, "ja/games/archives": { archives: ["https://api.chess.com/pub/player/ja/games/2026/11"] }, "ja/games/2026/12": { games: [game(1, "2026-12-27T16:58:00Z")] } });
+  await assert.rejects(fetchPlayer("Ja", "Chess.com", null, { stop: () => true }));
+});

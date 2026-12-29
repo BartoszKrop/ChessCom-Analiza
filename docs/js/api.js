@@ -48,6 +48,18 @@ export async function cacheGet(key) {
   });
 }
 
+// Wiele zapisów naraz w jednej transakcji (historia gracza to często kilkadziesiąt miesięcy).
+async function cacheGetMany(keys) {
+  const d = await db();
+  if (!d) return keys.map(() => undefined);
+  return new Promise((resolve) => {
+    const out = new Array(keys.length), tx = d.transaction("months"), st = tx.objectStore("months");
+    keys.forEach((k, i) => { const req = st.get(k); req.onsuccess = () => { out[i] = req.result; }; });
+    tx.oncomplete = () => resolve(out);
+    tx.onerror = tx.onabort = () => resolve(out);
+  });
+}
+
 export async function cacheSet(key, value) {
   const d = await db();
   if (!d) return;
@@ -127,7 +139,26 @@ const monthOf = (url) => url.split("/").slice(-2).join("/");
 const joinGames = (old, rows) => { const links = new Set(rows.map((g) => g.link)); return [...(old || []).filter((g) => g.link && !links.has(g.link)), ...rows]; };
 
 // Otwarty miesiąc: zawsze świeżo z sieci, zapis osobno (cur|), żeby następne wejście od razu pokazało dane z pamięci.
-async function openMonth(url, user) {
+// Wcześniejsze zapytanie (warmLatest) jest zużywane raz i tylko, gdy jest świeże.
+const WARM_MS = 10000, warm = new Map();
+const warmKey = (url, user) => `${url}|${user.toLowerCase()}`;
+function openMonth(url, user) {
+  const k = warmKey(url, user), w = warm.get(k);
+  warm.delete(k);
+  return w && Date.now() - w.at < WARM_MS ? w.req : loadOpenMonth(url, user);
+}
+// Pyta o bieżący miesiąc od razu, zanim wczyta się historia z pamięci: nowa partia jest wtedy szybciej na ekranie.
+function warmLatest(user) {
+  for (const url of openMonths(user)) {
+    const k = warmKey(url, user), w = warm.get(k);
+    if (w && Date.now() - w.at < WARM_MS) continue;
+    const req = loadOpenMonth(url, user);
+    req.catch(() => warm.delete(k)); // błąd: właściwe pobieranie spróbuje samo
+    warm.set(k, { at: Date.now(), req });
+  }
+}
+
+async function loadOpenMonth(url, user) {
   const key = `cur|${url}|${user.toLowerCase()}`;
   const rows = joinGames(await cacheGet(key), await chesscomMonth(url, user, true));
   if (rows.length) cacheSet(key, rows);
@@ -140,15 +171,18 @@ async function chesscomMonth(url, user, fresh = false) {
   if (!res.ok) throw new ApiError(`Chess.com zwrócił błąd ${res.status} dla archiwum ${url.split("/").slice(-2).join("/")}.`);
   const data = await res.json();
   const account = `${user} (C)`;
-  return (data.games || []).map((g) => parseChesscomGame(g, user, account)).filter(Boolean);
+  return (data.games || []).map((g) => parseChesscomGame(g, user, account)).filter(Boolean).map((g) => { g.timesOk = 1; return g; });
 }
 
-async function fetchChesscom(user, onProgress) {
+// onLatest(partie): same otwarte miesiące, gdy tylko przyjdą. onFirst({ profile, games }): najnowsze partie nowego
+// gracza, zanim pobierze się reszta historii. stop(): true przerywa pobieranie (wybrano innego gracza).
+async function fetchChesscom(user, onProgress, { onLatest, onFirst, stop } = {}) {
   const base = `${CC}${encodeURIComponent(user.toLowerCase())}`;
   // Otwarte miesiące pobieramy od razu, równolegle z profilem i listą archiwów: ta lista odświeża się rzadko
   // i na początku miesiąca może jeszcze nie znać nowego.
   const open = openMonths(user), live = new Map(open.map((u) => [monthOf(u), openMonth(u, user)]));
   for (const m of live.values()) m.catch(() => {}); // błąd zgłosi się niżej, przy czekaniu na miesiąc
+  if (onLatest) Promise.all(live.values()).then((r) => onLatest(finish({ games: r.flat() }).games), () => {});
   const listReq = get(`${base}/games/archives`, { cache: "no-cache" });
   listReq.catch(() => {});
   const p = await get(base);
@@ -160,12 +194,22 @@ async function fetchChesscom(user, onProgress) {
   const archives = (await a.json()).archives || [];
 
   for (const u of open) if (!archives.some((x) => monthOf(x) === monthOf(u)) && (await live.get(monthOf(u))).length) archives.push(u);
+  const prof = { avatar: profile.avatar || "", name: profile.username || user };
   const months = new Array(archives.length);
-  let next = 0, done = 0;
+  let next = archives.length - 1, done = 0, shown = !onFirst; // od najnowszych: one są potrzebne pierwsze
+
+  function showFirst() {
+    if (shown || done === archives.length) return; // komplet i tak zaraz wróci
+    const newest = [];
+    for (let i = archives.length - 1; i >= 0 && months[i]; i--) newest.push(...months[i]); // bez dziur: ostatnia partia ma być naprawdę ostatnia
+    const { games } = finish({ games: newest });
+    if (games.length) { shown = true; onFirst({ profile: prof, games }); }
+  }
 
   async function worker() {
-    while (next < archives.length) {
-      const i = next++;
+    while (next >= 0) {
+      if (stop?.()) throw new ApiError("Pobieranie przerwane.");
+      const i = next--;
       const url = archives[i];
       const key = `${url}|${user.toLowerCase()}`;
       let rows = live.has(monthOf(url)) ? await live.get(monthOf(url)) : await cacheGet(key);
@@ -173,12 +217,13 @@ async function fetchChesscom(user, onProgress) {
         rows = await chesscomMonth(url, user);
         cacheSet(key, rows);
       } else if (live.has(monthOf(url))) cacheSet(`cur|${key}`, rows);
+      else if (fixTimes(rows)) cacheSet(key, rows); // starszy zapis: poprawiamy raz, nie przy każdym wejściu
       months[i] = rows;
       onProgress?.(++done, archives.length, `Chess.com: archiwum ${done}/${archives.length}`);
+      showFirst();
     }
   }
   await Promise.all(Array.from({ length: CHESSCOM_WORKERS }, worker));
-  const prof = { avatar: profile.avatar || "", name: profile.username || user };
   cacheSet(`cc|${user.toLowerCase()}`, { profile: prof, archives, fetchedAt: Date.now() });
   return { profile: prof, games: months.flat() };
 }
@@ -249,7 +294,8 @@ async function cachedChesscom(user) {
   const u = user.toLowerCase();
   const meta = await cacheGet(`cc|${u}`);
   if (!meta?.archives?.length) return null;
-  const months = await Promise.all(meta.archives.map(async (url) => (await cacheGet(`${url}|${u}`)) || cacheGet(`cur|${url}|${u}`)));
+  const rows = await cacheGetMany(meta.archives.flatMap((url) => [`${url}|${u}`, `cur|${url}|${u}`]));
+  const months = meta.archives.map((_, i) => rows[2 * i] || rows[2 * i + 1]);
   if (months.some((m) => !m)) return null;
   return { profile: meta.profile, games: months.flat(), fetchedAt: meta.fetchedAt };
 }
@@ -260,8 +306,18 @@ async function cachedLichess(user) {
   return { profile: c.profile, games: c.games, fetchedAt: c.fetchedAt };
 }
 
-export async function cachedPlayer(user, platform) {
-  user = user.trim();
+// keep: wynik czeka na następne wywołanie dla tego gracza (start aplikacji sprawdza pamięć, a zaraz potem ją wczytuje).
+const kept = new Map();
+export function cachedPlayer(user, platform, keep = false) {
+  const k = `${platform}|${user.trim().toLowerCase()}`, ready = kept.get(k);
+  kept.delete(k);
+  const out = ready || readPlayer(user.trim(), platform);
+  if (keep) kept.set(k, out);
+  return out;
+}
+
+async function readPlayer(user, platform) {
+  if (platform !== "Lichess") warmLatest(user);
   try {
     const out = platform === "Lichess" ? await cachedLichess(user) : await cachedChesscom(user);
     return out && out.games.length ? finish(out) : null;
@@ -271,16 +327,26 @@ export async function cachedPlayer(user, platform) {
 }
 
 // ---------------------------------------------------------------- API publiczne
+// Miesiące Chess.com zapisane dawniej mają czasy ruchów bez dodatku: liczymy je z PGN i oznaczamy (timesOk).
+function fixTimes(games) {
+  let changed = false;
+  for (const g of games) {
+    if (g.platform !== "Chess.com" || g.timesOk) continue;
+    if (incFromPgn(g.pgn)) g.moveTimes = moveTimesFromPgn(g.pgn, g.color === "w");
+    g.timesOk = 1; changed = true;
+  }
+  return changed;
+}
+
 function finish(out) {
-  // Miesiące Chess.com zapisane wcześniej mają czasy ruchów bez dodatku: liczymy je z PGN.
-  for (const g of out.games) if (g.platform === "Chess.com" && incFromPgn(g.pgn)) g.moveTimes = moveTimesFromPgn(g.pgn, g.color === "w");
+  fixTimes(out.games);
   out.games = out.games.filter((g) => MODES.includes(g.mode)).sort((a, b) => a.endTs - b.endTs);
   return out;
 }
 
-export async function fetchPlayer(user, platform, onProgress) {
+export async function fetchPlayer(user, platform, onProgress, early = {}) {
   user = user.trim();
-  return finish(platform === "Lichess" ? await fetchLichess(user, onProgress) : await fetchChesscom(user, onProgress));
+  return finish(platform === "Lichess" ? await fetchLichess(user, onProgress) : await fetchChesscom(user, onProgress, early));
 }
 
 // Jedna partia z krótkiego linku (share.js), widziana oczami gracza `user`.

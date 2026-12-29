@@ -1699,3 +1699,6 @@ html:not([data-theme="wood"]) .wood-pick { display: none; }
   .sf-panel.full .evalbar span.high { left: auto; right: 8px; }
   .sf-panel.full:has(.sf-brief .b2:not(:empty)) .legend { display: none; }
 }
+
+/* Telefon z wcięciem: przewijana treść chowa się pod paskiem u góry, zamiast wchodzić pod zegar i baterię. Pełne okna leżą wyżej. */
+body:has(#results:not(.hidden))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 60; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }

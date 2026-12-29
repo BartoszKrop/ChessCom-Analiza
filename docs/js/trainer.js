@@ -64,7 +64,8 @@ const ico = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" 
 
 // Zadania na pełnym ekranie, nad całą aplikacją.
 // list: pozycje do ćwiczenia ({p, i, r, g, flip}). many: z wielu partii (seria). check(pozycja, fen po ruchu) → {ok, kind, reply}:
-// ocena ruchu innego niż wskazany przez silnik; ok: praktycznie równie dobry. mark(ocena, klasa) → {html, name, color}: znaczek oceny. onResult(pozycja, czysto): wynik pierwszej próby.
+// ocena ruchu innego niż wskazany przez silnik; ok: praktycznie równie dobry. mark(ocena, klasa) → {html, name, color}: znaczek oceny. onResult(pozycja, czysto, sekundy): wynik pierwszej próby, oddaje poprzedni czas pozycji albo null.
+// Pozycje z quiet: true to miejsca bez błędu, wyglądają tak samo, więc zaproszenie do ruchu nie zdradza, że był błąd.
 // explore: { look(fen), judge(przed, po, ruch) } włącza „Kontynuuj pozycję”: po zadaniu gra się dalej na próbę, na fioletowej planszy.
 // Pozycja rozwiązana z pomyłką lub podpowiedzią wraca raz na końcu.
 export function startTrainer(list, { onExit, check = null, explore = null, onResult = null, many = false, onNext = null, hasNext = () => false, explain = () => "", mark }) {
@@ -90,6 +91,8 @@ export function startTrainer(list, { onExit, check = null, explore = null, onRes
   let marks = [], reply = "", wrong = null, ov = null, timer = 0, busy = false, k = 0, sel = null, solved = 0, clean = 0, mistakes = 0, alt = null, kind = null, checking = false, hinted = false, shown = false, done = false;
   // Zadanie na kilka ruchów: rozwiązanie, numer półruchu w nim, pozycja po dotychczasowych ruchach i ostatni ruch rywala.
   let line = [], step = 0, pos = null, came = null, moving = false, helped = false;
+  // Czas czystych rozwiązań (s): ten sprzed powtórki i obecny, do porównania na koniec.
+  let began = 0, times = [], olds = [];
 
   let pun = null; // kara za zły ruch: { n, i, steps, mate, lost }, pokazane jest `i` półruchów
   let fin = null; // pozycja, w której zadanie się kończy: { fen, last, threat }
@@ -129,9 +132,9 @@ export function startTrainer(list, { onExit, check = null, explore = null, onRes
     else if (wrong?.failed) coach("", "?", `Nie udało się ocenić ${esc(wrong.san)}`, "Spróbuj ponownie");
     else if (wrong) coach(wrong.kind === "good" ? "" : "bad", mark(wrong.kind).html, `${mark(wrong.kind).name}: ${esc(wrong.san)}`, wrong.same ? "To samo zagrałeś w partii. Spróbuj inaczej" : wrong.kind === "good" ? "Niezły, ale jest lepszy. Szukaj dalej" : "Są lepsze ruchy. Spróbuj jeszcze raz");
     else if (step) coach("ask", `<span class="bd"><span class="pc ${color}K"></span></span>`, `Rywal gra ${esc(came.san)}. Co dalej?`, hinted ? "Rusz podświetloną figurą" : "Znajdź kolejny ruch");
-    else coach("ask", `<span class="bd"><span class="pc ${color}K"></span></span>`, `Znajdź najlepszy ruch ${color === "b" ? "czarnych" : "białych"}`, hinted ? "Rusz podświetloną figurą" : "W partii popełniłeś tu błąd");
+    else coach("ask", `<span class="bd"><span class="pc ${color}K"></span></span>`, `Znajdź najlepszy ruch ${color === "b" ? "czarnych" : "białych"}`, hinted ? "Rusz podświetloną figurą" : "Pozycja z Twojej partii");
     const punish = punishLine(r, i, 1)[0];
-    part("note").innerHTML = done || shown ? `<div><small>W partii zagrałeś</small><b>${esc(p.san)}</b> ${mark(p.kind, "sm").html}<p>${esc(explain(p) || "Wyraźnie pogarsza pozycję")}.${punish ? ` Najlepsza odpowiedź rywala: ${esc(punish)}.` : ""}</p></div>` : "";
+    part("note").innerHTML = (done || shown) && items[k].quiet ? `<div><small>Tu nie było błędu</small><b>${esc(p.san)}</b> ${mark(p.kind, "sm").html}<p>W partii znalazłeś ten ruch.</p></div>` : done || shown ? `<div><small>W partii zagrałeś</small><b>${esc(p.san)}</b> ${mark(p.kind, "sm").html}<p>${esc(explain(p) || "Wyraźnie pogarsza pozycję")}.${punish ? ` Najlepsza odpowiedź rywala: ${esc(punish)}.` : ""}</p></div>` : "";
     part("bar").innerHTML = pun
       ? `<button type="button" class="primary" data-tr="retry">Spróbuj jeszcze raz</button>`
       : done || shown
@@ -222,6 +225,9 @@ export function startTrainer(list, { onExit, check = null, explore = null, onRes
     onExit();
     if (focused?.isConnected) focused.focus({ preventScroll: true });
   });
+  const mean = (a) => Math.round(a.reduce((s, v) => s + v, 0) / a.length);
+  // Krótszy czas przy tych samych pozycjach to znak, że widzisz je coraz szybciej, a nie tylko w końcu znajdujesz.
+  const timeText = () => (!times.length ? "" : `Średnio <b>${mean(times)} s</b> na czyste rozwiązanie${olds.length ? ` · powtórki: ${mean(olds.map((x) => x[0]))} s, poprzednio ${mean(olds.map((x) => x[1]))} s` : ""}<br>`);
   function summary() {
     stop(); // odpowiedź rywala z ostatniego zadania nie może już nic narysować
     root.classList.add("end");
@@ -230,17 +236,20 @@ export function startTrainer(list, { onExit, check = null, explore = null, onRes
     const all = solved === total;
     part("coach").innerHTML = `<div class="tr-end"><div class="tr-ring" style="--p:${(solved / total) * 100}"><div><b>${solved}</b><span>z ${total}</span></div></div>
       <h2>${all ? "Wszystkie rozwiązane!" : solved >= total / 2 ? "Dobra robota!" : "Trening robi swoje"}</h2>
-      <p>Bez podpowiedzi i pomyłek: <b>${clean}</b>${clean < total ? "<br>Pozostałe wrócą w kolejnych seriach" : ""}</p></div>`;
+      <p>${timeText()}Bez podpowiedzi i pomyłek: <b>${clean}</b>${clean < total ? "<br>Pozostałe wrócą w kolejnych seriach" : ""}</p></div>`;
     part("bar").innerHTML = `<button type="button" data-tr="exit">${many ? "Zamknij" : "Wróć do analizy"}</button>${onNext && hasNext() ? `<button type="button" class="primary" data-tr="more">Następna seria${ico("next")}</button>` : `<button type="button" class="primary" data-tr="again">Jeszcze raz</button>`}`;
   }
   const stop = () => { clearTimeout(timer); ov = null; busy = false; reply = ""; wrong = alt = kind = pun = fin = hy = null; checking = moving = false; };
-  const reset = () => { stop(); sel = null; hinted = helped = shown = done = false; mistakes = step = 0; pos = came = null; line = solutionLine(items[k].r, items[k].i); };
+  const reset = () => { stop(); began = Date.now(); sel = null; hinted = helped = shown = done = false; mistakes = step = 0; pos = came = null; line = solutionLine(items[k].r, items[k].i); };
   // Poprawny ruch: figura faktycznie się przesuwa, po chwili odpowiada rywal (kolejny ruch linii silnika).
   // Wynik liczy się tylko w pierwszym podejściu do pozycji; powtórki na końcu serii go nie zmieniają.
   const settle = (ok) => {
     if (k >= total) return;
     if (ok) clean++; else items.push(items[k]);
-    Promise.resolve(onResult?.(items[k], ok)).catch(() => {});
+    const secs = ok ? Math.max(1, Math.round((Date.now() - began) / 1000)) : null;
+    if (ok) times.push(secs);
+    const run = times;
+    Promise.resolve(onResult?.(items[k], ok, secs)).then((old) => { if (run === times && ok && old) olds.push([secs, old]); }).catch(() => {});
   };
   const solveOk = (m, count = true, rep = step ? line[step + 1] : items[k].p.line?.[1]) => {
     if (count) { done = true; if (k < total) solved++; }
@@ -407,7 +416,7 @@ export function startTrainer(list, { onExit, check = null, explore = null, onRes
     else if (t === "next") { if (k >= items.length - 1) summary(); else { k++; reset(); draw(); } }
     else if (t === "exit") finish();
     else if (t === "more") { next = true; finish(); onNext(); }
-    else if (t === "again") { root.classList.remove("end"); k = 0; marks = []; items = list.slice(); solved = clean = 0; reset(); draw(); }
+    else if (t === "again") { root.classList.remove("end"); k = 0; marks = []; items = list.slice(); solved = clean = 0; times = []; olds = []; reset(); draw(); }
   }, { signal: ctl.signal });
 
   reset();

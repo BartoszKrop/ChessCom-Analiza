@@ -42,6 +42,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `rules.js` | klucz zapisu analiz i wersja zasad `RULES` |
 | `board.js`, `marks.js` | rysowanie szachownicy, znaczki ocen (zestaw klasyczny, „Autorski” i „Drewno”) |
 | `trainer.js`, `progress.js` | zadania na pełnym ekranie, kara za zły ruch i „Kontynuuj pozycję” (gra na próbę), powtórki |
+| `verify.js` | sprawdzanie błędów w tle głębszą analizą, zanim trafią do ćwiczeń (z testem) |
 | `insights.js`, `focus.js`, `deep.js` | wzorce błędów, „Co teraz poprawić”, ślepe plamy i rachunek za ranking |
 | `learn.js`, `plan.js` | dane do nauki debiutu, plan na rywala |
 | `duel.js`, `duelview.js` | pojedynek: obliczenia i widok |

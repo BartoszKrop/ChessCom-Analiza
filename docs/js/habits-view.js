@@ -1,11 +1,11 @@
 // Widok powtarzających się błędów we Wnioskach („Twoja gra”) i arkusz jednego błędu. Obliczenia: habits.js.
-import { esc, uiIcon, plForm, plGames, num } from "./ui.js";
+import { esc, uiIcon, plForm, plGames, num, toast } from "./ui.js";
 import { openLayer } from "./layers.js";
 import { renderBoard } from "./board.js";
 import { badge, whyFull, openSfPanel } from "./analysis.js";
 import { state } from "./ui.js";
 import { startTrainer } from "./trainer.js";
-import { trainMark, checkAlt, explore, saveResult } from "./training.js";
+import { trainMark, checkAlt, explore, saveResult, readyItems, checkingText } from "./training.js";
 import { habits, frames, lossMap, errorTimes, errorChain, streak, MIN_REPEAT } from "./habits.js";
 
 const date = (g) => `${g.day.slice(8, 10)}.${g.day.slice(5, 7)}`;
@@ -49,8 +49,13 @@ function playBoards(boards, seqs) {
   }, 1000);
 }
 
-const train = (h) => {
-  const list = h.items.slice().reverse().map((x) => ({ p: x.p, i: x.i, r: x.res, g: x.game, flip: x.game.color === "b" }));
+const train = async (h) => {
+  // Tylko pozycje potwierdzone głębszym liczeniem, od najnowszej.
+  const wanted = h.items.slice().reverse(), byLink = new Map(wanted.map((x) => [x.game.link, { game: x.game, res: x.res }]));
+  const got = await readyItems([...byLink.values()]);
+  const ready = new Map(got.items.map((x) => [`${x.g.link}|${x.i}`, x]));
+  const list = wanted.map((x) => ready.get(`${x.game.link}|${x.i}`)).filter(Boolean);
+  if (!list.length) return toast(got.pending ? `${checkingText(got.pending)}. Spróbuj za chwilę.` : "Głębsze liczenie nie potwierdziło tych błędów.");
   const series = () => startTrainer(list.slice(0, 10), { many: true, explain: whyFull, mark: trainMark, check: checkAlt, explore, onResult: saveResult, onExit: () => {} });
   series();
 };

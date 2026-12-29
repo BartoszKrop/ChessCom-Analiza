@@ -161,8 +161,13 @@ await view("film-plik", async () => {
 await view("obejrzyj-do-analizy", async () => { await click('.rp-end [data-rp="analyze"]')(); await page.locator(".rp").waitFor({ state: "detached" }); await page.locator('.sf-panel.full .sf-nav [data-nav="first"].dim').waitFor(); }, ".sf-panel.full .sf-tryrow.tiles");
 // Dalej podsumowania kolejnych partii zamykają się same.
 await page.addLocatorHandler(page.locator(".rc .rc-start"), () => page.locator(".rc .rc-start").click());
-await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')(); }, ".sf-panel.full .board");
-// Palec po wykresie przewija partię; przy grubym błędzie jest podpowiedź, a kara odgrywa się dopiero po dotknięciu.
+await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await click('.sf-panel.full [data-nav="next"]')();
+  if (!desktop) { // telefon: plansza na całą szerokość (na niskim ekranie na tyle, ile zostaje miejsca)
+    const w = (await page.locator(".sf-panel.full .sf-boardwrap > .board").boundingBox()).width, bdg = await page.locator(".sf-panel.full .bdg.board").first().boundingBox().catch(() => null);
+    if (w < 280 || (bdg && bdg.width > w / 8)) throw new Error(`plansza ${w} px, znaczek ${bdg?.width}`);
+  }
+}, ".sf-panel.full .board");
+// Palec po wykresie przewija partię; przy poważnym błędzie jest podpowiedź, a kara odgrywa się dopiero po dotknięciu.
 await view("palec-po-wykresie", async () => {
   const box = await page.locator(".sf-panel.full .sf-evalchart").boundingBox(), y = box.y + box.height / 2, l = desktop ? 26 : 6, w = box.width - l - (desktop ? 8 : 6);
   const at = (n) => box.x + l + (w * n) / 11 * (desktop ? 0.98 : 1);
@@ -261,7 +266,7 @@ await view("zadania-dalej", async () => {
 await view("zadania-powrot", async () => { await click('.tr-full [data-tr="undo"]')(); await click('.tr-full [data-tr="undo"]')(); await page.locator(".tr-full .bd:not(.hypo)").waitFor(); }, '.tr-full [data-tr="go"]');
 await view("zadania-koniec", click('.tr-full [data-tr="exit"]'), "#b-out");
 await view("licznik-powtorek", async () => { await page.locator("#tabs .badge").waitFor(); }, "#tabs .badge");
-// To samo na prawdziwej analizie: partia, w której był gruby błąd.
+// To samo na prawdziwej analizie: partia, w której był poważny błąd.
 await view("prawdziwe-zgadywanie", async () => {
   await click(".gc-sf:has(.gc-err)")();
   await page.removeLocatorHandler(page.locator(".rc .rc-start"));

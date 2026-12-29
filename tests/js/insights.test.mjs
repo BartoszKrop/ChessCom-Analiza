@@ -18,7 +18,7 @@ test("patterns: faza pierwszego błędu, figura, zmarnowane przewagi, maty", () 
   assert.match(texts, /Partie z oceną ≥ \+3,0 dla Ciebie: 4/);
   assert.match(texts, /Przeoczone własne maty: 1, dopuszczone maty rywala: 1/);
   assert.match(texts, /oddające co najmniej figurę/);
-  assert.match(texts, /Gruby błąd w pierwszych 15 ruchach/);
+  assert.match(texts, /Poważny błąd w pierwszych 15 ruchach/);
 });
 
 test("gameAccuracy: partie z błędem dostają mniej niż średnia ruchów, czyste ~100", () => {

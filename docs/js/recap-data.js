@@ -1,7 +1,7 @@
 // Podsumowanie partii po analizie: obliczenia bez DOM (widok w recap.js).
 const BAD = ["mistake", "miss", "blunder", "mate"];
 const ALWAYS = ["brilliant", "great", "best", "inaccuracy", "mistake", "blunder"]; // widać je także z zerem
-const ORDER = ["brilliant", "great", "best", "inaccuracy", "mistake", "miss", "blunder", "mate"];
+const ORDER = ["brilliant", "great", "best", "inaccuracy", "mistake", "blunder", "miss", "mate"];
 
 const first = (plies, test) => plies.findIndex(test);
 

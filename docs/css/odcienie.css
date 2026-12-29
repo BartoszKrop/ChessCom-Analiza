@@ -1,0 +1,33 @@
+/* Odcienie motywu „Drewno”. Wygenerowane przez tools/odcienie.py: nie edytuj ręcznie. */
+
+[data-theme="wood"][data-wood="dab"] {
+  --bg: #d4be9e; --card: #ebe0c9; --grid: #bda581; --border: #bda581; --accent: #643a23; --mosiadz: #e4d4ab; --zloto: #ceb06b; --kant: #907343; --wcisniety: #a88950; --pole: #e5d5b1; --rowek: #cbb695; --obrys: #6e533a; --kant-zloto: #7b5e2b; --jasny: #f5eede; --jasny2: #f2e9d6; --najechany: #decbab; --pasek: #dcc8aa; --wyrozniony: #f3edd8; --tor: #cdb997;
+  --sq-light: #e9d8b8; --sq-dark: #96744f; --ciemny: #392c24;
+  --blat: url("wood/dab-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/dab-rama.webp") 50% 0 / 400px 450px;
+}
+[data-theme="wood"][data-wood="dab"] .bd:not(.hypo) { --plansza: url("wood/dab-plansza.webp"); }
+[data-theme="wood"][data-wood="dab"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/dab-plansza.webp"); }
+
+[data-theme="wood"][data-wood="brzoza"] {
+  --bg: #d8c5a5; --card: #efe6d3; --grid: #c0ab87; --border: #c0ab87; --accent: #673d24; --mosiadz: #e7dab4; --zloto: #d1b772; --kant: #947945; --wcisniety: #ad9053; --pole: #e8dbba; --rowek: #cebd9b; --obrys: #71573c; --kant-zloto: #7e642c; --jasny: #f8f4e8; --jasny2: #f5efe0; --najechany: #e1d2b4; --pasek: #dfcfb2; --wyrozniony: #f6f2e2; --tor: #d1bf9e;
+  --sq-light: #f0e3c8; --sq-dark: #b98a5e; --ciemny: #4c3220;
+  --blat: url("wood/brzoza-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/brzoza-rama.webp") 50% 0 / 400px 450px;
+}
+[data-theme="wood"][data-wood="brzoza"] .bd:not(.hypo) { --plansza: url("wood/brzoza-plansza.webp"); }
+[data-theme="wood"][data-wood="brzoza"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/brzoza-plansza.webp"); }
+
+[data-theme="wood"][data-wood="wisnia"] {
+  --bg: #e0aa84; --card: #f2d0b2; --grid: #ca9068; --border: #ca9068; --accent: #702111; --mosiadz: #f2c38e; --zloto: #e79946; --kant: #9e5f2d; --wcisniety: #b87337; --pole: #f0c496; --rowek: #d6a37c; --obrys: #77412b; --kant-zloto: #8a4b15; --jasny: #f9e1c7; --jasny2: #f7dbbe; --najechany: #e9b891; --pasek: #e6b590; --wyrozniony: #f9e2c0; --tor: #d9a57e;
+  --sq-light: #ecc7a2; --sq-dark: #92482f; --ciemny: #3f1611;
+  --blat: url("wood/wisnia-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/wisnia-rama.webp") 50% 0 / 400px 450px;
+}
+[data-theme="wood"][data-wood="wisnia"] .bd:not(.hypo) { --plansza: url("wood/wisnia-plansza.webp"); }
+[data-theme="wood"][data-wood="wisnia"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/wisnia-plansza.webp"); }
+
+[data-theme="wood"][data-wood="sukno"] {
+  --bg: #dec191; --card: #f1e2c0; --grid: #c7a874; --border: #c7a874; --accent: #6f3817; --mosiadz: #eeda9d; --zloto: #e0bb56; --kant: #9d7934; --wcisniety: #b69140; --pole: #eddaa4; --rowek: #d4ba88; --obrys: #765430; --kant-zloto: #88651c; --jasny: #f9efd6; --jasny2: #f6eacd; --najechany: #e7ce9f; --pasek: #e4cb9e; --wyrozniony: #f8f0cf; --tor: #d7bc8a;
+  --sq-light: #ead3a4; --sq-dark: #5f7f56; --ciemny: #1a3226;
+  --blat: url("wood/sukno-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/sukno-rama.webp") 50% 0 / 400px 450px;
+}
+[data-theme="wood"][data-wood="sukno"] .bd:not(.hypo) { --plansza: url("wood/sukno-plansza.webp"); }
+[data-theme="wood"][data-wood="sukno"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/sukno-plansza.webp"); }

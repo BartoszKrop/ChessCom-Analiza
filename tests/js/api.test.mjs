@@ -7,7 +7,8 @@ const T = (s) => Date.parse(s);
 const game = (id, end) => ({ url: `https://www.chess.com/game/live/${id}`, end_time: T(end) / 1000, rules: "chess", time_class: "blitz", time_control: "180", pgn: "1. e4 e5 1-0", white: { username: "Ja", rating: 1500, result: "win" }, black: { username: "On", rating: 1500, result: "resigned" } });
 const mock = (routes) => {
   const seen = [];
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (full) => {
+    const url = full.split("?")[0]; // bieżący miesiąc ma w adresie znacznik czasu
     seen.push(url.split("/player/")[1]);
     const body = routes[url.split("/player/")[1]];
     return body ? { ok: true, status: 200, json: async () => structuredClone(body), headers: new Headers() } : { ok: false, status: 404, headers: new Headers() };
@@ -69,4 +70,17 @@ test("stop przerywa pobieranie historii", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: T("2026-12-27T17:00:00Z") });
   mock({ ja: { username: "Ja" }, "ja/games/archives": { archives: ["https://api.chess.com/pub/player/ja/games/2026/11"] }, "ja/games/2026/12": { games: [game(1, "2026-12-27T16:58:00Z")] } });
   await assert.rejects(fetchPlayer("Ja", "Chess.com", null, { stop: () => true }));
+});
+
+test("nowa partia omija starą kopię z serwera pośredniego", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: T("2026-12-27T17:00:00Z") });
+  const cdn = new Map(), games = [game(1, "2026-12-27T16:00:00Z")];
+  globalThis.fetch = async (url) => { // kopia pod danym adresem nie zmienia się przez kilka minut
+    if (!cdn.has(url)) cdn.set(url, structuredClone({ games }));
+    return { ok: true, status: 200, headers: new Headers(), json: async () => structuredClone(cdn.get(url)) };
+  };
+  assert.equal((await fetchLatest("Ja")).length, 1);
+  games.push(game(2, "2026-12-27T17:00:03Z"));
+  t.mock.timers.setTime(T("2026-12-27T17:00:06Z"));
+  assert.equal((await fetchLatest("Ja")).length, 2);
 });

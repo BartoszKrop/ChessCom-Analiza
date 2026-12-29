@@ -1605,7 +1605,7 @@ body:has(#start:not(.hidden)) .set-acc { display: none; }
 /* Początek i koniec partii: trzy równe kafelki zamiast rozsypanych przycisków. */
 .sf-first b { display: block; font-size: 1.2rem; line-height: 1.2; }
 .sf-first small { color: var(--muted); font-size: .9rem; }
-.sf-panel .sf-tryrow.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.sf-panel .sf-tryrow.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); align-items: stretch; gap: 8px; }
 .sf-panel .sf-tryrow.tiles .best-mini { display: grid; align-content: center; justify-items: center; gap: 3px; min-height: 60px; padding: 6px 4px; border-radius: 8px; border-color: var(--grid); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font-size: .84rem; line-height: 1.15; white-space: normal; text-align: center; }
 .sf-panel .sf-tryrow.tiles .best-mini svg { width: 21px; height: 21px; color: var(--accent); }
 @media (hover: hover) { .sf-panel .sf-tryrow.tiles .best-mini:hover { background: color-mix(in srgb, var(--text) 11%, transparent); } }
@@ -1635,6 +1635,15 @@ html:not([data-theme="wood"]) .wood-pick { display: none; }
   .sf-panel.full .sf-info .legend { justify-content: center; font-size: .74rem; }
   .sf-panel.full .sf-nav { padding-top: 7px; }
   .sf-panel.full .sf-nav button { min-height: 48px; }
+}
+.sf-panel.full .sf-boardend { display: none; }
+/* Telefon, koniec partii: wynik stoi pod planszą, więc nie zasłania figur; opis, wynik i kafelki mieszczą się bez przewijania. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .sf-panel.full .sf-info:has(> .sf-end) .legend { display: none; }
+  .sf-panel.full .sf-info > .sf-end { margin: 0; padding: 4px 10px; font-size: .88rem; }
+  .sf-panel.full .sf-ptabs button { flex: 1 1 0; }
+  .sf-panel.full .sf-tryrow.tiles { gap: 6px; }
+  .sf-panel.full .sf-tryrow.tiles .best-mini.best-mini { min-height: 54px; padding: 4px 3px; font-size: min(.92rem, 3.5vw); }
 }
 /* Niski telefon: legenda strzałek ustępuje miejsca przyciskom. */
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 740px) { .sf-panel.full .sf-info .legend { display: none; } .sf-panel.full .sf-ptabs button { min-height: 34px; } }
@@ -1702,3 +1711,11 @@ html:not([data-theme="wood"]) .wood-pick { display: none; }
 
 /* Telefon z wcięciem: przewijana treść chowa się pod paskiem u góry, zamiast wchodzić pod zegar i baterię. Pełne okna leżą wyżej. */
 body:has(#results:not(.hidden))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 60; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
+
+/* Karta partii po analizie: celność i osobne pole z liczbą poważnych błędów. */
+.gc-side .gc-sf.gc-sf.done { display: inline-flex; align-items: stretch; justify-content: center; min-width: 0; min-height: 28px; padding: 0; overflow: hidden; border-radius: 6px; line-height: 1; font-variant-numeric: tabular-nums; }
+.gc-side .gc-sf.done > b { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; }
+.gc-side .gc-sf.done > .gc-err { padding: 0 8px 0 6px; background: color-mix(in srgb, var(--loss) 20%, transparent); }
+.gc-side .gc-sf.done .bdg { margin: 0; font-size: .78rem; }
+.gc-side:has(.gc-sf.done) { gap: 2px; }
+.gc-side .gc-sf.done { margin-bottom: 2px; }

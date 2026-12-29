@@ -466,7 +466,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     const last = cur ? r.plies[cur - 1] : null;
     // Zielona strzałka: ruch właśnie zagrany. Niebieska: ruch, który należało zagrać zamiast niego (z pozycji przed nim).
     const arrows = [];
-    const instead = last && last.bestSan ? r.best?.[cur - 1] : null;
+    const instead = last && last.bestSan && !last.san.endsWith("#") ? /* mat: nic lepszego nie było */ r.best?.[cur - 1] : null;
     if (last) arrows.push({ from: last.from, to: last.to, color: "#3aa655" });
     if (instead) arrows.push({ from: instead.slice(0, 2), to: instead.slice(2, 4), color: "#4a90d9" });
 
@@ -508,7 +508,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || uiIcon("flaga", 18)} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
     if (last) html += `<div class="muted sf-now">Ocena: <b>${ev4me(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
-    html += `<div class="sf-tryrow${cur === 0 || cur === N ? " tiles" : ""}">${cta}${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie</button><button class="best-mini" data-nav="watch" title="Cała partia jako film">${uiIcon("film", 16)} Obejrzyj partię</button>` : ""}${last && !reply.length && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
+    html += `<div class="sf-tryrow${cur === 0 || cur === N ? " tiles" : ""}">${cta}${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie</button><button class="best-mini" data-nav="watch" title="Cała partia jako film">${uiIcon("film", 16)} Obejrzyj partię</button>` : ""}${last && !reply.length && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${last?.bestSan && !last.san.endsWith("#") ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">${cur === N ? `${uiIcon("gwiazdka", 16)} Najlepszy ruch` : "★ najlepszy ruch"}</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
     setInfo(html);
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));

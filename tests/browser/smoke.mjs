@@ -66,7 +66,7 @@ const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/
 await context.addInitScript((t) => { if (t) localStorage.setItem("theme2", t); localStorage.setItem("installDismissed", "1"); localStorage.setItem("tips", localStorage.getItem("tips") ?? "off"); }, theme);
 let extra = 0;
 await context.route(/https:\/\//, (route) => {
-  const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/(.+))?$/);
+  const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/([^?]+))?(\?.*)?$/);
   if (!m) return route.abort();
   const user = m[1], games = makeGames(user, user === RIVAL ? 20 : 45, user === RIVAL ? 2 : 0);
   // Kolejne „nowe partie” po odświeżeniu (test dociągania).
@@ -168,6 +168,20 @@ await view("ruch-w-pelnej", async () => { for (let i = 0; i < 3; i++) await clic
   }
 }, ".sf-panel.full .board");
 // Palec po wykresie przewija partię; przy poważnym błędzie jest podpowiedź, a kara odgrywa się dopiero po dotknięciu.
+// Koniec partii: równe kafelki, a na telefonie wynik nie zasłania figur i nic nie trzeba przewijać.
+await view("koniec-partii", async () => {
+  await click('.sf-panel.full .sf-nav [data-nav="last"]')();
+  await page.locator(".sf-panel.full .sf-end").waitFor();
+  await page.waitForTimeout(500);
+  const bad = await page.evaluate((phone) => {
+    const p = document.querySelector(".sf-panel.full"), h = [...p.querySelectorAll(".tiles .best-mini")].map((b) => Math.round(b.getBoundingClientRect().height)), out = [];
+    if (new Set(h).size > 1) out.push(`kafelki różnej wysokości: ${h}`);
+    if (phone && p.querySelector(".sf-boardend")?.offsetParent) out.push("wynik zasłania planszę");
+    if (phone && p.scrollHeight - p.clientHeight > 1) out.push(`przewija się o ${p.scrollHeight - p.clientHeight}px`);
+    return out.join("; ");
+  }, !desktop);
+  if (bad) throw new Error(bad);
+}, ".sf-panel.full .tiles");
 await view("palec-po-wykresie", async () => {
   const box = await page.locator(".sf-panel.full .sf-evalchart").boundingBox(), y = box.y + box.height / 2, l = desktop ? 26 : 6, w = box.width - l - (desktop ? 8 : 6);
   const at = (n) => box.x + l + (w * n) / 11 * (desktop ? 0.98 : 1);

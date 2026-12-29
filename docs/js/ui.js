@@ -16,6 +16,7 @@ const UI_ICONS = {
   cel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   proba: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.800-3l-5-9V3M7.500 15h9"/>',
   trofeum: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/>',
+  gwiazdka: '<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1.050 5.900L12 16.900l-5.250 2.800 1.050-5.900-4.300-4.100 5.900-.8z"/>',
   remis: '<path d="M5 9h14M5 15h14"/>',
   flaga: '<path d="M5 21V4M5 4h13l-2 4 2 4H5"/>',
   zarowka: '<path d="M9 18h6M10 21h4M8.500 14.500A6 6 0 1 1 15.500 14.500c-.6.600-1 1.2-1 2v1.500h-5V16.500c0-.8-.4-1.4-1-2z"/>',

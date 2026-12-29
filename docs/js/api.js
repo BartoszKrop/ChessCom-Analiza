@@ -165,8 +165,13 @@ async function loadOpenMonth(url, user) {
   return rows;
 }
 
+// Bieżący miesiąc Chess.com oddaje z kopii na serwerze pośrednim (Cloudflare), która bywa starsza o kilka minut, a „no-cache”
+// tylko porównuje się z tą kopią. Znacznik czasu w adresie omija ją; zmienia się co 5 s, żeby nie pytać na próżno.
+const FRESH_MS = 5000;
+const freshUrl = (url) => `${url}?t=${Math.floor(Date.now() / FRESH_MS)}`;
+
 async function chesscomMonth(url, user, fresh = false) {
-  const res = await get(url, fresh ? { cache: "no-cache" } : {});
+  const res = await get(fresh ? freshUrl(url) : url, fresh ? { cache: "no-store" } : {});
   if (fresh && res.status === 404) return []; // w tym miesiącu nie ma jeszcze żadnej partii
   if (!res.ok) throw new ApiError(`Chess.com zwrócił błąd ${res.status} dla archiwum ${url.split("/").slice(-2).join("/")}.`);
   const data = await res.json();

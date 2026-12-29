@@ -380,3 +380,4 @@
 [data-theme="own"] .sf-first b { font-family: var(--druk); font-size: 1.35rem; }
 [data-theme="own"] :is(.sf-tryrow.tiles .best-mini, .rp-pick) { border-radius: 3px; }
 @media (max-width: 760px) and (orientation: portrait) { [data-theme="own"] .sf-panel.full > .sf-evalchart { box-shadow: none; border: none; } }
+[data-theme="own"] body:has(#results:not(.hidden))::before { background: var(--tusz); }

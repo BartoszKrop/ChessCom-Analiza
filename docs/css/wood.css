@@ -495,3 +495,4 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
   [data-theme="wood"] .sf-panel.full .bd .sq.d :is(.cr, .cf) { color: var(--sq-light); }
 }
 @media (max-width: 760px) { [data-theme="wood"] .gc-side :is(.gc-sf, .gc-sf.done) { min-height: 34px; padding-top: 0; } }
+[data-theme="wood"] body:has(#results:not(.hidden))::before { background: var(--blat), var(--bg); }

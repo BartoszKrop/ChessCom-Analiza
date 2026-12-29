@@ -27,3 +27,24 @@ export function outcome(before, steps, white) {
 
 // Na tyle duży błąd, że warto podpowiedzieć obejrzenie kary.
 export const severe = (ply) => ["blunder", "mate"].includes(ply.kind) || ply.drop >= 20;
+
+// Zadania: ile półruchów kary pokazać po złym ruchu (1 albo 3) i czym się kończy; null, gdy nic konkretnego nie ginie.
+// Pokazujemy tylko mata albo stratę wartą więcej niż pion, której w dalszej linii nie da się odrobić.
+export function punishShow(before, steps, white) {
+  const mate = steps.findIndex((s, i) => i % 2 === 0 && s.san.endsWith("#"));
+  if (mate >= 0) return { n: Math.min(mate + 1, 3), mate: mate / 2 + 1 };
+  const at = (k) => (steps.length >= k ? balance(before, white) - balance(steps[k - 1].fen, white) : null);
+  const now = at(2), later = at(4);
+  const n = now >= 2 && (later == null || Math.abs(later - now) < 2) ? 1 : later >= 2 ? 3 : 0;
+  return n ? { n, lost: outcome(before, steps.slice(0, n + 1), white).lost } : null;
+}
+
+// Co rywal właśnie zaatakował ruchem `to`: najcenniejsza Twoja figura, której trzeba bronić (broni jej za mało albo bije ją tańsza bierka).
+const HIT = { n: "skoczka", b: "gońca", r: "wieżę", q: "hetmana" };
+export function threat(chess, to) {
+  const by = chess.get(to), me = chess.turn();
+  if (!by || by.color === me) return null;
+  const hit = chess.board().flat().filter((x) => x && x.color === me && HIT[x.type] && chess.attackers(x.square, by.color).includes(to)
+    && ((VALUE[by.type] || 99) < VALUE[x.type] || !chess.attackers(x.square, me).length)).sort((a, b) => VALUE[b.type] - VALUE[a.type])[0];
+  return hit ? HIT[hit.type] : null;
+}

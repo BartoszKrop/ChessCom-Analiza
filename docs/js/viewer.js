@@ -15,7 +15,7 @@ import { openGuide } from "./guide.js";
 import { showTips } from "./tips.js";
 import { openReplay } from "./replay.js";
 import { myNick, openShareSheet, send, shareUrl } from "./share-sheet.js";
-import { checkAlt, saveResult, trainMark } from "./training.js";
+import { checkAlt, explore, saveResult, trainMark } from "./training.js";
 
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
 const ALT_COLOR = {
@@ -73,20 +73,18 @@ export function timeBox(r, g) {
     <div class="tm-bars">${t.items.map((x) => `<button type="button" data-tm="${x.i + 1}" class="${x.free ? "free" : x.long ? "long" : ""}" title="${x.no}. ${esc(x.san)}: ${Math.round(x.sp)} s" aria-label="${x.no}. ${esc(x.san)}, ${Math.round(x.sp)} s"><i style="height:${Math.max(3, (x.sp / max) * 100)}%"></i></button>`).join("")}</div>
     <div class="tm-leg"><span>${t.items.some((x) => x.free) ? '<i class="free"></i>zbędny namysł' : ""}${t.items.some((x) => x.long && !x.free) ? '<i class="long"></i>trudna decyzja' : ""}</span><span>najdłużej ${Math.round(max)} s</span></div></div>`;
 }
+// Podsumowanie: celność i liczniki ocen, pod nimi lista ruchów, a na końcu czas.
 function summaryTable(r, g) {
   const who = names(g);
   const rows = KIND_LIST.filter((k) => r.counts[k] || r.countsOpp[k]).map((k) =>
     `<tr class="kr" data-kind="${k}" tabindex="0" title="Kliknij, żeby zobaczyć, co to znaczy i gdzie te ruchy są w partii"><td>${badge(k, "sm")} ${KIND[k].short}</td><td class="num${r.counts[k] ? "" : " zero"}">${r.counts[k]}</td><td class="num${r.countsOpp[k] ? "" : " zero"}">${r.countsOpp[k]}</td></tr>`).join("");
   const me = engineMod.situationStats(r, true), op = engineMod.situationStats(r, false, true); // engineMod jest już załadowany po analizie
-  const v = (x, suf = "") => (x === null ? "–" : `${num(x)}${suf}`);
-  const sit = [["ahead", "Prowadzisz", "⬆"], ["even", "Wyrównana", "＝"], ["behind", "Przegrywasz", "⬇"]].filter(([k]) => me[k].n || op[k].n)
-    .map(([k, label, ic]) => `<tr><td>${ic} ${label}</td><td class="num">${v(me[k].acc, "%")} <span class="muted">· ${v(me[k].acpl)}</span></td><td class="num">${v(op[k].acc, "%")} <span class="muted">· ${v(op[k].acpl)}</span></td></tr>`).join("");
+  const v = (x) => (x === null ? "–" : num(x));
   return `<table class="sf-sum"><thead><tr><th></th><th class="num">${esc(who.me)}</th><th class="num">${esc(who.opp)}</th></tr></thead>
     <tbody><tr class="acc"><td>Celność</td><td class="num">${num(r.accuracy)}%</td><td class="num">${num(r.accuracyOpp)}%</td></tr>
     <tr class="acc2" title="Średnia strata na ruch w setnych piona (ACPL). Im mniej, tym lepiej."><td>Strata na ruch</td><td class="num">${v(me.all.acpl)}</td><td class="num">${v(op.all.acpl)}</td></tr>${rows}</tbody></table>
-    ${timeBox(r, g)}<div class="info small"><button type="button" class="link-btn" data-nav="guide">Co znaczą te znaczki?</button></div>
-    ${g.shared ? "" : `<table class="sf-sum sf-sit" title="Celność · strata na ruch (ACPL) wg oceny silnika przed ruchem, z Twojej perspektywy: prowadzisz od +1,0, przegrywasz od −1,0"><thead><tr><th>Celność · ACPL</th><th class="num">Ty</th><th class="num">Rywal</th></tr></thead><tbody>${sit}</tbody></table>
-    <div class="info small">Sytuacja z Twojej perspektywy (ocena silnika przed ruchem): „Prowadzisz” = Ty od +1,0, a rywal gra wtedy w gorszej pozycji; „Przegrywasz” odwrotnie. Obie kolumny opisują te same pozycje. ACPL w setnych piona, mniej = lepiej.</div>`}<div class="sf-kindhelp hidden"></div>`;
+    <h4 class="sf-h">Ruchy</h4><div class="sf-movelist"></div>
+    ${timeBox(r, g)}<div class="info small"><button type="button" class="link-btn" data-nav="guide">Co znaczą te znaczki?</button></div>`;
 }
 
 const KIND_LIST = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder", "mate"];
@@ -124,7 +122,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     <div class="sf-main">
       <div class="sf-boardcol">
         <div class="sf-boardwrap"><div class="evalbar"><div class="fill"></div><span></span></div><div class="board"></div></div>
-        <div class="sf-ptabs" role="tablist" aria-label="Widok analizy">${[["move", "Ruch"], ["list", "Lista ruchów"], ["sum", "Podsumowanie"]].map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}">${l}</button>`).join("")}</div>
+        <div class="sf-ptabs" role="tablist" aria-label="Widok analizy">${[["move", "Ruch"], ["sum", "Podsumowanie"]].map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}">${l}</button>`).join("")}</div>
         <div class="sf-brief" aria-live="polite"></div>
         <div class="sf-nav">
           <button data-nav="first" aria-label="Początek">${uiIcon("poczatek")}</button><button data-nav="prev" class="big" aria-label="Poprzedni ruch">${uiIcon("wstecz", 24)}</button>
@@ -137,10 +135,9 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
       <div class="sf-side">
         <div class="sf-info"></div>
         <div class="sf-sumbox">${summaryTable(r, g)}</div>
-        <div class="sf-movelist"></div>
       </div>
     </div>`;
-  const boardEl = panel.querySelector(".board"), info = panel.querySelector(".sf-info"), listEl = panel.querySelector(".sf-movelist");
+  const boardEl = panel.querySelector(".board"), info = panel.querySelector(".sf-info"), listEl = panel.querySelector(".sf-movelist"), sumEl = panel.querySelector(".sf-sumbox");
 
   // Lista ruchów: numer, ruch białych, ruch czarnych.
   let rows = "";
@@ -203,14 +200,13 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     panel.querySelectorAll("[data-ptab]").forEach((b) => { b.classList.toggle("on", b.dataset.ptab === k); b.setAttribute("aria-selected", String(b.dataset.ptab === k)); });
     if (!panel.classList.contains("full")) return;
     panel.scrollTop = 0;
-    if (k === "list") showCurrent();
   }
-  // Lista ruchów przewija się sama do bieżącego ruchu.
+  // Komputer: podsumowanie przewija się samo do bieżącego ruchu na liście (na początku partii zostaje na górze).
   function showCurrent() {
     const on = listEl.querySelector(`.mv[data-p="${cur}"]`);
-    if (!on) { listEl.scrollTop = 0; return; }
-    const top = on.offsetTop; // listEl ma position: relative
-    if (top < listEl.scrollTop || top > listEl.scrollTop + listEl.clientHeight - 30) listEl.scrollTop = top - listEl.clientHeight / 2;
+    if (!on) { sumEl.scrollTop = 0; return; }
+    const top = on.getBoundingClientRect().top - sumEl.getBoundingClientRect().top;
+    if (top < 0 || top > sumEl.clientHeight - 30) sumEl.scrollTop += top - sumEl.clientHeight / 2;
   }
   // Ocena ruchu zawsze w tym samym miejscu, tuż pod planszą: duży znaczek, nazwa oceny, ruch i ile kosztował.
   const verdictHead = (k, move, who, drop, name = KIND[k].name) => `<div class="sf-move vh" style="--k:${KIND[k].color}">${badge(k)}<span><b>${name}</b><small>${esc(move)} · ${who}</small></span>${drop >= 1 ? `<em>−${Math.round(drop)}%<small>szans</small></em>` : ""}</div>`;
@@ -505,7 +501,7 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
       cta = `<button type="button" class="punish-cta" data-nav="punish" data-base="${cur}">${uiIcon("graj", 20)}<span><b>${last.mine ? "Zobacz, co za to grozi" : "Zobacz, jak to ukarać"}</b><small>${last.mine ? (used ? "Rywal to wykorzystał" : "Rywal tego nie zauważył") : used ? "I tak właśnie zagrałeś" : "W partii poszło inaczej"}</small></span></button>`;
     }
     let html = "";
-    if (!last) html = `<div class="sf-move">Pozycja początkowa</div>`;
+    if (!last) html = `<div class="sf-move sf-first"><b>Pozycja początkowa</b> <small>${r.opening ? `${esc(tOpening(r.opening.replace(/^[A-E]\d\d /, ""), state.opLang))} · ` : ""}ocena ${ev4me(ev)}</small></div>`;
     else if (last.kind === "book") html = verdictHead("book", moveLabel(last, cur - 1), who(last)) + (r.opening ? `<div class="sf-why vh-open">${esc(tOpening(r.opening.replace(/^[A-E]\d\d /, ""), state.opLang))}</div>` : "");
     else {
       const k = KIND[last.kind];
@@ -516,8 +512,8 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
       if (instead) html += `<div class="legend"><span><i style="background:#3aa655"></i>zagrany ruch</span><span><i style="background:#4a90d9"></i>${k.err ? "ruch, który należało zagrać" : "najlepszy ruch silnika"}</span></div>`;
     }
     if (cur === N) html = `<div class="sf-end ${g.result}">${END_ICON[g.result] || uiIcon("flaga", 18)} Koniec partii: <b>${esc(endText(g))}</b></div>` + html;
-    html += `<div class="muted sf-now">Ocena: <b>${ev4me(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
-    html += `<div class="sf-tryrow">${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie partii</button><button class="best-mini" data-nav="watch" title="Cała partia jako film">${uiIcon("film", 16)} Obejrzyj partię</button>` : ""}${last && !reply.length && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
+    if (last) html += `<div class="muted sf-now">Ocena: <b>${ev4me(ev)}</b>${bestSanAt(cur) ? ` · najlepsze teraz: <b>${esc(bestSanAt(cur))}</b>` : ""}</div>`;
+    html += `<div class="sf-tryrow${cur === 0 || cur === N ? " tiles" : ""}">${cur === 0 || cur === N ? `<button class="best-mini rc-open" data-nav="recap" title="Celność, najlepsze ruchy i błędy obu graczy">${uiIcon("trofeum", 16)} Podsumowanie</button><button class="best-mini" data-nav="watch" title="Cała partia jako film">${uiIcon("film", 16)} Obejrzyj partię</button>` : ""}${last && !reply.length && KIND[last.kind].err && punishLine(r, cur - 1).length ? `<button class="best-mini threat" data-nav="punish" data-base="${cur}" title="Odegraj na planszy najlepszą odpowiedź na ten błąd">${uiIcon("blitz", 16)} ${last.mine ? "Co grozi?" : "Jak ukarać?"}</button>` : ""}${cur > 0 && r.plies[cur - 1].bestSan ? `<button class="best-mini" data-nav="var" data-base="${cur - 1}" title="Pokaż najlepszy ruch (niebieska strzałka) zamiast zagranego i kilka kolejnych">★ najlepszy ruch</button>` : ""}<button class="best-mini alt" data-nav="try" data-base="${Math.max(0, cur - 1)}" title="Zagraj własny ruch zamiast zagranego i zobacz, co na to silnik (H)">${uiIcon("proba", 16)} Zagraj inaczej</button>${clockHtml(cur)}</div>`;
     setInfo(html);
 
     listEl.querySelectorAll(".mv.on").forEach((b) => b.classList.remove("on"));
@@ -537,19 +533,21 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     selKind = selKind === k ? null : k;
     panel.querySelectorAll("tr.kr").forEach((tr) => tr.classList.toggle("on", tr.dataset.kind === selKind));
     panel.querySelectorAll(".mv").forEach((b) => b.classList.toggle("kh", !!selKind && r.plies[Number(b.dataset.p) - 1]?.kind === selKind));
-    const box = panel.querySelector(".sf-kindhelp");
-    box.classList.toggle("hidden", !selKind);
-    if (selKind) box.innerHTML = `<div>${badge(selKind)} <b>${KIND[selKind].name}</b></div><div>${KIND_HELP[selKind]}</div><div class="muted">${esc(names(g).me)}: ${r.counts[selKind]} · ${esc(names(g).opp)}: ${r.countsOpp[selKind]}. Te ruchy są podświetlone na liście. Kliknij wiersz jeszcze raz, żeby wyłączyć.</div>`;
+    // Wyjaśnienie rozwija się prosto pod dotkniętym wierszem.
+    panel.querySelector("tr.khr")?.remove();
+    if (selKind) panel.querySelector(`tr.kr[data-kind="${selKind}"]`).insertAdjacentHTML("afterend", `<tr class="khr"><td colspan="3">${KIND_HELP[selKind]} Na liście niżej te ruchy są w ramce.</td></tr>`);
   }
   function train() {
     const items = trainingItems(r).map((x) => ({ ...x, r, g, flip }));
     if (!items.length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
-    startTrainer(items, { onExit: () => {}, check: checkAlt, onResult: saveResult, explain: whyFull, mark: trainMark });
+    startTrainer(items, { onExit: () => {}, check: checkAlt, explore, onResult: saveResult, explain: whyFull, mark: trainMark });
   }
   // Arkusz z podsumowaniem: sam po analizie (analysis.js) i z przycisku na początku i końcu partii.
   // Partia jako film: z podsumowania albo z przycisku obok niego.
-  const guess = () => watchGame(g, r, { quiz: quizOf(r), onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }) });
-  const watch = () => watchGame(g, r, { onAnalyze: (n) => { setTab("move"); go(n); }, done: () => panel.focus({ preventScroll: true }) });
+  // Po filmie i zgadywaniu analiza zaczyna się od początku partii, a nie tam, gdzie film się skończył.
+  const fresh = { onAnalyze: () => {}, done: () => { setTab("move"); go(0); panel.focus({ preventScroll: true }); } };
+  const guess = () => watchGame(g, r, { quiz: quizOf(r), ...fresh });
+  const watch = () => watchGame(g, r, fresh);
   const recap = () => openRecap(g, r, {
     go: (i) => { setTab("move"); go(i); }, train, watch, guess,
     alive: () => !signal.aborted && panel.isConnected && !panel.classList.contains("closing"),

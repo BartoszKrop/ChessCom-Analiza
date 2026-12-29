@@ -25,7 +25,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `recap.js`, `recap-data.js` | arkusz podsumowania po analizie (celność, liczniki ocen, przełom); obliczenia z testem |
 | `game-story.js`, `self.js` | partia w trzech zdaniach, gdzie uciekł czas, pozycje do „Zgadnij ruch” (film: `replay.js` z `quiz`); „Ty kontra Ty” sprzed kilku miesięcy (oba z testem) |
 | `share.js`, `share-card.js` | link do jednej partii i ruchu (krótki po numerze albo cała partia w linku), z testem; obrazek z wynikiem |
-| `punish.js`, `knight.js`, `loader.js` | skutek błędu (mat, strata) i droga skoczka, z testem; okno pobierania partii ze skoczkiem |
+| `punish.js`, `knight.js`, `loader.js` | skutek błędu (mat, strata), kara i atak rywala w zadaniach (`punishShow`, `threat`) i droga skoczka, z testem; okno pobierania partii ze skoczkiem |
 | `guide.js`, `tips.js` | poradnik „Co znaczą znaczki” (sam przy pierwszej analizie) i legenda w czasie liczenia; dymki ze wskazówkami przy pierwszym wejściu (lista miejsc w `TIPS`) |
 | `habits.js`, `habits-view.js` | powtarzające się błędy: grupy, mapa pól, okoliczności, ciąg do błędu, seria bez błędu (z testem); ich widok w „Twojej grze” i arkusz jednego błędu |
 | `opp-sheet.js` | arkusz z bilansem po dotknięciu nicku rywala |
@@ -41,7 +41,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `engine.js` | Stockfish w workerze, ocena ruchów, motywy, zapis analiz |
 | `rules.js` | klucz zapisu analiz i wersja zasad `RULES` |
 | `board.js`, `marks.js` | rysowanie szachownicy, znaczki ocen (zestaw klasyczny, „Autorski” i „Drewno”) |
-| `trainer.js`, `progress.js` | zadania na pełnym ekranie, powtórki |
+| `trainer.js`, `progress.js` | zadania na pełnym ekranie, kara za zły ruch i „Kontynuuj pozycję” (gra na próbę), powtórki |
 | `insights.js`, `focus.js`, `deep.js` | wzorce błędów, „Co teraz poprawić”, ślepe plamy i rachunek za ranking |
 | `learn.js`, `plan.js` | dane do nauki debiutu, plan na rywala |
 | `duel.js`, `duelview.js` | pojedynek: obliczenia i widok |

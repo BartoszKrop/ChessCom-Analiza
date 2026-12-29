@@ -11,8 +11,13 @@ export async function checkAlt(x, fenAfter) {
   const eng = await engine(), sign = x.i % 2 === 0 ? 1 : -1;
   const e = await eng.evalFen(fenAfter, Math.max(12, Math.min(16, x.r.depth || 12)));
   const kind = eng.altKind(sign * x.r.evals[x.i], sign * e.white);
-  return { ok: kind === "excellent", kind, reply: e.pv[0] || null };
+  return { ok: kind === "excellent", kind, reply: e.pv[0] || null, pv: e.pv };
 }
+// „Kontynuuj pozycję” po zadaniu: ocena dowolnej pozycji i własnego ruchu, tak samo jak w hipotezie w analizie.
+export const explore = {
+  look: async (fen) => (await engine()).evalFen(fen, 12),
+  judge: async (before, after, move) => (await engine()).judgeAlt({ before, after, move, moverWhite: move.color === "w" }).kind,
+};
 
 let progressCache = null; // zapis trzymamy też w pamięci: działa bez IndexedDB i nie gubi szybkich zapisów
 // Po wczytaniu kopii zapasowej postępy czytamy od nowa.
@@ -56,7 +61,7 @@ export async function trainAllBox(out, rs, title = "") {
   };
   const series = () => {
     startTrainer(pickSeries(items, prog), {
-      many: true, explain: whyFull, mark: trainMark, check: checkAlt, onResult: saveResult, onExit: idle, onNext: series, hasNext: () => progressStats(items, prog).todo > 0,
+      many: true, explain: whyFull, mark: trainMark, check: checkAlt, explore, onResult: saveResult, onExit: idle, onNext: series, hasNext: () => progressStats(items, prog).todo > 0,
     });
   };
   idle();

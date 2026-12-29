@@ -34,7 +34,7 @@ async function openShared() {
       let analyze = false;
       watchGame(game, { ...resultOf(moves, film, Chess), opening: film.opening }, {
         cta: "Sprawdź swoje partie",
-        onAnalyze: (n) => { analyze = true; state.nextSfPly = n; openSfPanel(null, game); },
+        onAnalyze: () => { analyze = true; state.nextSfPly = 0; openSfPanel(null, game); },
         done: () => setTimeout(() => { if (!analyze) document.dispatchEvent(new Event("zamknieta-partia")); }),
       });
     } catch {

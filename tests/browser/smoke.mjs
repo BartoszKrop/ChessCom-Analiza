@@ -334,7 +334,7 @@ const again = (() => {
     const plies = sans.map((san, i) => { const m = c.move(san); fens.push(c.fen()); return { san: m.san, from: m.from, to: m.to, no: 1 + (i >> 1), mine: (i % 2 === 0) === white, kind: hit && i === at ? "blunder" : "good", drop: hit && i === at ? 32 : 0, bestSan: i === at ? bestSan : null, line: [], why: null, motif: hit && i === at ? { side: "allowed", code } : null, sp: 5, tl: 400, phase: "open" }; });
     for (let i = sans.length; i < 80; i++) plies.push({ san: i > 66 && (i + 1) % 3 === 0 && n % 2 ? "Rxa1" : "Kd2", no: 1 + (i >> 1), mine: (i % 2 === 0) === white, kind: i > 68 && i % 3 === 0 && n % 2 ? "mistake" : "good", drop: 12, sp: 5, tl: i > 64 ? 20 : 300, motif: null, why: null, phase: "end" });
     return { game: { link: `nawyk-${n}`, color: white ? "w" : "b", endTs: 1.79e9 + n * 9000, day: `2026-12-${String(n + 1).padStart(2, "0")}`, opp: `rywal${n}`, result: "L", hour: 18, month: "2026-12" },
-      res: { plies, fens, best: sans.map(() => "a2a3"), evals: plies.map(() => 0).concat(0), raw: { pv: Object.assign(Array(82).fill([]), { [at + 1]: sans.slice(at + 1, at + 5) }) }, tcBase: 600 } };
+      res: { plies, fens, depth: 20, best: sans.map(() => "a2a3"), evals: plies.map(() => 0).concat(0), raw: { pv: Object.assign(Array(82).fill([]), { [at + 1]: sans.slice(at + 1, at + 5) }) }, tcBase: 600 } };
   });
 })();
 await view("nawyki", async () => {

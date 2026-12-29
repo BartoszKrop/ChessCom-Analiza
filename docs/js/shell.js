@@ -142,6 +142,9 @@ export async function updateBadge() {
   if (n) btn.insertAdjacentHTML("beforeend", `<b class="badge" title="Pozycje do powtórki: ${n}">${n > 99 ? "99+" : n}</b>`);
 }
 document.addEventListener("do-powtorki", () => updateBadge());
+// Sprawdzanie w tle dodaje pozycje po jednej: licznik odświeżamy najwyżej raz na kilka sekund.
+let badgeLater = 0;
+document.addEventListener("zweryfikowane", () => { badgeLater ||= setTimeout(() => { badgeLater = 0; updateBadge(); }, 3000); });
 
 export function renderResults() {
   renderHeader();

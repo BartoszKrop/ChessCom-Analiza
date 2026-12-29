@@ -15,7 +15,7 @@ import { openGuide } from "./guide.js";
 import { showTips } from "./tips.js";
 import { openReplay } from "./replay.js";
 import { myNick, openShareSheet, send, shareUrl } from "./share-sheet.js";
-import { checkAlt, explore, saveResult, trainMark } from "./training.js";
+import { checkAlt, explore, saveResult, trainMark, readyItems, checkingText } from "./training.js";
 
 // Własne pomysły (tryb „co by było, gdyby”): ta sama skala ocen, ale w fioletach i różach, żeby nie mylić ich z ruchami z partii.
 const ALT_COLOR = {
@@ -82,6 +82,7 @@ function summaryTable(r, g) {
   const v = (x) => (x === null ? "–" : num(x));
   return `<table class="sf-sum"><thead><tr><th></th><th class="num">${esc(who.me)}</th><th class="num">${esc(who.opp)}</th></tr></thead>
     <tbody><tr class="acc"><td>Celność</td><td class="num">${num(r.accuracy)}%</td><td class="num">${num(r.accuracyOpp)}%</td></tr>
+    <tr class="acc2" title="Ile punktów szansy na wygraną łącznie wypuściły błędy w tej partii (straty do 2 pkt na ruch się nie liczą). Im mniej, tym lepiej."><td>Oddane szanse<br><small>suma z błędów</small></td><td class="num">${engineMod.lostChance(r.plies, true)} pkt</td><td class="num">${engineMod.lostChance(r.plies, false)} pkt</td></tr>
     <tr class="acc2" title="Średnia strata na ruch w setnych piona (ACPL). Im mniej, tym lepiej."><td>Strata na ruch</td><td class="num">${v(me.all.acpl)}</td><td class="num">${v(op.all.acpl)}</td></tr>${rows}</tbody></table>
     <h4 class="sf-h">Ruchy</h4><div class="sf-movelist"></div>
     ${timeBox(r, g)}<div class="info small"><button type="button" class="link-btn" data-nav="guide">Co znaczą te znaczki?</button></div>`;
@@ -537,9 +538,14 @@ export function sfViewer(panel, g, r, eng, onDeeper, onClose) {
     panel.querySelector("tr.khr")?.remove();
     if (selKind) panel.querySelector(`tr.kr[data-kind="${selKind}"]`).insertAdjacentHTML("afterend", `<tr class="khr"><td colspan="3">${KIND_HELP[selKind]} Na liście niżej te ruchy są w ramce.</td></tr>`);
   }
-  function train() {
-    const items = trainingItems(r).map((x) => ({ ...x, r, g, flip }));
-    if (!items.length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
+  // Błędy z otwartej partii zaczynają się sprawdzać od razu, żeby ćwiczenie było gotowe na czas.
+  if (!g.shared) readyItems([{ game: g, res: r }]).catch(() => {});
+  async function train() {
+    if (!trainingItems(r).length) return toast("Brak błędów do ćwiczenia w tej partii 🎉");
+    const got = await readyItems([{ game: g, res: r }]);
+    const items = got.items.map((x) => ({ ...x, flip }));
+    if (!items.length) return toast(got.pending ? `${checkingText(got.pending)}. Spróbuj za chwilę.` : "Głębsze liczenie nie potwierdziło błędów do ćwiczenia.");
+    if (got.pending) toast(`${checkingText(got.pending)}.`);
     startTrainer(items, { onExit: () => {}, check: checkAlt, explore, onResult: saveResult, explain: whyFull, mark: trainMark });
   }
   // Arkusz z podsumowaniem: sam po analizie (analysis.js) i z przycisku na początku i końcu partii.

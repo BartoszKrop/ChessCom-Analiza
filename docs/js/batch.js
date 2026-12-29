@@ -213,6 +213,9 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
     { type: "scatter", mode: "lines", name: "średnia z 5", x: rs.map((_, i) => i + 1), y: roll, line: { color: css("--accent"), width: 2 } },
   ], { yaxis: { range: [Math.max(0, Math.floor((Math.min(...acc) - 5) / 10) * 10), 102], ticksuffix: "%" }, xaxis: { dtick: n > 20 ? 5 : 1 }, margin: { l: 44, r: 10, t: 36, b: 28 } });
   out.querySelector(".chart").classList.add("low");
+  // Płytsza i głębsza analiza tej samej partii potrafią różnić się o kilka punktów, więc mówimy, gdy wykres je miesza.
+  const depths = [...new Set(rs.map((x) => x.res.depth).filter(Boolean))].sort((a, b) => a - b);
+  if (depths.length > 1) out.insertAdjacentHTML("beforeend", `<div class="info small">Część partii liczona płycej, część głębiej (głębokość ${depths.join(", ")}). Różnice o kilka punktów między nimi mogą wynikać z samego liczenia.</div>`);
 
   // Celność i błędy wg fazy.
   const ph = Object.fromEntries(PHASES.map(([k]) => [k, { acc: 0, moves: 0, blunder: 0, mistake: 0, inaccuracy: 0 }]));
@@ -223,7 +226,7 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
     if (KIND[p.kind].err) e[p.kind === "miss" ? "mistake" : p.kind === "mate" ? "blunder" : p.kind]++;
   }
   const phases = PHASES.filter(([k]) => ph[k].moves);
-  const phAcc = phases.map(([k]) => Math.round((ph[k].acc / ph[k].moves) * 10) / 10);
+  const phAcc = phases.map(([k]) => Math.round(Math.max(0, ph[k].acc / ph[k].moves) * 10) / 10);
   const per100 = (k, kind) => Math.round((ph[k][kind] / ph[k].moves) * 1000) / 10;
   const vs = versusRivals(rs);
   // Rywale z tych samych partii mają podobny ranking, więc są naturalną normą dla Twojego poziomu.

@@ -1665,10 +1665,12 @@ html:not([data-theme="wood"]) .wood-pick { display: none; }
 .hero-tiles b { font-size: 1.35rem; }
 .callout:has(.fav) { padding: 8px 12px; font-size: .92rem; }
 .duo { gap: 8px; }
-.duo > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; padding: 8px 12px; }
-.duo b { grid-column: 2; grid-row: 1; font-size: 1.35rem; }
-.duo small { grid-row: 1; }
-.duo em { grid-column: 1 / -1; font-size: .78rem; }
+.duo > div { display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; white-space: nowrap; }
+.duo b { font-size: 1.35rem; }
+.duo small { margin-right: auto; }
+.duo em { font-size: .76rem; font-weight: 600; }
+.duo em.up:not(.flat) { color: var(--win); }
+.duo em.down:not(.flat) { color: var(--loss); }
 .elo-row { margin: 8px 0 10px; padding: 8px 12px; }
 .elo-row b { font-size: 1.1rem; }
 .focus.card { padding: 10px 14px; margin-bottom: 10px; }

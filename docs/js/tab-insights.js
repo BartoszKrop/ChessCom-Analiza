@@ -1,5 +1,5 @@
 // Zakładka „Wnioski” (Skrót, Twoja gra, Wyniki) dla wybranego miesiąca.
-import { state, monthName, store, signed, esc, num, plForm, plGames, SMALL_SAMPLE, how } from "./ui.js";
+import { state, monthName, store, signed, esc, num, plGames, SMALL_SAMPLE, how } from "./ui.js";
 import { renderTab, switchTab } from "./shell.js";
 import { monthSummary, prevMonth, SESSION_GAP, sessionIndexWin, SESSION_ORDER, ratingDiffWin, DIFF_ORDER, pct, quickResigns } from "./stats.js";
 import { focusItems, MIN_GAMES } from "./focus.js";
@@ -69,11 +69,12 @@ export function tabInsights(el, allGames) {
   // Miesiąc w liczbach, jeden zwarty pasek nad wnioskami.
   const cur = monthSummary(allGames, month), prev = monthSummary(allGames, prevMonth(month));
   const before = monthName(prev.month).split(" ")[0];
-  const delta = (d, one, few, many) => (!prev.n ? "" : d ? `o ${num(Math.abs(d))} ${plForm(Math.abs(d), one, few, many)} ${d > 0 ? "więcej" : "mniej"} niż ${before}` : `tyle samo co ${before}`);
+  // Zmiana względem poprzedniego miesiąca: partie w procentach, wygrane w punktach procentowych.
+  const delta = (d, unit, tone = "") => (prev.n ? `<em class="${d > 0 ? "up" : d < 0 ? "down" : ""} ${tone}" title="w porównaniu z: ${before}">${d ? signed(d) : "0"}${unit}</em>` : "");
   const top = pane("top"), out = pane("game"), score = pane("score");
   // Najpierw co poprawić, dopiero potem liczby z miesiąca.
   const [focusBox, numbers, trainBox, billBox, remind] = Array.from({ length: 5 }, () => top.appendChild(document.createElement("div")));
-  numbers.innerHTML = `<div class="duo"><div><small>Partie</small><b>${cur.n}</b><em>${delta(cur.n - prev.n, "partię", "partie", "partii")}</em></div><div><small>Wygrane</small><b>${cur.winPct}%</b><em>${delta(cur.winPct - prev.winPct, "punkt", "punkty", "punktów")}</em></div></div>
+  numbers.innerHTML = `<div class="duo"><div><small>Partie</small><b>${cur.n}</b>${delta(Math.round(((cur.n - prev.n) / prev.n) * 100), "%", "flat")}</div><div><small>Wygrane</small><b>${cur.winPct}%</b>${delta(cur.winPct - prev.winPct, " p.p.")}</div></div>
     ${Object.keys(cur.elo).length ? `<div class="elo-row"><small>Zmiana rankingu</small>${Object.entries(cur.elo).map(([m, e]) => `<span title="ranking ${e.end}">${m} <b class="${e.change > 0 ? "up" : e.change < 0 ? "down" : ""}">${signed(e.change)}</b></span>`).join("")}</div>` : ""}`;
   // Debiuty, kolory i sesje oceniamy na 3 miesiącach (wybrany i dwa poprzednie), żeby nie brać przypadku za słabość.
   const since = prevMonth(prevMonth(month));

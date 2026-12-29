@@ -84,3 +84,17 @@ test("nowa partia omija starą kopię z serwera pośredniego", async (t) => {
   t.mock.timers.setTime(T("2026-12-27T17:00:06Z"));
   assert.equal((await fetchLatest("Ja")).length, 2);
 });
+
+test("zapytanie bez odpowiedzi jest przerywane i ponawiane", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: T("2026-12-27T17:00:00Z") });
+  let n = 0;
+  globalThis.fetch = (url, { signal }) => (++n === 1
+    ? new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("abort"))))
+    : Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => ({ games: [game(1, "2026-12-27T16:00:00Z")] }) }));
+  let out = null;
+  fetchLatest("Ja").then((g) => { out = g; });
+  for (let i = 0; i < 13 && !out; i++) { for (let k = 0; k < 10; k++) await new Promise(setImmediate); t.mock.timers.tick(1000); }
+  for (let k = 0; k < 10; k++) await new Promise(setImmediate);
+  assert.equal(out?.length, 1);
+  assert.equal(n, 2);
+});

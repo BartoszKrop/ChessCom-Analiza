@@ -108,11 +108,20 @@ export async function cacheEntries(prefix) {
 // ---------------------------------------------------------------- HTTP
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function get(url, init = {}) {
+// Zapytanie bez odpowiedzi (słaby zasięg, telefon uśpiony w trakcie) przerywamy, inaczej blokowałoby wszystkie następne.
+const LIMIT_MS = 10000, MONTH_LIMIT_MS = 45000;
+function limited(init, ms) {
+  if (!ms) return init;
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), ms).unref?.();
+  return { ...init, signal: stop.signal };
+}
+
+async function get(url, init = {}, ms = 0) {
   for (let attempt = 0; attempt < 3; attempt++) {
     let res;
     try {
-      res = await fetch(url, init);
+      res = await fetch(url, limited(init, ms));
     } catch (e) {
       if (attempt === 2) throw new ApiError("Brak połączenia z API. Sprawdź internet i spróbuj ponownie.");
       await sleep(1000 * (attempt + 1));
@@ -171,10 +180,10 @@ const FRESH_MS = 5000;
 const freshUrl = (url) => `${url}?t=${Math.floor(Date.now() / FRESH_MS)}`;
 
 async function chesscomMonth(url, user, fresh = false) {
-  const res = await get(fresh ? freshUrl(url) : url, fresh ? { cache: "no-store" } : {});
+  const res = await get(fresh ? freshUrl(url) : url, fresh ? { cache: "no-store" } : {}, fresh ? LIMIT_MS : MONTH_LIMIT_MS);
   if (fresh && res.status === 404) return []; // w tym miesiącu nie ma jeszcze żadnej partii
   if (!res.ok) throw new ApiError(`Chess.com zwrócił błąd ${res.status} dla archiwum ${url.split("/").slice(-2).join("/")}.`);
-  const data = await res.json();
+  const data = await res.json().catch(() => { throw new ApiError("Połączenie przerwane. Spróbuj ponownie."); });
   const account = `${user} (C)`;
   return (data.games || []).map((g) => parseChesscomGame(g, user, account)).filter(Boolean).map((g) => { g.timesOk = 1; return g; });
 }
@@ -188,9 +197,9 @@ async function fetchChesscom(user, onProgress, { onLatest, onFirst, stop } = {})
   const open = openMonths(user), live = new Map(open.map((u) => [monthOf(u), openMonth(u, user)]));
   for (const m of live.values()) m.catch(() => {}); // błąd zgłosi się niżej, przy czekaniu na miesiąc
   if (onLatest) Promise.all(live.values()).then((r) => onLatest(finish({ games: r.flat() }).games), () => {});
-  const listReq = get(`${base}/games/archives`, { cache: "no-cache" });
+  const listReq = get(`${base}/games/archives`, { cache: "no-cache" }, LIMIT_MS);
   listReq.catch(() => {});
-  const p = await get(base);
+  const p = await get(base, {}, LIMIT_MS);
   if (p.status === 404 || p.status === 410) throw new PlayerNotFound(user);
   if (!p.ok) throw new ApiError(`Chess.com zwrócił błąd ${p.status}.`);
   const profile = await p.json();

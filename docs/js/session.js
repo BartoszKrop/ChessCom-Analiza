@@ -237,8 +237,9 @@ export function sync({ silent = false } = {}) {
       watchNew(data);
     } catch (err) {
       if (state.data !== data) return;
-      if (silent) toast("Brak połączenia: pokazuję zapisane partie");
+      if (silent) toast("Słabe połączenie: próbuję dalej");
       else showError($("#results-error"), err);
+      watchNew(data); // jedna nieudana próba nie kończy czekania na nową partię
     } finally {
       if (syncing?.promise === promise) { syncing = null; btn.disabled = false; }
     }
@@ -251,7 +252,8 @@ export let lastSync = 0;
 
 // Chess.com publikuje partię z opóźnieniem (od kilku sekund do kilku minut), więc po każdym pobraniu pytamy jeszcze
 // jakiś czas o sam bieżący miesiąc. Lichess oddaje partie od razu. Ukryta aplikacja nie pyta; powrót zaczyna od nowa.
-let watchTimer = 0, jumpToNew = null, lastTouch = 0;
+export let lastTouch = 0;
+let watchTimer = 0, jumpToNew = null;
 for (const t of ["pointerdown", "keydown"]) document.addEventListener(t, () => { lastTouch = Date.now(); }, { capture: true, passive: true });
 const watched = (data) => data.sources.filter(([, p]) => p !== "Lichess");
 function watchNew(data, tries = 0) {

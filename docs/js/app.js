@@ -11,7 +11,7 @@ import { decodeShare, decodeFilm, parseShort, SHARE_PREFIX, SHORT_PREFIX, FILM_P
 import { resultOf } from "./replay-data.js";
 import { watchGame } from "./viewer.js";
 import { Chess } from "../vendor/chess.js";
-import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync } from "./session.js";
+import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync, lastTouch } from "./session.js";
 import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
@@ -148,6 +148,7 @@ async function init() {
   // Nowa wersja strony: po powrocie do karty/aplikacji (np. z ekranu głównego telefonu) sprawdzamy, czy wyszła nowsza,
   // i przeładowujemy ją (poza otwartą analizą, wtedy podpowiadamy przeładowanie), żeby nie działać na starych plikach.
   const loadedVer = (document.querySelector('script[src*="app.js"]')?.src.match(/v=(\d+)/) || [])[1];
+  $("#app-ver").textContent = loadedVer ? `Wersja ${loadedVer}` : "";
   let verChecking = false;
   async function checkVersion() {
     if (!loadedVer || verChecking) return;
@@ -156,7 +157,10 @@ async function init() {
       const html = await (await fetch("index.html", { cache: "no-store" })).text();
       const v = (html.match(/app\.js\?v=(\d+)/) || [])[1];
       if (v && v !== loadedVer) {
-        if (document.querySelector(".sf-panel.full, .tr-full")) toast("Jest nowa wersja aplikacji. Zamknij to okno i odśwież stronę.");
+        // Ostatnia partia otwiera się sama: dopóki nikt niczego nie dotknął, można przeładować. Raz na wersję, żeby się nie zapętlić.
+        let again = true;
+        try { again = sessionStorage.getItem("ver-reload") === v; sessionStorage.setItem("ver-reload", v); } catch { /* bez sessionStorage */ }
+        if (document.querySelector(".sf-panel.full, .tr-full") && (lastTouch || again)) toast("Jest nowa wersja aplikacji. Zamknij to okno i odśwież stronę.");
         else location.reload();
       }
     } catch { /* offline */ }

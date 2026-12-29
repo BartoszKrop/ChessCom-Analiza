@@ -44,11 +44,16 @@ function progressUI(el) {
   };
 }
 
-async function load(user, plat, progressEl) {
-  const p = progressEl === "skoczek" ? knightLoader() : progressEl ? progressUI(progressEl) : { update() {}, hide() {} };
+async function load(user, plat, progressEl, { onLatest, onFirst, stop } = {}) {
+  let p = progressEl === "skoczek" ? knightLoader() : progressEl ? progressUI(progressEl) : { update() {}, hide() {} };
   p.update(0, 0, `Pobieranie ${user} (${plat})...`);
   try {
-    const out = await fetchPlayer(user, plat, (d, t, txt) => p.update(d, t, txt));
+    const out = await fetchPlayer(user, plat, (d, t, txt) => p.update(d, t, txt), {
+      stop,
+      onLatest: onLatest && ((games) => { games.forEach(addLocalTime); onLatest(games); }),
+      // Najnowsze partie już są: okno pobierania znika, a reszta historii dociąga się pod paskiem nad wynikami.
+      onFirst: onFirst && ((part) => { part.games.forEach(addLocalTime); p.hide(); p = progressUI($("#progress2")); onFirst(part); }),
+    });
     if (!out.games.length) throw new ApiError(`Gracz ${user} nie ma partii bullet/blitz/rapid na ${plat}.`);
     out.games.forEach(addLocalTime);
     return out;
@@ -141,6 +146,19 @@ export async function startAnalysis(e, auto = false) {
       await sync({ silent: true });
       return;
     }
+    if (state.scope === "single") {
+      let data = null, full;
+      const first = await new Promise((resolve, reject) => {
+        full = load(n1, p1, "skoczek", { onFirst: resolve, stop: () => data && state.data !== data });
+        full.then(resolve, reject);
+      });
+      applyLoaded(first, null, [n1, p1], [n2, p2]);
+      data = state.data;
+      if (latest) openLatest();
+      jumpToNew = null;
+      backfill(data, full);
+      return;
+    }
     const a = await load(n1, p1, "skoczek");
     const b = state.scope === "single" ? null : await load(n2, p2, "skoczek");
     applyLoaded(a, b, [n1, p1], [n2, p2]);
@@ -154,6 +172,38 @@ export async function startAnalysis(e, auto = false) {
   }
 }
 
+// Nowy gracz: najnowsze partie są już na ekranie, a tu czekamy na całą historię. Do tego czasu sync() nie rusza drugi raz.
+function backfill(data, full) {
+  const btn = $("#refresh-btn");
+  btn.disabled = true;
+  const promise = full.then((all) => {
+    if (state.data !== data) return;
+    if (all.games.length !== data.games.length) {
+      const oldMax = dataRange()[1];
+      data.games = all.games;
+      redraw(oldMax);
+    }
+    lastSync = Date.now();
+    watchNew(data);
+  }, () => {
+    if (state.data === data) showError($("#results-error"), "Nie udało się pobrać starszych partii. Odśwież, żeby dociągnąć resztę.");
+  }).finally(() => { if (syncing?.promise === promise) { syncing = null; btn.disabled = false; } });
+  syncing = { data, promise };
+}
+
+// Dokłada nowe partie do tych na ekranie; zwraca, ile ich było.
+function addFresh(data, games) {
+  if (state.data !== data) return 0;
+  const had = new Set(data.games.map((g) => g.link)), fresh = games.filter((g) => g.link && !had.has(g.link));
+  if (!fresh.length) return 0;
+  const oldMax = dataRange()[1];
+  data.games = mergeGames(data.games, fresh);
+  markFresh(fresh);
+  applyNewGames(fresh.length, oldMax);
+  jumpToNew?.();
+  return fresh.length;
+}
+
 // Pobiera nowe partie i odświeża widok. silent: w tle, bez paska postępu i bez komunikatu „brak nowych”.
 let syncing = null; // { data, promise }: trwające pobieranie dla danego gracza
 export function sync({ silent = false } = {}) {
@@ -163,21 +213,25 @@ export function sync({ silent = false } = {}) {
   btn.disabled = true;
   if (!silent) showError($("#results-error"), null);
   const data = state.data, rival = state.rival;
-  const before = data.games.length + (rival?.games.length || 0);
-  const oldMax = dataRange()[1];
   const prog = silent ? null : $("#progress2");
   const promise = (async () => {
     try {
+      // Nowa partia trafia na ekran, gdy tylko przyjdzie bieżący miesiąc, bez czekania na resztę.
+      let early = 0;
+      const jobs = [...data.sources.map(([u, p]) => () => load(u, p, prog, { onLatest: (games) => { early += addFresh(data, games); } })),
+        ...(rival ? [() => load(rival.user, rival.plat, prog)] : [])];
       const parts = [];
-      for (const [u, p] of data.sources) parts.push(await load(u, p, prog));
-      const r = rival ? (await load(rival.user, rival.plat, prog)).games : null;
+      if (silent) parts.push(...await Promise.all(jobs.map((job) => job()))); // konta naraz; z paskiem postępu po kolei
+      else for (const job of jobs) parts.push(await job());
+      const r = rival ? parts.pop().games : null;
       if (state.data !== data) return; // w międzyczasie wybrano innego gracza
+      const before = data.games.length + (state.rival?.games.length || 0), oldMax = dataRange()[1];
       const had = new Set(data.games.map((g) => g.link));
       data.games = mergeGames(...parts.map((x) => x.games));
       markFresh(data.games.filter((g) => g.link && !had.has(g.link)));
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
-      if (added > 0 || !silent) applyNewGames(added, oldMax);
+      if (added > 0 || (!silent && !early)) applyNewGames(added, oldMax);
       if (added > 0) jumpToNew?.();
       lastSync = Date.now();
       watchNew(data);
@@ -210,15 +264,8 @@ function watchNew(data, tries = 0) {
       try {
         const games = (await Promise.all(watched(data).map(([u]) => fetchLatest(u)))).flat();
         if (state.data !== data) return;
-        const had = new Set(data.games.map((g) => g.link)), fresh = games.filter((g) => g.link && !had.has(g.link));
-        if (fresh.length) {
-          const oldMax = dataRange()[1];
-          fresh.forEach(addLocalTime);
-          data.games = mergeGames(data.games, fresh);
-          markFresh(fresh);
-          applyNewGames(fresh.length, oldMax);
-          jumpToNew?.();
-        }
+        games.forEach(addLocalTime);
+        addFresh(data, games);
       } catch { /* słaby zasięg: następna próba za chwilę */ }
     }
     if (state.data === data) watchNew(data, tries + 1);
@@ -240,15 +287,19 @@ function markFresh(games) {
 
 // Po dociągnięciu partii: przesuwamy zakres dat (gdy wybrany jest gotowy okres) i rysujemy widok od nowa.
 // Otwarta analiza leży nad stroną, więc przerysowanie jej nie rusza.
-function applyNewGames(added, oldMax) {
+function redraw(oldMax, elo = null) {
   const preset = document.querySelector("#presets button.on");
   if (preset.dataset.days !== "own") setPreset(Number(preset.dataset.days));
   else if (oldMax && $("#f-to").value === oldMax) $("#f-to").value = dataRange()[1]; // własny zakres kończył się na ostatnim dniu: nowa partia ma się w nim zmieścić
   readFilters(false);
-  const y = scrollY, elo = added > 0 ? eloValues() : null;
+  const y = scrollY;
   renderResults();
   if (elo) eloRun(elo);
   scrollTo(0, y); // przerysowanie nie może przenosić w inne miejsce listy
+}
+
+function applyNewGames(added, oldMax) {
+  redraw(oldMax, added > 0 ? eloValues() : null);
   if (added > 0) toast(added === 1 ? `Nowa partia${state.freshLinks.size === 1 ? `: ${{ W: "wygrana", D: "remis", L: "porażka" }[state.data.games.find((g) => state.freshLinks.has(g.link))?.result] || ""}` : ""}` : `Nowe partie: ${added}`);
   else toast(watched(state.data).length ? "Brak nowych partii. Sprawdzam dalej" : "Brak nowych partii");
 }

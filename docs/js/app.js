@@ -191,7 +191,7 @@ async function init() {
     if (rec && fromLogo) {
       $("#p1-plat").value = rec.plat === "Lichess" ? "Lichess" : "Chess.com";
       $("#p1-nick").value = rec.user;
-    } else if (rec && (await cachedPlayer(rec.user, rec.plat).catch(() => null))) {
+    } else if (rec && (await cachedPlayer(rec.user, rec.plat, true).catch(() => null))) {
       lastUser = rec.user;
       $("#p1-plat").value = rec.plat === "Lichess" ? "Lichess" : "Chess.com";
     }

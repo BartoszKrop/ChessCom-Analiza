@@ -7,7 +7,7 @@ export const moveAccuracy = (drop, k = 0.04354) => Math.max(0, Math.min(100, 103
 // Kara za ruch: strata do ok. 2 pkt szansy to szum silnika (bez kary), dalej kara rośnie płynnie i wysyca się na 150.
 // Celność partii to zwykła średnia, więc najgorszy możliwy ruch zabiera 150/liczba ruchów (przy 30 ruchach 5 pkt) i nie
 // przekreśla reszty partii. Parametry dobrane do 42 wyników celności z Chess.com (21 partii, gracze ok. 800–3200):
-// średnia różnica ok. 3,5 pkt.
+// średnia różnica ok. 3,6 pkt.
 export const FREE_DROP = 2;
 const MAX_PENALTY = 150, SPREAD = 7, SHAPE = 1.2;
 // Celność pojedynczego ruchu tak, jak liczy się do celności partii (ta sama skala w fazach, sytuacjach i całej partii).

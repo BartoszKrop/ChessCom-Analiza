@@ -15,7 +15,7 @@ const classic = {
     inaccuracy: { mark: "?!", name: "Niedokładność", short: "Niedokładności", color: "#e6b800", list: true, err: true },
     mistake: { mark: "?", name: "Błąd", short: "Błędy", color: "#e58f2a", list: true, err: true },
     miss: { mark: "✕", name: "Przeoczenie", short: "Przeoczenia", color: "#ff7769", list: true, err: true },
-    blunder: { mark: "??", name: "Gruby błąd", short: "Grube błędy", color: "#ca3431", list: true, err: true },
+    blunder: { mark: "??", name: "Poważny błąd", short: "Poważne błędy", color: "#ca3431", list: true, err: true },
     mate: { mark: "♚", name: "Przeoczony mat", short: "Przeoczone maty", color: "#b0003a", list: true, err: true },
   },
   icon: {
@@ -49,7 +49,7 @@ const own = {
     inaccuracy: { mark: "▼", name: "Słaby ruch", short: "Słabe", color: "#9c3d69", list: true, err: true },
     mistake: { mark: "▼▼", name: "Błąd", short: "Błędy", color: "#bc1a48", list: true, err: true },
     miss: { mark: "△", name: "Zmarnowana szansa", short: "Zmarnowane szanse", color: "#a8450a", list: true, err: true },
-    blunder: { mark: "▼▼▼", name: "Gruby błąd", short: "Grube błędy", color: "#8a0c38", list: true, err: true },
+    blunder: { mark: "▼▼▼", name: "Poważny błąd", short: "Poważne błędy", color: "#8a0c38", list: true, err: true },
     mate: { mark: "♚", name: "Przegapiony mat", short: "Przegapione maty", color: "#4a0a28", list: true, err: true },
   },
   icon: {

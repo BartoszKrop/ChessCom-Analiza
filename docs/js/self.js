@@ -26,7 +26,7 @@ export function selfRows(a, b, resA = [], resB = []) {
   if (resA.length >= MIN_SELF && resB.length >= MIN_SELF) {
     add("Celność", avg(resA, (x) => x.res.accuracy), avg(resB, (x) => x.res.accuracy), true, "%");
     const big = (l) => avg(l, (x) => (x.res.blunders || 0) + (x.res.counts?.mate || 0)) * 10;
-    add("Grube błędy na 10 partii", big(resA), big(resB), false);
+    add("Poważne błędy na 10 partii", big(resA), big(resB), false);
     // Błąd, który dawniej wracał najczęściej: czy udało się go oduczyć?
     const h = habits(resA)[0];
     if (h) {

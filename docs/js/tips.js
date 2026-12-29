@@ -8,7 +8,7 @@ export const resetTips = () => { store.set(SEEN, "[]"); store.set("tips", ""); }
 const q = (s) => () => [...document.querySelectorAll(s)].find((e) => e.offsetParent !== null || e.getClientRects().length);
 // Miejsce → [element, tekst]. Elementu, którego akurat nie ma na ekranie, dymek nie pokazuje.
 const TIPS = {
-  ana: [[q("#tab-content .gc-sf"), "Stuknij, a silnik oceni każdy ruch tej partii. Potem zobaczysz tu swoją celność i liczbę grubych błędów."],
+  ana: [[q("#tab-content .gc-sf"), "Stuknij, a silnik oceni każdy ruch tej partii. Potem zobaczysz tu swoją celność i liczbę poważnych błędów."],
     [q("#tabs"), "Tu przechodzisz do statystyk, wniosków z wielu partii i swoich debiutów."]],
   ins: [[q("#tab-content .ins-run:not(.hidden) button"), "Zacznij tutaj. Im więcej partii przeanalizujesz, tym celniejsze będą wskazówki."],
     [q("#tab-content .sub-seg"), "„Twoja gra” pokazuje powtarzające się błędy, a „Wyniki”: kiedy i z kim wygrywasz."]],
@@ -17,7 +17,7 @@ const TIPS = {
     [q("#tab-content .tree-pos"), "To Twoje drzewko debiutów. Stuknij ruch, żeby zobaczyć, jak Ci po nim idzie."]],
   viewer: [[q(".sf-panel.full .sf-boardwrap .board"), "Możesz tu przesunąć figurę i sprawdzić własny pomysł. Partia się nie zmieni."],
     [q(".sf-panel.full .sf-evalchart"), "Przesuń palcem po wykresie, a plansza przewinie całą partię."],
-    [q('.sf-panel.full .sf-ptabs, .sf-panel.full [data-nav="err"]:not(:disabled)'), () => (document.querySelector(".sf-panel.full .sf-ptabs")?.offsetParent ? "Tu przełączasz opis ruchu i podsumowanie z listą ruchów." : "Ten przycisk przeskakuje od razu do Twojego następnego błędu.")]],
+    [q(".sf-panel.full .sf-ptabs"), "Tu przełączasz opis ruchu i podsumowanie z listą ruchów."]],
   film: [[q(".rp .rp-ctl"), "Strzałki skaczą między ważnymi ruchami. Stuknięcie w planszę zatrzymuje film."]],
 };
 

@@ -71,14 +71,14 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .metric { border: none; }
 
 /* ---------- drewniane klawisze ---------- */
-[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle), [data-theme="wood"] :is(#to-top, #rival-change) {
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-levels button, .more, .os-full, .gp-toggle), [data-theme="wood"] :is(#to-top, #rival-change) {
   padding-bottom: 6px; border: none; border-radius: 6px; background: var(--klawisz); color: var(--na-klawiszu); font-family: var(--druk); font-weight: 700;
   box-shadow: inset 0 1px 0 var(--polysk), inset 0 -4px 0 var(--kant), 0 2px 4px rgba(20, 8, 2, .35); transition: transform .06s, box-shadow .06s;
 }
 [data-theme="wood"] :is(button.primary, .open-analysis, .os-full, .tr-bar .primary) { background: var(--zloto); box-shadow: inset 0 1px 0 var(--polysk), inset 0 -4px 0 var(--kant-zloto), 0 2px 4px rgba(20, 8, 2, .35); font-size: 1.15rem; }
-[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--kant), 0 1px 1px rgba(20, 8, 2, .35); }
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-levels button, .more, .os-full, .gp-toggle):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--kant), 0 1px 1px rgba(20, 8, 2, .35); }
 [data-theme="wood"] :is(.seg button.on, .toggle.on, .bf-bar button.on, .sf-levels button.on, .gp-toggle.on) { padding-top: 6px; background: var(--wcisniety); color: #1d0e06; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .5); }
-[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):disabled { opacity: .55; }
+[data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-levels button, .more, .os-full, .gp-toggle):disabled { opacity: .55; }
 [data-theme="wood"] :is(.recent button, .seg.small button, .bf-bar button, .ins-ex button, .month-pick button, .month-pick select) { min-height: 44px; }
 [data-theme="wood"] .month-pick button { min-width: 44px; }
 [data-theme="wood"] .start-card #start-btn { min-height: 56px; font-size: 1.3rem; }
@@ -112,10 +112,10 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] #elo-cards .trend.down { color: #7d1c0c; }
 [data-theme="wood"] #elo-cards .value { margin: 5px 0 4px; font: 400 1.95rem/1 "Zegar", var(--druk); white-space: nowrap; }
 /* W „Analizie” i „Debiutach” zegar jest niski: lista partii i plansza są wyżej, a trend i rekord widać w Statystykach. */
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards { padding: 9px 12px; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards :is(.sub, .ui) { display: none; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .value { margin: 0; font-size: 1.3rem; }
+[data-theme="wood"] #results #elo-cards { padding: 9px 12px; }
+[data-theme="wood"] #results #elo-cards :is(.sub, .ui) { display: none; }
+[data-theme="wood"] #results #elo-cards .metric { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; }
+[data-theme="wood"] #results #elo-cards .value { margin: 0; font-size: 1.3rem; }
 @media (max-width: 385px) { [data-theme="wood"] #elo-cards .label .ui { display: none; } [data-theme="wood"] #elo-cards .value { font-size: 1.75rem; } }
 @media (min-width: 761px) { [data-theme="wood"] .view-row, [data-theme="wood"] #elo-cards { max-width: 620px; } [data-theme="wood"] .view-row { margin-right: 0; padding-right: 36px; } }
 
@@ -235,7 +235,6 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .sf-mate { background: var(--loss); }
 @media (max-width: 760px) {
   [data-theme="wood"] .sf-panel.full .sf-fullhead { margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
-  [data-theme="wood"] .sf-panel.full > .sf-evalchart { margin: 0 0 6px; border-radius: 0 0 6px 6px; box-shadow: none; }
   [data-theme="wood"] .sf-panel.full .sf-boardwrap { margin: 0 -8px; width: auto; padding: 0 8px; background: var(--orzech), var(--ciemny); }
   [data-theme="wood"] .sf-panel.full .sf-boardwrap .bd { background: var(--plansza) 0 0 / 100% 100% padding-box; }
   [data-theme="wood"] .sf-panel.full .sf-ptabs { background: var(--card); border-bottom-color: var(--grid); }
@@ -314,8 +313,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 @media (prefers-reduced-motion: reduce) { [data-theme="wood"] button { transition: none; } }
 @media (min-width: 761px) { [data-theme="wood"] .sf-panel.full .sf-fullhead { padding-left: 14px; padding-right: 8px; border-radius: 6px; } }
 /* Pola dotyku */
-[data-theme="wood"] :is(.sf-tools button, .sf-batch-head select) { min-height: 44px; }
-[data-theme="wood"] .mv { min-height: 36px; }
+[data-theme="wood"] .sf-batch-head select { min-height: 44px; }
 
 /* ---------- podsumowanie partii: zegar z dwoma wyświetlaczami, na nich celność ---------- */
 [data-theme="wood"] .rc-clock { padding: 10px; border-radius: 10px; background: var(--orzech), var(--ciemny); box-shadow: 0 2px 5px rgba(20, 8, 2, .4), inset 0 1px 0 rgba(255, 220, 170, .35); }
@@ -402,10 +400,9 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .gc-sf:not(.done) { background: none; box-shadow: none; color: #7a3614; padding-bottom: 2px; font-size: 1rem; }
 [data-theme="wood"] .gc-sf:not(.done):not(:disabled)::after { content: " ›"; }
 @media (hover: hover) { [data-theme="wood"] .gc-sf:not(.done):hover { background: color-mix(in srgb, var(--klawisz) 70%, transparent); } }
-[data-theme="wood"] :is(.vh b, .vh em, .punish-cta b, .punish-end b) { font-family: var(--druk); }
+[data-theme="wood"] :is(.vh b, .vh em, .punish-end b) { font-family: var(--druk); }
 [data-theme="wood"] :is(.vh b, .vh em) { font-size: 1.4rem; }
 @media (max-width: 760px) { [data-theme="wood"] .sf-brief :is(.vh b, .vh em) { font-size: 1.28rem; } }
-[data-theme="wood"] .punish-cta { border: none; background: #f0c9a4; box-shadow: inset 0 -4px 0 #c0693f, 0 2px 3px rgba(40, 18, 2, .4); padding-bottom: 10px; }
 [data-theme="wood"] .kn { background: var(--orzech), var(--ciemny); }
 [data-theme="wood"] .kn-lcd { background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 700 1.1rem/1.2 var(--druk); }
 [data-theme="wood"] .kn-bd i.on { background: var(--zloto); }
@@ -418,10 +415,10 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 @keyframes krolWstaje { from { transform: translateY(9px) rotate(-82deg); } }
 [data-theme="wood"] #elo-cards .elo-d { right: 7px; top: 34px; bottom: auto; font-family: var(--druk); color: #1c4a20; }
 [data-theme="wood"] #elo-cards .elo-d.down { color: #7d1c0c; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .elo-d { top: -10px; right: -4px; bottom: auto; padding: 1px 6px; border-radius: 4px; background: #fff3d9; box-shadow: var(--cien); }
+[data-theme="wood"] #results #elo-cards .elo-d { top: -10px; right: -4px; bottom: auto; padding: 1px 6px; border-radius: 4px; background: #fff3d9; box-shadow: var(--cien); }
 /* Zegar ma ten sam rozmiar dla jednej osoby i dla dwóch (Moja analiza i Porównanie). */
 [data-theme="wood"] #elo-cards .metric { box-sizing: border-box; height: 90px; }
-[data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .metric { height: 32px; }
+[data-theme="wood"] #results #elo-cards .metric { height: 32px; }
 [data-theme="wood"] .seg.sub-seg { padding: 4px; border-radius: 8px; background: var(--rowek); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
 [data-theme="wood"] .seg.sub-seg button { min-height: 42px; border-radius: 5px; background: none; box-shadow: none; color: #46260f; font-size: 1.05rem; padding: 4px 6px; }
 [data-theme="wood"] .seg.sub-seg button.on { padding: 4px 6px 8px; background: var(--klawisz); color: var(--na-klawiszu); box-shadow: inset 0 1px 0 var(--polysk), inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); }
@@ -485,3 +482,16 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] :is(.vh b, .vh em) { color: color-mix(in srgb, var(--k) 72%, #1d0e06); }
 /* Pełna analiza ma klasę .card: na całym ekranie bez jej ramki i zaokrąglonych rogów. */
 [data-theme="wood"] .sf-panel.full { border: none; border-radius: 0; box-shadow: none; }
+[data-theme="wood"] .best-mini.punish-cta { background: var(--zloto); color: #24130a; box-shadow: inset 0 1px 0 var(--polysk), inset 0 -3px 0 var(--kant-zloto); }
+/* Telefon w pionie: plansza bez ramy, na całą szerokość, więc współrzędne są w rogach pól. */
+@media (max-width: 760px) and (orientation: portrait) {
+  [data-theme="wood"] .sf-panel.full > .sf-evalchart { margin: 0 -8px; border-radius: 0; box-shadow: none; }
+  [data-theme="wood"] .sf-panel.full .sf-boardwrap { padding: 0; }
+  [data-theme="wood"] .sf-panel .sf-boardwrap .evalbar { margin: 0; box-shadow: none; }
+  [data-theme="wood"] .sf-panel.full .bd .sq :is(.cr, .cf) { display: block; width: auto; height: auto; font-size: 11px; }
+  [data-theme="wood"] .sf-panel.full .bd .sq .cr { left: 3px; top: 3px; }
+  [data-theme="wood"] .sf-panel.full .bd .sq .cf { right: 3px; bottom: 2px; }
+  [data-theme="wood"] .sf-panel.full .bd .sq.l :is(.cr, .cf) { color: var(--sq-dark); }
+  [data-theme="wood"] .sf-panel.full .bd .sq.d :is(.cr, .cf) { color: var(--sq-light); }
+}
+@media (max-width: 760px) { [data-theme="wood"] .gc-side :is(.gc-sf, .gc-sf.done) { min-height: 34px; padding-top: 0; } }

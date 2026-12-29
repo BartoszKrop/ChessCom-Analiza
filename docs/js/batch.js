@@ -112,7 +112,7 @@ function insightRows(pats, prev = []) {
   }).join("");
 }
 
-// Grube błędy razem z przeoczonymi matami (tak samo jak w tabeli faz).
+// Poważne błędy razem z przeoczonymi matami (tak samo jak w tabeli faz).
 export const bigErrors = (res) => (res.blunders || 0) + (res.counts?.mate || 0);
 
 // Celność wg debiutu (z analizy silnika): debiuty z co najmniej 3 partiami, od najsłabszego, najwyżej 6.
@@ -129,7 +129,7 @@ function openingRows(rs) {
   return [...by].filter(([, e]) => e.n >= 3).map(([k, e]) => ({ k, e, acc: r1(e.acc / e.n) }))
     .sort((a, b) => a.acc - b.acc).slice(0, 6)
     .map(({ k, e, acc }) => ({ icon: "📖", g: "Debiuty", label: tOpening(k, state.opLang), m: acc, up: 1, val: `${Math.round(acc)}%`, bars: [{ l: "celność", v: Math.round(acc) }],
-      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${num(r1(e.bl / e.n))} grubych błędów, ${num(r1(e.mi / e.n))} błędów. Debiuty z co najmniej 3 partiami, od najsłabszej celności.` }));
+      text: `${e.n} partii (W ${e.w} / R ${e.d} / P ${e.l}). Średnio na partię: ${num(r1(e.bl / e.n))} poważnych błędów, ${num(r1(e.mi / e.n))} błędów. Debiuty z co najmniej 3 partiami, od najsłabszej celności.` }));
 }
 
 // Minimalna liczba Twoich ruchów, żeby partia liczyła się do analiz zbiorczych, i minimalna liczba partii poprzedniego miesiąca do trendu.
@@ -199,7 +199,7 @@ function renderBatchBody(out, results, eng, prevResults = [], spotResults = resu
   const avg = (f) => Math.round((rs.reduce((s, x) => s + f(x), 0) / n) * 10) / 10;
   out.insertAdjacentHTML("beforeend", `<div class="metrics${month ? " strip" : ""}">
     ${month ? "" : metric("Partie", n)}${metric(month ? "Celność" : "Średnia celność", `${num(avg((x) => x.res.accuracy))}%`, `rywale ${num(avg((x) => x.res.accuracyOpp))}%`)}
-    ${metric(month ? "Grube / partię" : "Grube błędy / partię", num(avg((x) => bigErrors(x.res))), `rywale ${num(avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0)))}`)}${metric("Błędy / partię", num(avg((x) => x.res.mistakes)), `rywale ${num(avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0)))}`)}</div>`);
+    ${metric(month ? "Poważne / partię" : "Poważne błędy / partię", num(avg((x) => bigErrors(x.res))), `rywale ${num(avg((x) => (x.res.countsOpp?.blunder || 0) + (x.res.countsOpp?.mate || 0)))}`)}${metric("Błędy / partię", num(avg((x) => x.res.mistakes)), `rywale ${num(avg((x) => (x.res.countsOpp?.mistake || 0) + (x.res.countsOpp?.miss || 0)))}`)}</div>`);
   if (skipped) info(out, `Pominięto ${skipped} ${skipped === 1 ? "partię" : skipped < 5 ? "partie" : "partii"} z mniej niż ${MIN_OWN} Twoimi ruchami (porzucone lub szybko zakończone).`);
 
   if (month) renderHabits(out, spotResults.filter(enoughMoves));

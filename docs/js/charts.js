@@ -179,11 +179,13 @@ function runLine(box, traces) {
 }
 
 // Jeden wykres rankingu z przełącznikiem trybu. modes: tryby z partiami, od najczęściej granego; traces(tryb) daje linie.
+// Linia rankingu rysuje się tylko za pierwszym razem; po powrocie do trybu jest już gotowa.
+const drawn = new Set();
 export function eloByMode(parent, modes, traces) {
   if (!modes.length) return;
   parent.insertAdjacentHTML("beforeend", `<h3>Ranking${modes.length > 1 ? "" : ` ${modes[0]}`}</h3>${modes.length > 1 ? `<div class="f-seg elo-seg" role="group" aria-label="Tryb gry">${modes.map((m, i) => `<button type="button" data-v="${m}" aria-pressed="${!i}"${i ? "" : ' class="on"'}>${MODE_ICON[m] || ""}<span>${m}</span></button>`).join("")}</div>` : ""}`);
   const seg = parent.querySelector(".elo-seg"), box = chartBox(parent);
-  const draw = (m) => { const t = traces(m); return plot(box, t, { ...eloLayout(), annotations: records(t) }).then(() => runLine(box, t)); };
+  const draw = (m) => { const t = traces(m); return plot(box, t, { ...eloLayout(), annotations: records(t) }).then(() => { const key = `${m}|${t.filter((x) => x.name).map((x) => x.name)}`; if (!drawn.has(key)) { drawn.add(key); runLine(box, t); } }); };
   seg?.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.classList.contains("on")) return;

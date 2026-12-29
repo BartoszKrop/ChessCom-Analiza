@@ -1,7 +1,8 @@
 """Odcienie motywu „Drewno”: python3 tools/odcienie.py (wymaga Pillow i numpy).
 
-Z kolorów i tekstur domyślnego drewna (docs/css/wood.css, docs/css/wood/) robi docs/css/odcienie.css
-i przebarwione tekstury. Nowy odcień: dopisz go w ODCIENIE i w SHADES (docs/js/shell.js).
+Z kolorów i tekstur miodu (MIOD, docs/css/wood/miod-*.webp) robi docs/css/odcienie.css, przebarwione tekstury
+odcieni i tekstury domyślnego karmelu (karmel-*; jego kolory są w wood.css).
+Nowy odcień: dopisz go w ODCIENIE i w SHADES (docs/js/shell.js).
 h, s, l: przesunięcie barwy i mnożniki nasycenia i jasności; blat, orzech: średni kolor tekstur; jasne, ciemne: pola planszy.
 """
 import colorsys
@@ -18,9 +19,27 @@ ODCIENIE = {
     "wisnia": dict(h=-6, s=.8, l=.99, blat="#dcae84", orzech="#4a1a14", jasne="#ecc7a2", ciemne="#92482f"),
     "sukno": dict(h=2, s=.85, l=1.02, blat="#e0c08e", orzech="#1f3b2d", jasne="#ead3a4", ciemne="#5f7f56"),
 }
-# Zmienne, które zostają bez zmian: tekst, wyniki i oznaczenia błędów mają znaczyć to samo w każdym odcieniu.
-STALE = {"--text", "--accent", "--muted", "--win", "--draw", "--loss", "--mistake", "--inacc", "--p1", "--p2", "--lcd", "--na-lcd",
-         "--na-klawiszu", "--na-ciemnym", "--sq-light", "--sq-dark", "--ciemny"}
+KARMEL = dict(blat="#cd9c66", orzech="#7d4b2a", jasne="#e6bf8a", ciemne="#96582f")
+MIOD = {
+    "--bg": "#e3bd84",
+    "--card": "#f7e6c8",
+    "--grid": "#d9b586",
+    "--border": "#d9b586",
+    "--klawisz": "#f6d5a1",
+    "--zloto": "#e09b49",
+    "--kant": "#9c5d30",
+    "--wcisniety": "#c48e56",
+    "--pole": "#f0d5a6",
+    "--rowek": "#d2a770",
+    "--obrys": "#7a5029",
+    "--kant-zloto": "#8c4c1b",
+    "--jasny": "#fdf2dc",
+    "--jasny2": "#fbeed6",
+    "--najechany": "#efd5a8",
+    "--pasek": "#ecd0a3",
+    "--wyrozniony": "#fdf1d8",
+    "--tor": "#dcb98a",
+}
 
 
 def rgb(h):
@@ -47,20 +66,26 @@ def zapisz(a, nazwa):
     Image.fromarray(a.astype("uint8")).save(CSS / f"wood/{nazwa}.webp", quality=86, method=6)
 
 
-blok = (CSS / "wood.css").read_text().split('[data-theme="wood"] {', 1)[1].split("\n}", 1)[0]
-kolory = [(n, k) for n, k in re.findall(r"(--[\w-]+): (#[0-9a-f]{6});", blok) if n not in STALE]
-out = ["/* Odcienie motywu „Drewno”. Wygenerowane przez tools/odcienie.py: nie edytuj ręcznie. */"]
-for nazwa, o in ODCIENIE.items():
-    zapisz(zabarw(tekstura("klon"), o["blat"]), f"{nazwa}-blat")
-    zapisz(zabarw(tekstura("orzech"), o["orzech"]), f"{nazwa}-rama")
-    p = tekstura("plansza").copy()
+def tekstury(o, blat, rama, plansza):
+    zapisz(zabarw(tekstura("miod-blat"), o["blat"]), blat)
+    zapisz(zabarw(tekstura("miod-rama"), o["orzech"]), rama)
+    p = tekstura("miod-plansza").copy()
     h, w = p.shape[:2]
     for r in range(8):
         for c in range(8):
             pole = np.s_[r * h // 8:(r + 1) * h // 8, c * w // 8:(c + 1) * w // 8]
             p[pole] = zabarw(p[pole], o["jasne"] if (r + c) % 2 == 0 else o["ciemne"])
-    zapisz(p, f"{nazwa}-plansza")
-    zm = "; ".join(f"{n}: {przesun(k, o)}" for n, k in kolory)
+    zapisz(p, plansza)
+
+
+tekstury(KARMEL, "karmel-blat", "karmel-rama", "karmel-plansza")
+out = ["/* Odcienie motywu „Drewno”. Wygenerowane przez tools/odcienie.py: nie edytuj ręcznie. */"]
+for nazwa, o in {"miod": None, **ODCIENIE}.items():
+    if o:
+        tekstury(o, f"{nazwa}-blat", f"{nazwa}-rama", f"{nazwa}-plansza")
+    else:
+        o = dict(h=0, s=1, l=1, orzech="#442312", jasne="#e6c28c", ciemne="#a3633a")
+    zm = "; ".join(f"{n}: {przesun(k, o)}" for n, k in MIOD.items())
     ja = f'[data-theme="wood"][data-wood="{nazwa}"]'
     out.append(f"""
 {ja} {{

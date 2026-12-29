@@ -31,7 +31,7 @@ const svgImage = (svg) => new Promise((ok, no) => {
 async function painter(clip, { me, opp, title, result, sub }) {
   const kinds = [...new Set(clip.kinds)];
   const codes = ["P", "N", "B", "R", "Q", "K"].flatMap((k) => [`w${k}`, `b${k}`]);
-  const [orzech, plansza, pc, icons] = await Promise.all([WOOD("orzech"), WOOD("plansza"), pieces(codes), Promise.all(kinds.map((k) => svgImage(ICON[k]))), document.fonts.load('40px "Zegar"', "0123456789:,+").catch(() => {})]);
+  const [orzech, plansza, pc, icons] = await Promise.all([WOOD("karmel-rama"), WOOD("karmel-plansza"), pieces(codes), Promise.all(kinds.map((k) => svgImage(ICON[k]))), document.fonts.load('40px "Zegar"', "0123456789:,+").catch(() => {})]);
   const men = new Map([...pc].map(([k, img]) => [k, stamp(C * 1.5, C * 1.5, (x) => x.drawImage(img, 0, 0, C * 1.5, C * 1.5))]));
   const marks = new Map(kinds.map((k, i) => [k, stamp(120, 120, (x) => {
     x.beginPath(); x.arc(60, 60, 58, 0, 7); x.fillStyle = k === "brilliant" ? "#ffcf5c" : "#fff3d9"; x.fill();

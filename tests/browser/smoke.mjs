@@ -443,7 +443,7 @@ await view("odcienie", async () => {
   await click("#settings-btn")();
   const seen = new Set();
   for (const b of await page.locator("#wood-shade button").all()) { await b.click(); seen.add(await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return s.getPropertyValue("--bg") + s.getPropertyValue("--blat"); })); }
-  if (seen.size !== 5) throw new Error(`różnych odcieni jest ${seen.size}`);
+  if (seen.size !== 6) throw new Error(`różnych odcieni jest ${seen.size}`);
   await click('#wood-shade [data-wood="dab"]')();
   if ((await page.evaluate(() => localStorage.getItem("wood"))) !== "dab") throw new Error("wybór się nie zapisał");
 }, "#wood-shade button[aria-pressed=true]");

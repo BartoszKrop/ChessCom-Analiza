@@ -66,6 +66,7 @@ const context = await browser.newContext({ locale: "pl-PL", timezoneId: "Europe/
 await context.addInitScript((t) => { if (t) localStorage.setItem("theme2", t); localStorage.setItem("installDismissed", "1"); localStorage.setItem("tips", localStorage.getItem("tips") ?? "off"); }, theme);
 let extra = 0;
 await context.route(/https:\/\//, (route) => {
+  if (/\/stats/.test(route.request().url())) return route.fulfill({ json: {}, headers: { "Access-Control-Allow-Origin": "*" } });
   const m = route.request().url().match(/api\.chess\.com\/pub\/player\/([^/]+)(\/games\/([^?]+))?(\?.*)?$/);
   if (!m) return route.abort();
   const user = m[1], games = makeGames(user, user === RIVAL ? 20 : 45, user === RIVAL ? 2 : 0);
@@ -244,6 +245,11 @@ await view("dociagniecie-zostawia-filtry", async () => {
   if ((await page.locator("#a-list:visible .game-card").count()) < before) throw new Error("lista po dociągnięciu jest krótsza");
   await page.fill("#a-opp:visible", "");
 }, "#a-list .game-card");
+await view("odswiez-mowi-co-znalazl", async () => {
+  await page.waitForTimeout(500);
+  await click("#refresh-btn")();
+  await page.waitForFunction(() => /Nic nowego/.test(document.querySelector("#toast").textContent) && /sprawdzono \d/.test(document.querySelector("#player-sub").textContent) && !document.querySelector("#refresh-btn.busy"));
+}, "#player-sub");
 await view("spozniona-partia-sama-dochodzi", async () => {
   await page.waitForTimeout(500);
   await click("#refresh-btn")(); // Chess.com jeszcze nie ma tej partii

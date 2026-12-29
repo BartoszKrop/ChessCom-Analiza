@@ -77,6 +77,15 @@ function tabStatsAll(el, parts, args) {
   parts[cur](el, ...args);
 }
 
+// Podpis pod nickiem: ile partii i kiedy ostatnio udało się zapytać o nowe.
+export function renderSub() {
+  const d = state.data;
+  if (!d) return;
+  const cmp = state.view === "compare" && state.rival;
+  $("#player-sub").textContent = cmp ? `kontra ${state.rival.name}` : state.checking ? "Sprawdzam nowe partie…"
+    : state.checked ? `${plGames(d.games.length)} · sprawdzono ${state.checked}` : `${d.platforms.join(" + ")} · ${plGames(d.games.length)}`;
+}
+
 // Nagłówek wyników: nick, awatar, kafelki rankingu.
 export function renderHeader() {
   const d = state.data;
@@ -89,7 +98,7 @@ export function renderHeader() {
   av.onerror = () => pic(false);
   if (d.profile.avatar) av.src = d.profile.avatar;
   pic(!!d.profile.avatar);
-  $("#player-sub").textContent = state.view === "compare" && state.rival ? `kontra ${state.rival.name}` : `${d.platforms.join(" + ")} · ${plGames(d.games.length)}`;
+  renderSub();
   document.querySelectorAll("#view [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === state.view));
 
   const cmp = state.view === "compare";

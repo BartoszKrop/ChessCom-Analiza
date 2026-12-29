@@ -24,12 +24,14 @@ function db() {
         };
         req.onsuccess = () => {
           const d = req.result;
+          d.onclose = () => { dbPromise = null; }; // iPhone zamyka bazę uśpionej aplikacji: następnym razem otwieramy ją od nowa
           d.onversionchange = () => d.close(); // nie blokuj nowszej wersji strony w innej karcie
           resolve(d);
         };
         req.onerror = () => resolve(null);
         req.onblocked = () => resolve(null); // stara karta trzyma bazę: działamy bez cache
-        setTimeout(() => resolve(null), 3000);
+        const slow = setTimeout(() => { resolve(null); setTimeout(() => { dbPromise = null; }, 15000); }, 3000); // za chwilę spróbujemy znowu
+        req.addEventListener("success", () => clearTimeout(slow));
       } catch {
         resolve(null); // np. tryb prywatny: działamy bez cache
       }
@@ -38,34 +40,44 @@ function db() {
   return dbPromise;
 }
 
-export async function cacheGet(key) {
-  const d = await db();
-  if (!d) return undefined;
-  return new Promise((resolve) => {
-    const req = d.transaction("months").objectStore("months").get(key);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(undefined);
-  });
+// Odczyt z limitem czasu. Na iPhonie baza po uśpieniu aplikacji potrafi nie odpowiadać albo rzucać błędem: wtedy otwieramy ją
+// jeszcze raz, a gdy i to nie pomaga, działamy bez pamięci. Pamięć nigdy nie może zatrzymać pytania o nowe partie.
+async function readDb(ms, empty, run) {
+  for (let i = 0; i < 2; i++) {
+    const d = await db();
+    if (!d) return empty;
+    const dead = {};
+    const out = await new Promise((resolve) => {
+      const timer = setTimeout(resolve, ms, dead);
+      try { run(d, (v) => { clearTimeout(timer); resolve(v); }); } catch { clearTimeout(timer); resolve(dead); }
+    });
+    if (out !== dead) return out;
+    dbPromise = null;
+    try { d.close(); } catch { /* i tak nieczynna */ }
+  }
+  return empty;
 }
 
+export const cacheGet = (key, ms = 4000) => readDb(ms, undefined, (d, done) => {
+  const req = d.transaction("months").objectStore("months").get(key);
+  req.onsuccess = () => done(req.result);
+  req.onerror = () => done(undefined);
+});
+
 // Wiele zapisów naraz w jednej transakcji (historia gracza to często kilkadziesiąt miesięcy).
-async function cacheGetMany(keys) {
-  const d = await db();
-  if (!d) return keys.map(() => undefined);
-  return new Promise((resolve) => {
-    const out = new Array(keys.length), tx = d.transaction("months"), st = tx.objectStore("months");
+const cacheGetMany = (keys) => readDb(10000, [], (d, done) => {
+  const out = new Array(keys.length), tx = d.transaction("months"), st = tx.objectStore("months");
     keys.forEach((k, i) => { const req = st.get(k); req.onsuccess = () => { out[i] = req.result; }; });
-    tx.oncomplete = () => resolve(out);
-    tx.onerror = tx.onabort = () => resolve(out);
-  });
-}
+    tx.oncomplete = () => done(out);
+    tx.onerror = tx.onabort = () => done(out);
+});
 
 export async function cacheSet(key, value) {
   const d = await db();
   if (!d) return;
   try {
     d.transaction("months", "readwrite").objectStore("months").put(value, key);
-  } catch { /* brak miejsca itp. – trudno */ }
+  } catch { dbPromise = null; /* zamknięta baza albo brak miejsca: następnym razem otwieramy od nowa */ }
 }
 
 // Prosimy przeglądarkę, żeby nie usuwała zapisanych analiz przy braku miejsca albo po dłuższej przerwie. Może odmówić.
@@ -169,7 +181,8 @@ function warmLatest(user) {
 
 async function loadOpenMonth(url, user) {
   const key = `cur|${url}|${user.toLowerCase()}`;
-  const rows = joinGames(await cacheGet(key), await chesscomMonth(url, user, true));
+  const [old, now] = await Promise.all([cacheGet(key, 1500), chesscomMonth(url, user, true)]); // sieć nie czeka na pamięć
+  const rows = joinGames(old, now);
   if (rows.length) cacheSet(key, rows);
   return rows;
 }
@@ -177,10 +190,10 @@ async function loadOpenMonth(url, user) {
 // Bieżący miesiąc Chess.com oddaje z kopii na serwerze pośrednim (Cloudflare), która bywa starsza o kilka minut, a „no-cache”
 // tylko porównuje się z tą kopią. Znacznik czasu w adresie omija ją; zmienia się co 5 s, żeby nie pytać na próżno.
 const FRESH_MS = 5000;
-const freshUrl = (url) => `${url}?t=${Math.floor(Date.now() / FRESH_MS)}`;
+const freshUrl = (url, t) => `${url}?t=${t || Math.floor(Date.now() / FRESH_MS)}`;
 
-async function chesscomMonth(url, user, fresh = false) {
-  const res = await get(fresh ? freshUrl(url) : url, fresh ? { cache: "no-store" } : {}, fresh ? LIMIT_MS : MONTH_LIMIT_MS);
+async function chesscomMonth(url, user, fresh = false, t = 0) {
+  const res = await get(fresh ? freshUrl(url, t) : url, fresh ? { cache: "no-store" } : {}, fresh ? LIMIT_MS : MONTH_LIMIT_MS);
   if (fresh && res.status === 404) return []; // w tym miesiącu nie ma jeszcze żadnej partii
   if (!res.ok) throw new ApiError(`Chess.com zwrócił błąd ${res.status} dla archiwum ${url.split("/").slice(-2).join("/")}.`);
   const data = await res.json().catch(() => { throw new ApiError("Połączenie przerwane. Spróbuj ponownie."); });
@@ -240,6 +253,17 @@ async function fetchChesscom(user, onProgress, { onLatest, onFirst, stop } = {})
   await Promise.all(Array.from({ length: CHESSCOM_WORKERS }, worker));
   cacheSet(`cc|${user.toLowerCase()}`, { profile: prof, archives, fetchedAt: Date.now() });
   return { profile: prof, games: months.flat() };
+}
+
+// Przycisk „Odśwież”: prosto z Chess.com, bez pamięci telefonu i bez czekania na inne zapytania. Oddaje partie z otwartych
+// miesięcy i czas ostatniej partii rankingowej ze statystyk (te bywają nowsze niż lista partii).
+export async function checkNow(user) {
+  user = user.trim();
+  const t = Date.now();
+  const last = get(`${CC}${encodeURIComponent(user.toLowerCase())}/stats?t=${t}`, { cache: "no-store" }, LIMIT_MS)
+    .then((r) => r.json()).then((s) => Math.max(0, ...["chess_rapid", "chess_blitz", "chess_bullet"].map((k) => s[k]?.last?.date || 0))).catch(() => 0);
+  const rows = (await Promise.all(openMonths(user).map((u) => chesscomMonth(u, user, true, t)))).flat();
+  return { games: finish({ games: rows }).games, last: await last };
 }
 
 // Same partie z otwartych miesięcy: jedno lekkie zapytanie, gdy czekamy, aż Chess.com opublikuje nową partię.

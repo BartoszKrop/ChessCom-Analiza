@@ -80,12 +80,12 @@ export const state = {
   nextSfDepth: null, // głębokość następnej otwieranej analizy
   nextSfPly: 0, // przykład przy wzorcu: otwórz analizę od razu na tym ruchu
 };
-export function toast(text) {
+export function toast(text, ms = 2200) {
   const t = $("#toast");
   t.textContent = text;
   t.classList.remove("hidden");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.add("hidden"), 2200);
+  toast.timer = setTimeout(() => t.classList.add("hidden"), ms);
 }
 
 export const isNarrow = () => bottomNav(); // jeden próg telefonu (760 px), jak w style.css

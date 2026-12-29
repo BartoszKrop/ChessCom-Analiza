@@ -1719,3 +1719,9 @@ body:has(#results:not(.hidden))::before { content: ""; position: fixed; inset: 0
 .gc-side .gc-sf.done .bdg { margin: 0; font-size: .78rem; }
 .gc-side:has(.gc-sf.done) { gap: 2px; }
 .gc-side .gc-sf.done { margin-bottom: 2px; }
+
+/* Odświeżanie: strzałka kręci się, dopóki trwa pytanie o nowe partie. */
+#refresh-btn { min-width: 44px; min-height: 44px; }
+#refresh-btn svg { transition: transform .2s; }
+#refresh-btn.busy svg { animation: obrot .8s linear infinite; }
+@keyframes obrot { to { transform: rotate(360deg); } }

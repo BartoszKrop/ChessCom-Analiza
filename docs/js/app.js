@@ -11,7 +11,7 @@ import { decodeShare, decodeFilm, parseShort, SHARE_PREFIX, SHORT_PREFIX, FILM_P
 import { resultOf } from "./replay-data.js";
 import { watchGame } from "./viewer.js";
 import { Chess } from "../vendor/chess.js";
-import { setScope, startAnalysis, sync, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync, lastTouch } from "./session.js";
+import { setScope, startAnalysis, sync, refreshNow, changePlayer, loadRival, readFilters, resetFilters, pickChip, setPreset, markPreset, renderRecent, getRecent, lastSync, lastTouch } from "./session.js";
 import { cachedPlayer, fetchShared } from "./api.js";
 import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
@@ -84,7 +84,7 @@ async function init() {
 
   document.querySelectorAll("#scope button").forEach((b) => b.addEventListener("click", () => setScope(b.dataset.scope)));
   $("#start-form").addEventListener("submit", startAnalysis);
-  $("#refresh-btn").addEventListener("click", () => sync());
+  $("#refresh-btn").addEventListener("click", () => refreshNow());
   $("#change-btn").addEventListener("click", changePlayer);
   $("#rival-form").addEventListener("submit", loadRival);
   document.querySelectorAll("#view [data-view]").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; state.tab = null; renderResults(); }));

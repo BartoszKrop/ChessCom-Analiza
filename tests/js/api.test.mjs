@@ -98,3 +98,16 @@ test("zapytanie bez odpowiedzi jest przerywane i ponawiane", async (t) => {
   assert.equal(out?.length, 1);
   assert.equal(n, 2);
 });
+
+test("zawieszona pamięć telefonu nie zatrzymuje pytania o nowe partie", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: T("2026-12-27T17:00:00Z") });
+  const db = { transaction: () => ({ objectStore: () => ({ get: () => ({}), put: () => ({}) }) }), close() {} }; // nigdy nie odpowiada
+  globalThis.indexedDB = { open: () => { const r = { result: db, addEventListener() {} }; setTimeout(() => r.onsuccess(), 0); return r; } };
+  const api = await import("../../docs/js/api.js?zawieszona");
+  mock({ "ja/games/2026/12": { games: [game(3, "2026-12-27T16:58:00Z")] }, "ja/stats": { chess_blitz: { last: { date: T("2026-12-27T16:59:00Z") / 1000 } } } });
+  assert.equal((await api.fetchLatest("Ja")).length, 1);
+  const now = await api.checkNow("Ja");
+  assert.equal(now.games.length, 1);
+  assert.equal(now.last, T("2026-12-27T16:59:00Z") / 1000);
+  delete globalThis.indexedDB;
+});

@@ -2,11 +2,11 @@
 import { knightLoader } from "./loader.js";
 import { eloRun, eloValues } from "./polish.js";
 import { store, $, esc, state, toast, plGames } from "./ui.js";
-import { fetchPlayer, fetchLatest, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
+import { fetchPlayer, fetchLatest, checkNow, ApiError, PlayerNotFound, cachedPlayer } from "./api.js";
 import { addLocalTime } from "./parse.js";
 import { filterGames } from "./stats.js";
 import { nextWait } from "./watch.js";
-import { showResults, switchTab, renderResults, renderTab } from "./shell.js";
+import { showResults, switchTab, renderResults, renderTab, renderSub } from "./shell.js";
 
 export function getRecent() {
   try { return JSON.parse(store.get("recent", "[]")) || []; } catch { return []; }
@@ -95,6 +95,7 @@ function applyLoaded(a, b, [n1, p1], [n2, p2]) {
   history.replaceState(null, "", url);
   saveRecent({ scope: state.scope, user: n1, plat: p1, user2: state.scope === "single" ? "" : n2, plat2: p2 });
   resetFilters();
+  state.checked = "";
   showResults();
   lastSync = Date.now();
 }
@@ -184,6 +185,7 @@ function backfill(data, full) {
       redraw(oldMax);
     }
     lastSync = Date.now();
+    markChecked();
     watchNew(data);
   }, () => {
     if (state.data === data) showError($("#results-error"), "Nie udało się pobrać starszych partii. Odśwież, żeby dociągnąć resztę.");
@@ -209,8 +211,6 @@ let syncing = null; // { data, promise }: trwające pobieranie dla danego gracza
 export function sync({ silent = false } = {}) {
   if (!state.data) return null;
   if (syncing?.data === state.data) return syncing.promise;
-  const btn = $("#refresh-btn");
-  btn.disabled = true;
   if (!silent) showError($("#results-error"), null);
   const data = state.data, rival = state.rival;
   const prog = silent ? null : $("#progress2");
@@ -218,7 +218,7 @@ export function sync({ silent = false } = {}) {
     try {
       // Nowa partia trafia na ekran, gdy tylko przyjdzie bieżący miesiąc, bez czekania na resztę.
       let early = 0;
-      const jobs = [...data.sources.map(([u, p]) => () => load(u, p, prog, { onLatest: (games) => { early += addFresh(data, games); } })),
+      const jobs = [...data.sources.map(([u, p]) => () => load(u, p, prog, { onLatest: (games) => { early += addFresh(data, games); if (state.data === data) markChecked(); } })),
         ...(rival ? [() => load(rival.user, rival.plat, prog)] : [])];
       const parts = [];
       if (silent) parts.push(...await Promise.all(jobs.map((job) => job()))); // konta naraz; z paskiem postępu po kolei
@@ -227,13 +227,15 @@ export function sync({ silent = false } = {}) {
       if (state.data !== data) return; // w międzyczasie wybrano innego gracza
       const before = data.games.length + (state.rival?.games.length || 0), oldMax = dataRange()[1];
       const had = new Set(data.games.map((g) => g.link));
-      data.games = mergeGames(...parts.map((x) => x.games));
+      const all = mergeGames(...parts.map((x) => x.games)), links = new Set(all.map((g) => g.link));
+      data.games = mergeGames(all, data.games.filter((g) => g.link && !links.has(g.link))); // partia, która już była na liście, nie znika
       markFresh(data.games.filter((g) => g.link && !had.has(g.link)));
       if (r && state.rival === rival) rival.games = r;
       const added = data.games.length + (state.rival?.games.length || 0) - before;
       if (added > 0 || (!silent && !early)) applyNewGames(added, oldMax);
       if (added > 0) jumpToNew?.();
       lastSync = Date.now();
+      markChecked();
       watchNew(data);
     } catch (err) {
       if (state.data !== data) return;
@@ -241,7 +243,7 @@ export function sync({ silent = false } = {}) {
       else showError($("#results-error"), err);
       watchNew(data); // jedna nieudana próba nie kończy czekania na nową partię
     } finally {
-      if (syncing?.promise === promise) { syncing = null; btn.disabled = false; }
+      if (syncing?.promise === promise) syncing = null;
     }
   })();
   syncing = { data, promise };
@@ -249,6 +251,46 @@ export function sync({ silent = false } = {}) {
 }
 
 export let lastSync = 0;
+
+const hhmm = (d = new Date()) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+function markChecked() { state.checked = hhmm(); renderSub(); }
+
+// Przycisk „Odśwież”: pyta Chess.com od razu i niezależnie od tego, co dzieje się w tle, a na końcu mówi, co znalazł.
+let checking = null;
+export function refreshNow() {
+  const data = state.data;
+  if (!data || checking?.data === data) return checking?.promise;
+  const btn = $("#refresh-btn"), users = watched(data);
+  btn.classList.add("busy"); btn.setAttribute("aria-busy", "true");
+  state.checking = true; renderSub();
+  showError($("#results-error"), null);
+  const promise = (async () => {
+    try {
+      if (!users.length) { await sync(); return; } // samo Lichess: oddaje partie od razu
+      const got = await Promise.all(users.map(([u]) => checkNow(u)));
+      if (state.data !== data) return;
+      const games = got.flatMap((x) => x.games);
+      games.forEach(addLocalTime);
+      const added = addFresh(data, games);
+      markChecked();
+      if (!added) {
+        const newest = data.games.findLast?.((g) => g.platform === "Chess.com") || data.games.at(-1);
+        const last = Math.max(...got.map((x) => x.last));
+        toast(last > newest.endTs + 60 ? `Partii z ${hhmm(new Date(last * 1000))} Chess.com jeszcze nie udostępnił. Sprawdzam dalej` : `Nic nowego. Ostatnia: ${newest.opp}, ${hhmm(newest.date)}`, 5000);
+      }
+      sync({ silent: true }); // reszta w tle: drugie konto, rywal, zapis w pamięci
+    } catch (err) {
+      if (state.data === data) { showError($("#results-error"), err); watchNew(data); }
+    } finally {
+      if (checking?.promise === promise) checking = null;
+      state.checking = false;
+      btn.classList.remove("busy"); btn.removeAttribute("aria-busy");
+      renderSub();
+    }
+  })();
+  checking = { data, promise };
+  return promise;
+}
 
 // Chess.com publikuje partię z opóźnieniem (od kilku sekund do kilku minut), więc po każdym pobraniu pytamy jeszcze
 // jakiś czas o sam bieżący miesiąc. Lichess oddaje partie od razu. Ukryta aplikacja nie pyta; powrót zaczyna od nowa.
@@ -268,6 +310,7 @@ function watchNew(data, tries = 0) {
         if (state.data !== data) return;
         games.forEach(addLocalTime);
         addFresh(data, games);
+        markChecked();
       } catch { /* słaby zasięg: następna próba za chwilę */ }
     }
     if (state.data === data) watchNew(data, tries + 1);

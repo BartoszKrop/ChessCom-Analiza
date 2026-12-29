@@ -8,15 +8,15 @@
 
 [data-theme="wood"] {
   color-scheme: light;
-  --bg: #e3bd84; --card: #f7e6c8; --text: #2a160c; --muted: #5a381c; --grid: #d9b586; --border: #d9b586;
-  --accent: #7a3414; --win: #2f6334; --draw: #7d5f3c; --loss: #a92d17; --p1: #3f2111; --p2: #bd5316;
-  --mistake: #a92d17; --inacc: #c98a1c; --sq-light: #e6c28c; --sq-dark: #a3633a; --chart-fill: rgba(122, 52, 20, .2);
-  --blat: url("wood/klon.webp") 50% 0 / 500px 700px; --orzech: url("wood/orzech.webp") 50% 0 / 400px 450px;
-  --ciemny: #3a1e0f; --na-ciemnym: #f1d3a0; --klawisz: #f6d5a1; --zloto: #e09b49; --kant: #9c5d30; --wcisniety: #c48e56; --na-klawiszu: #24130a;
-  --lcd: #c5caa6; --na-lcd: #182015; --wneka: inset 0 2px 4px rgba(15, 20, 8, .5);
-  --pole: #f0d5a6; /* pola tekstowe: żółtawe jak reszta, nie białe */
+  --bg: #cd9c66; --card: #ecd0a2; --text: #2a160c; --muted: #4d2e15; --grid: #c39a66; --border: #c39a66;
+  --accent: #6b2c10; --win: #2f6334; --draw: #6b4e2d; --loss: #a92d17; --p1: #3f2111; --p2: #bd5316;
+  --mistake: #a92d17; --inacc: #c98a1c; --sq-light: #e6bf8a; --sq-dark: #96582f; --chart-fill: rgba(107, 44, 16, .2);
+  --blat: url("wood/karmel-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/karmel-rama.webp") 50% 0 / 400px 450px;
+  --ciemny: #5a321a; --na-ciemnym: #fae3ba; --klawisz: #f4d09a; --zloto: #e39a41; --kant: #8b4d25; --wcisniety: #b0733f; --na-klawiszu: #24130a;
+  --lcd: #c6c497; --na-lcd: #182015; --wneka: inset 0 2px 4px rgba(15, 20, 8, .5);
+  --pole: #e3bf8b; /* pola tekstowe: żółtawe jak reszta, nie białe */
   /* Odcienie z odcienie.css podmieniają te zmienne, więc w regułach niżej kolorów drewna nie wpisujemy na sztywno. */
-  --rowek: #d2a770; --obrys: #7a5029; --kant-zloto: #8c4c1b; --jasny: #fdf2dc; --jasny2: #fbeed6; --najechany: #efd5a8; --pasek: #ecd0a3; --wyrozniony: #fdf1d8; --tor: #dcb98a;
+  --rowek: #b37f4b; --obrys: #7a5029; --kant-zloto: #854512; --jasny: #f3dcb4; --jasny2: #f3dcb4; --najechany: #e2be8a; --pasek: #e0ba84; --wyrozniony: #f5dfb8; --tor: #cfa46f;
   --polysk: rgba(255, 250, 235, .7);
   --cien: 0 3px 8px rgba(20, 8, 2, .35);
   --druk: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
@@ -147,7 +147,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .game-list { gap: 0; border-radius: 8px; overflow: hidden; background: var(--card); box-shadow: var(--cien); }
 [data-theme="wood"] .game-card { min-height: 70px; padding: 0 2px 0 0; border: none; border-radius: 0; border-bottom: 1px solid var(--grid); background: none; }
 [data-theme="wood"] .game-card:active { transform: none; background: var(--najechany); }
-[data-theme="wood"] .gc-res, [data-theme="wood"] .game-card:is(.win, .loss) .gc-res { position: relative; align-self: stretch; width: 62px; height: auto; min-height: 70px; border-radius: 0; font-size: 0; background: url("wood/plansza.webp") 0 0 / 576px; }
+[data-theme="wood"] .gc-res, [data-theme="wood"] .game-card:is(.win, .loss) .gc-res { position: relative; align-self: stretch; width: 62px; height: auto; min-height: 70px; border-radius: 0; font-size: 0; background: url("wood/karmel-plansza.webp") 0 0 / 576px; }
 [data-theme="wood"] .game-card:nth-child(even) .gc-res { background-position: -72px 0; }
 [data-theme="wood"] .gc-res::before { content: ""; width: 54px; height: 54px; background: var(--wK) center / contain no-repeat; }
 [data-theme="wood"] .game-card:has(.gc-color.b) .gc-res::before { background-image: var(--bK); }
@@ -187,7 +187,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .bd .sq .cf { right: 0; bottom: -17px; width: 100%; height: 17px; }
 [data-theme="wood"] .bd .sq.hl::after { background: var(--hl, #f4bd3a); opacity: .6; }
 [data-theme="wood"] .bd .sq.hl:not([style])::after { opacity: .62; }
-[data-theme="wood"] .bd { --plansza: url("wood/plansza.webp"); }
+[data-theme="wood"] .bd { --plansza: url("wood/karmel-plansza.webp"); }
 /* Własne ruchy w analizie („Zagraj inaczej”): cała plansza zmienia się na fioletowo bejcowaną. */
 [data-theme="wood"] .bd.hypo { --plansza: url("wood/plansza-proba.webp"); outline: none; }
 [data-theme="wood"] .bd.hypo .sq :is(.cr, .cf) { color: #dccdf5; }
@@ -310,7 +310,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .duel-matches button { background: var(--card); }
 [data-theme="wood"] .duel-form i { text-shadow: none; }
 [data-theme="wood"] .rangeselector .button rect { stroke: var(--obrys) !important; }
-[data-theme="wood"] .rangeselector .button rect[style*="122, 52, 20"] { fill: var(--zloto) !important; }
+[data-theme="wood"] .rangeselector .button rect[style*="107, 44, 16"] { fill: var(--zloto) !important; }
 @media (prefers-reduced-motion: reduce) { [data-theme="wood"] button { transition: none; } }
 @media (min-width: 761px) { [data-theme="wood"] .sf-panel.full .sf-fullhead { padding-left: 14px; padding-right: 8px; border-radius: 6px; } }
 /* Pola dotyku */
@@ -358,7 +358,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .show-lcd span { font: 400 1.65rem/1 "Zegar", var(--druk); }
 @media (max-width: 760px) {
   [data-theme="wood"] body:has(#start:not(.hidden)) .topbar { position: relative; z-index: 1; background: var(--orzech), var(--ciemny); }
-  [data-theme="wood"] body:has(#start:not(.hidden)) :is(.brand, #settings-btn) { --bg: #3a1e0f; color: var(--na-ciemnym); }
+  [data-theme="wood"] body:has(#start:not(.hidden)) :is(.brand, #settings-btn) { --bg: var(--ciemny); color: var(--na-ciemnym); }
 }
 @media (min-width: 761px) { [data-theme="wood"] .show { border-radius: 10px; } }
 
@@ -480,3 +480,8 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .lp-hints [style*="#f0932b"] { --hc: #d9822b !important; }
 [data-theme="wood"] .lp-hints [style*="#b565e0"] { --hc: #8d5f9e !important; }
 [data-theme="wood"] .var-mv.on { background: #6f4d94; }
+
+/* Karmel: tło jest ciemniejsze niż dawny miód, więc nazwa oceny ruchu też, żeby była czytelna. */
+[data-theme="wood"] :is(.vh b, .vh em) { color: color-mix(in srgb, var(--k) 72%, #1d0e06); }
+/* Pełna analiza ma klasę .card: na całym ekranie bez jej ramki i zaokrąglonych rogów. */
+[data-theme="wood"] .sf-panel.full { border: none; border-radius: 0; box-shadow: none; }

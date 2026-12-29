@@ -23,7 +23,7 @@ export function savedTheme() {
 }
 
 // Motyw „Drewno”: odcień drewna. Pusty klucz to wersja domyślna (wood.css); kolory próbek: rama, ciemne i jasne pole.
-const SHADES = [["", "Miód", "#3a1e0f", "#a3633a", "#e6c28c"], ["dab", "Dąb", "#43342a", "#96744f", "#e9d8b8"], ["brzoza", "Brzoza", "#5a3b26", "#b98a5e", "#f0e3c8"], ["wisnia", "Wiśnia", "#4a1a14", "#92482f", "#ecc7a2"], ["sukno", "Sukno", "#1f3b2d", "#5f7f56", "#ead3a4"]];
+const SHADES = [["", "Karmel", "#7d4b2a", "#96582f", "#e6bf8a"], ["miod", "Miód", "#3a1e0f", "#a3633a", "#e6c28c"], ["dab", "Dąb", "#43342a", "#96744f", "#e9d8b8"], ["brzoza", "Brzoza", "#5a3b26", "#b98a5e", "#f0e3c8"], ["wisnia", "Wiśnia", "#4a1a14", "#92482f", "#ecc7a2"], ["sukno", "Sukno", "#1f3b2d", "#5f7f56", "#ead3a4"]];
 const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); };
 export function initShades() {
   const root = document.documentElement, box = $("#wood-shade > div");

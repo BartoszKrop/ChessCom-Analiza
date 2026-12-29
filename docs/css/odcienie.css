@@ -1,5 +1,13 @@
 /* Odcienie motywu „Drewno”. Wygenerowane przez tools/odcienie.py: nie edytuj ręcznie. */
 
+[data-theme="wood"][data-wood="miod"] {
+  --bg: #e3bd84; --card: #f7e6c8; --grid: #d9b586; --border: #d9b586; --klawisz: #f6d5a1; --zloto: #e09b49; --kant: #9c5d30; --wcisniety: #c48e56; --pole: #f0d5a6; --rowek: #d2a770; --obrys: #7a5029; --kant-zloto: #8c4c1b; --jasny: #fdf2dc; --jasny2: #fbeed6; --najechany: #efd5a8; --pasek: #ecd0a3; --wyrozniony: #fdf1d8; --tor: #dcb98a;
+  --sq-light: #e6c28c; --sq-dark: #a3633a; --ciemny: #3a1e0f;
+  --blat: url("wood/miod-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/miod-rama.webp") 50% 0 / 400px 450px;
+}
+[data-theme="wood"][data-wood="miod"] .bd:not(.hypo) { --plansza: url("wood/miod-plansza.webp"); }
+[data-theme="wood"][data-wood="miod"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/miod-plansza.webp"); }
+
 [data-theme="wood"][data-wood="dab"] {
   --bg: #d4be9e; --card: #f2e9db; --grid: #cdb89d; --border: #cdb89d; --klawisz: #e9d7ba; --zloto: #c69d6c; --kant: #8c6347; --wcisniety: #b29270; --pole: #e5d7bd; --rowek: #c3a989; --obrys: #6e533a; --kant-zloto: #7a5132; --jasny: #faf6ed; --jasny2: #f7f2e8; --najechany: #e5d7be; --pasek: #e2d2b9; --wyrozniony: #f9f4ea; --tor: #d0bca1;
   --sq-light: #e9d8b8; --sq-dark: #96744f; --ciemny: #392c24;

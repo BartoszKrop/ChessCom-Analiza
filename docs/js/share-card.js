@@ -18,7 +18,7 @@ export async function pieces(codes) {
 export async function shareCard({ title, sub, me, opp, r, ply, flip }) {
   const fen = r.fens[ply].split(" ")[0].split("/").map((row) => row.replace(/\d/g, (n) => " ".repeat(n)));
   const codes = [...new Set(fen.join("").replaceAll(" ", ""))].map((c) => (c === c.toUpperCase() ? "w" : "b") + c.toUpperCase());
-  const [klon, orzech, plansza, pc] = await Promise.all([WOOD("klon"), WOOD("orzech"), WOOD("plansza"), pieces(codes),
+  const [klon, orzech, plansza, pc] = await Promise.all([WOOD("karmel-blat"), WOOD("karmel-rama"), WOOD("karmel-plansza"), pieces(codes),
     document.fonts.load('100px "Zegar"', "0123456789,").catch(() => {})]);
   const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), x = cv.getContext("2d");
   const druk = getComputedStyle(document.body).fontFamily;

@@ -45,10 +45,10 @@ test("fetchLatest: pyta tylko o bieżący miesiąc", async (t) => {
   assert.deepEqual(seen, ["ja/games/2026/12"]);
 });
 
-test("nextWait: próby rzedną i po ok. 10 minutach się kończą", () => {
+test("nextWait: próby rzedną i po ok. godzinie się kończą", () => {
   let sum = 0, n = 0;
   for (let w; (w = nextWait(n)) != null; n++) { assert.ok(n === 0 || w >= nextWait(n - 1)); sum += w; }
-  assert.ok(sum >= 8 * 60000 && sum <= 12 * 60000);
+  assert.ok(sum >= 55 * 60000 && sum <= 65 * 60000);
 });
 
 test("nowy gracz: najnowsze partie przychodzą przed resztą historii, miesiące od najnowszego", async (t) => {

@@ -1702,3 +1702,22 @@ html:not([data-theme="wood"]) .wood-pick { display: none; }
 
 /* Telefon z wcięciem: przewijana treść chowa się pod paskiem u góry, zamiast wchodzić pod zegar i baterię. Pełne okna leżą wyżej. */
 body:has(#results:not(.hidden))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 60; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
+
+/* Premium: okno z Ustawień (premium-view.js); arkusz ma styl .os */
+.prem-tag { margin-left: 6px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.prem-back { z-index: 120; }
+.prem-lead { margin: 0 0 12px; }
+.prem-price { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 10px; }
+.prem-price b { font-size: 2rem; line-height: 1.1; }
+.prem-price span { color: var(--muted); }
+.prem-t { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.prem-t th, .prem-t td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; font-weight: 400; white-space: normal; }
+.prem-t thead th, .prem-t td:last-child { font-weight: 700; }
+.prem-t th:first-child { width: 36%; }
+.prem-soon { margin: 0; padding-left: 20px; font-size: .9rem; }
+.prem-soon li { margin: 4px 0; }
+.prem-test { margin-top: 16px; padding-top: 2px; border-top: 1px solid var(--grid); }
+.prem-test p { margin: 6px 0 10px; font-size: .9rem; }
+.prem-test .seg { display: flex; }
+.prem-test .seg button { flex: 1; }
+.prem-test .prem-state { margin: 10px 0 0; }

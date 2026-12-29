@@ -35,6 +35,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `film.js`, `mp4.js` | film z partii jako plik MP4: klatki na płótnie, kodowanie WebCodecs, zapis pliku (z testem). Animacje rysuje osobno od `player.js`, więc zmiany w wyglądzie powtórz w obu |
 | `show.js`, `show-data.js`, `show-games.js` | żywa partia na ekranie startowym; ustawienie figur z testem; fragmenty partii (wygenerowane: dopisz partię w `tools/partie-start.json` i uruchom `node tools/partie-start.mjs`) |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
+| `premium.js`, `premium-view.js` | Premium w wersji testowej: limit 10 nowych analiz dziennie i cena (z testem); okno z Ustawień i pilnowanie limitu. Bez włączonego testu limitu nie ma |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |
 | `parse.js`, `stats.js`, `math.js`, `noise.js` | wspólny format partii, statystyki, wzory, test przypadku |

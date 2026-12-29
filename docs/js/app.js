@@ -17,6 +17,7 @@ import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
 import { disablePageZoom } from "./nozoom.js";
 import { initShow } from "./show.js";
+import { openPremium } from "./premium-view.js";
 
 let wasNarrow = isNarrow();
 window.addEventListener("resize", () => {
@@ -174,6 +175,7 @@ async function init() {
   setScope(scope);
   if (q.get("platform2")) $("#p2-plat").value = q.get("platform2") === "Lichess" ? "Lichess" : "Chess.com";
   if (q.get("user2")) $("#p2-nick").value = q.get("user2");
+  $("#set-premium").addEventListener("click", () => { closeSettings(); openPremium(); });
   $("#show-guide").addEventListener("click", () => { closeSettings(); openGuide(); });
   $("#reset-tips").addEventListener("click", () => { resetTips(); closeSettings(); toast("Wskazówki pojawią się znowu"); if (state.data) showTips(state.tab); });
   const auto = $("#auto-latest");

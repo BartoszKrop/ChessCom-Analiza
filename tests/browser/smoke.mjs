@@ -455,7 +455,21 @@ await view("odcienie", async () => {
 await view("odcienie-domyslne", async () => { await click('#wood-shade [data-wood=""]')(); await click("#settings .os-close")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("ustawienia", click("#settings-btn"), "#settings #set-change");
-await view("zmiana-gracza", click("#set-change"), "#recent");
+await view("premium", async () => {
+  if (await page.locator("#settings.hidden").count()) await click("#settings-btn")();
+  await click("#set-premium")();
+  await click('[data-prem="free"]')();
+}, ".prem .prem-state b");
+// Limit: po 10 nowych analizach okno Premium zamiast analizy, a w teście Premium limitu nie ma.
+await view("premium-limit", async () => {
+  await click(".prem .os-close")(); await page.locator(".prem").waitFor({ state: "detached" });
+  await page.evaluate(async () => { const { dayOf } = await import("./js/premium.js"); localStorage.setItem("premUse", JSON.stringify({ day: dayOf(), links: Array.from({ length: 10 }, (_, i) => `x${i}`) })); });
+  await tab("ana")();
+  await click(".gc-sf:not(.done)")();
+  await page.locator(".sf-panel").waitFor({ state: "detached" });
+}, ".prem .prem-lead");
+await view("premium-wylaczone", async () => { await click('[data-prem=""]')(); await click(".prem .os-close")(); await page.locator(".prem").waitFor({ state: "detached" }); }, "#a-list .game-card");
+await view("zmiana-gracza", async () => { await click("#settings-btn")(); await click("#set-change")(); }, "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=${NICK}&latest=1`), ".sf-panel.full .board");
 for (const n of ["licencje", "prywatnosc"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
 

@@ -11,6 +11,7 @@ import { renderBoard } from "./board.js";
 import { openLayer } from "./layers.js";
 import { guideClosed, guideDue, legendHtml, openGuide } from "./guide.js";
 import { showTips } from "./tips.js";
+import { mayAnalyze, countAnalysis, openPremium } from "./premium-view.js";
 
 export let engineMod = null;
 export async function engine() {
@@ -174,6 +175,10 @@ async function runSf(panel, g, depth = null, fresh = false) {
     if (!eng) throw new Error("Nie udało się uruchomić silnika.");
     // Zapisana analiza (np. głębsza albo zbiorcza) pokazuje się od razu; inny poziom można wybrać w pełnej analizie.
     const saved = fresh ? null : await eng.cachedAnalysis(g, depth || 0);
+    // Limit wersji darmowej (na razie tylko w teście): pogłębienie zapisanej analizy nie jest nową partią.
+    const extra = !saved && !(await eng.cachedAnalysis(g));
+    if (panel._run !== run) return;
+    if (extra && !mayAnalyze(g.link)) { closePanel(panel); return openPremium({ limit: true }); }
     if (!saved) { release = keepAwake(); keepStorage(); }
     let res = saved || await eng.analyzeGame(g, {
       depth: target, fresh,
@@ -185,6 +190,7 @@ async function runSf(panel, g, depth = null, fresh = false) {
     });
     if (panel._run !== run) return; // w międzyczasie wybrano inny poziom
     const counted = !saved && !!res; // policzona teraz, nie z zapisu
+    if (counted && extra) countAnalysis(g.link);
     if (!res) res = await eng.cachedAnalysis(g); // anulowano: wracamy do wcześniejszej analizy, jeśli jest
     if (panel._run !== run) return;
     if (!res) return closePanel(panel);

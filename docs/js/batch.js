@@ -10,6 +10,7 @@ import { PHASES } from "./viewer.js";
 import { versusRivals, thinking, blindSpots } from "./deep.js";
 import { patterns } from "./insights.js";
 import { renderHabits } from "./habits-view.js";
+import { allowedGames, countAnalysis, openPremium } from "./premium-view.js";
 
 export function batchBox(el, getList) {
   el.insertAdjacentHTML("beforeend", `<details class="card sf-batch">
@@ -32,8 +33,11 @@ export function batchRunner(btn, prog, out, idleLabel, show) {
   return async (getGames) => {
     const eng = await engine();
     if (running) { eng.cancelAnalysis(); return; }
-    const games = getGames();
-    if (!games.length) return;
+    const wanted = getGames();
+    if (!wanted.length) return;
+    const { list: games, cut, saved } = await allowedGames(wanted, async (g) => !!(await eng.cachedAnalysis(g)));
+    if (running) return;
+    if (!games.length) return openPremium({ limit: true });
     running = true;
     btn.dataset.running = "1";
     btn.textContent = "Przerwij";
@@ -48,12 +52,13 @@ export function batchRunner(btn, prog, out, idleLabel, show) {
         // Czas do końca dopiero wtedy, gdy jest z czego go policzyć.
         lbl.textContent = `Gotowe ${gi} z ${gt}${sec > 5 && all > 0.5 && gi < gt ? ` · jeszcze ${left > 90 ? `ok. ${Math.round(left / 60)} min` : left > 20 ? "ok. minuty" : "chwila"}` : ""}`;
       },
-      onResult: (g, r) => markSf(g.link, r),
+      onResult: (g, r) => { markSf(g.link, r); if (saved && !saved.has(g.link)) countAnalysis(g.link); },
     }).finally(release);
     running = false;
     delete btn.dataset.running;
     btn.textContent = idleLabel();
     prog.innerHTML = cancelled ? `<div class="info small">Przerwano.${show ? "" : ` Pokazuję ${results.length} przeanalizowanych partii.`}</div>` : "";
+    if (cut && !cancelled) openPremium({ limit: true });
     if (!results.length) return;
     state.analysisRev++;
     document.dispatchEvent(new Event("do-powtorki"));

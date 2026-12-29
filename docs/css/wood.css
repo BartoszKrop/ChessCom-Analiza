@@ -243,7 +243,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
   [data-theme="wood"] .sf-panel.full .sf-ptabs button.on { border-bottom: 4px solid var(--kant); }
   [data-theme="wood"] .sf-panel.full:not(.training) .sf-side > .sf-info { background: none; }
   [data-theme="wood"] .sf-panel.full .sf-nav { padding-left: 16px; padding-right: 16px; border-top: none; background: var(--orzech), var(--ciemny); }
-  [data-theme="wood"] .sf-panel.full .sf-nav button { min-height: 52px; }
+  [data-theme="wood"] .sf-panel.full .sf-nav button { min-height: 48px; }
 }
 
 /* ---------- zadania ---------- */
@@ -404,6 +404,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 @media (hover: hover) { [data-theme="wood"] .gc-sf:not(.done):hover { background: color-mix(in srgb, var(--klawisz) 70%, transparent); } }
 [data-theme="wood"] :is(.vh b, .vh em, .punish-cta b, .punish-end b) { font-family: var(--druk); }
 [data-theme="wood"] :is(.vh b, .vh em) { font-size: 1.4rem; }
+@media (max-width: 760px) { [data-theme="wood"] .sf-brief :is(.vh b, .vh em) { font-size: 1.28rem; } }
 [data-theme="wood"] .punish-cta { border: none; background: #f0c9a4; box-shadow: inset 0 -4px 0 #c0693f, 0 2px 3px rgba(40, 18, 2, .4); padding-bottom: 10px; }
 [data-theme="wood"] .kn { background: var(--orzech), var(--ciemny); }
 [data-theme="wood"] .kn-lcd { background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 700 1.1rem/1.2 var(--druk); }

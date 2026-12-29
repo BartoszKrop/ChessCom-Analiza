@@ -15,6 +15,9 @@
   --ciemny: #3a1e0f; --na-ciemnym: #f1d3a0; --mosiadz: #f5d88f; --zloto: #ecb944; --kant: #a3762a; --wcisniety: #bd8d34; --na-mosiadzu: #24130a;
   --lcd: #bcc7a9; --na-lcd: #182015; --wneka: inset 0 2px 4px rgba(15, 20, 8, .5);
   --pole: #f3d797; /* pola tekstowe: żółtawe jak reszta, nie białe */
+  /* Odcienie z odcienie.css podmieniają te zmienne, więc w regułach niżej kolorów drewna nie wpisujemy na sztywno. */
+  --rowek: #d9b67c; --obrys: #7a5029; --kant-zloto: #8f6212; --jasny: #fbecca; --jasny2: #f9e7c1; --najechany: #ecca92; --pasek: #e9c791; --wyrozniony: #fbeec3; --tor: #dcb87e;
+  --klawisz: #5b3419; --klawisz-kant: #2a1408; --na-klawiszu: #f8e2b6; /* przyciski przy planszy */
   --cien: 0 3px 8px rgba(20, 8, 2, .35);
   --druk: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
   --wP: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48cGF0aCBkPSJNMjIuNSA5Yy0yLjIxIDAtNCAxLjc5LTQgNCAwIC44OS4yOSAxLjcxLjc4IDIuMzhDMTcuMzMgMTYuNSAxNiAxOC41OSAxNiAyMWMwIDIuMDMuOTQgMy44NCAyLjQxIDUuMDMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDcgMS40Ny0xLjE5IDIuNDEtMyAyLjQxLTUuMDMgMC0yLjQxLTEuMzMtNC41LTMuMjgtNS42Mi40OS0uNjcuNzgtMS40OS43OC0yLjM4IDAtMi4yMS0xLjc5LTQtNC00eiIgZmlsbD0iI2Y0ZThkMCIgc3Ryb2tlPSIjMjQxNDJiIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+');
@@ -52,16 +55,16 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .info { padding-left: 0; padding-right: 0; background: none; }
 [data-theme="wood"] .callout { background: var(--lcd); color: var(--na-lcd); }
 [data-theme="wood"] .error { background: #f3c3a4; }
-[data-theme="wood"] :is(input, select) { background-color: var(--card); border: 1.5px solid #7a5029; border-radius: 6px; }
+[data-theme="wood"] :is(input, select) { background-color: var(--card); border: 1.5px solid var(--obrys); border-radius: 6px; }
 [data-theme="wood"] .card :is(input, select) { background-color: var(--pole); }
 [data-theme="wood"] ::placeholder { color: var(--muted); opacity: 1; }
 [data-theme="wood"] :is(input[type="checkbox"], input[type="range"]) { accent-color: var(--accent); }
 [data-theme="wood"] .progress { background: var(--ciemny); color: #fff; border-radius: 4px; }
 [data-theme="wood"] .progress .bar { background: var(--kant); opacity: 1; }
-[data-theme="wood"] :is(.wdl, .hb-t, .duel-bar, .duel-tug, .istack) { border-radius: 2px; background: #dcb87e; }
+[data-theme="wood"] :is(.wdl, .hb-t, .duel-bar, .duel-tug, .istack) { border-radius: 2px; background: var(--tor); }
 [data-theme="wood"] .toast { background: var(--ciemny); color: #fff; border-radius: 6px; }
 [data-theme="wood"] thead th { border-bottom: 1.5px solid var(--ciemny); }
-[data-theme="wood"] tr.clickable:hover td { background: #ecca92; }
+[data-theme="wood"] tr.clickable:hover td { background: var(--najechany); }
 [data-theme="wood"] .avatar-ph { background: var(--orzech), var(--ciemny); color: var(--na-ciemnym); border-radius: 8px; font-size: 1.7rem; }
 [data-theme="wood"] .profile img { border-radius: 8px; }
 [data-theme="wood"] .profile h2 { font-size: 1.75rem; line-height: 1.05; }
@@ -72,7 +75,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
   padding-bottom: 6px; border: none; border-radius: 6px; background: var(--mosiadz); color: var(--na-mosiadzu); font-family: var(--druk); font-weight: 700;
   box-shadow: inset 0 -5px 0 var(--kant), 0 2px 4px rgba(20, 8, 2, .35); transition: transform .06s, box-shadow .06s;
 }
-[data-theme="wood"] :is(button.primary, .open-analysis, .os-full, .tr-bar .primary) { background: var(--zloto); box-shadow: inset 0 -5px 0 #8f6212, 0 2px 4px rgba(20, 8, 2, .35); font-size: 1.15rem; }
+[data-theme="wood"] :is(button.primary, .open-analysis, .os-full, .tr-bar .primary) { background: var(--zloto); box-shadow: inset 0 -5px 0 var(--kant-zloto), 0 2px 4px rgba(20, 8, 2, .35); font-size: 1.15rem; }
 [data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--kant), 0 1px 1px rgba(20, 8, 2, .35); }
 [data-theme="wood"] :is(.seg button.on, .toggle.on, .bf-bar button.on, .sf-levels button.on, .gp-toggle.on) { padding-top: 6px; background: var(--wcisniety); color: #1d0e06; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .5); }
 [data-theme="wood"] :is(button.primary, .open-analysis, .gc-sf, .seg button, .toggle, .bf-bar button, .recent button, .month-pick button, .ins-ex button, .tr-bar button, .tree-nav button, .sf-nav button, .sf-tools button, .sf-levels button, .more, .os-full, .gp-toggle):disabled { opacity: .55; }
@@ -128,14 +131,14 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 @media (min-width: 761px) {
   [data-theme="wood"] .tabs { gap: 4px; padding: 0; border: none; border-radius: 8px; background: var(--orzech), var(--ciemny); overflow: hidden; }
   [data-theme="wood"] .tabs button { padding: 6px 18px; border: none; border-radius: 0; color: var(--na-ciemnym); }
-  [data-theme="wood"] .tabs button.on { background: #e9c791; color: var(--text); box-shadow: inset 0 3px 6px rgba(40, 18, 2, .4); }
+  [data-theme="wood"] .tabs button.on { background: var(--pasek); color: var(--text); box-shadow: inset 0 3px 6px rgba(40, 18, 2, .4); }
 }
 @media (max-width: 760px) {
   [data-theme="wood"] { --nav: calc(70px + env(safe-area-inset-bottom)); }
   [data-theme="wood"] .tabs { padding-left: 0; padding-right: 0; border: none; background: var(--orzech), var(--ciemny); box-shadow: 0 -4px 10px rgba(20, 8, 2, .4), inset 0 1px 0 rgba(255, 220, 170, .35); }
   [data-theme="wood"] .tabs button { min-height: 70px; gap: 0; padding: 3px 0 5px; border-radius: 0; color: var(--na-ciemnym); font-size: .98rem; font-weight: 600; }
   [data-theme="wood"] .tabs button::before { width: 40px; height: 40px; }
-  [data-theme="wood"] .tabs button.on { background: #e9c791; color: var(--text); font-weight: 700; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .4); }
+  [data-theme="wood"] .tabs button.on { background: var(--pasek); color: var(--text); font-weight: 700; box-shadow: inset 0 3px 6px rgba(40, 18, 2, .4); }
   [data-theme="wood"] .tabs button:focus-visible { outline-color: #fff; outline-offset: -3px; }
   [data-theme="wood"] #results { padding-bottom: 70px; }
 }
@@ -143,7 +146,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 /* ---------- lista partii: król na polu szachownicy ---------- */
 [data-theme="wood"] .game-list { gap: 0; border-radius: 8px; overflow: hidden; background: var(--card); box-shadow: var(--cien); }
 [data-theme="wood"] .game-card { min-height: 70px; padding: 0 2px 0 0; border: none; border-radius: 0; border-bottom: 1px solid var(--grid); background: none; }
-[data-theme="wood"] .game-card:active { transform: none; background: #ecca92; }
+[data-theme="wood"] .game-card:active { transform: none; background: var(--najechany); }
 [data-theme="wood"] .gc-res, [data-theme="wood"] .game-card:is(.win, .loss) .gc-res { position: relative; align-self: stretch; width: 62px; height: auto; min-height: 70px; border-radius: 0; font-size: 0; background: url("wood/plansza.webp") 0 0 / 576px; }
 [data-theme="wood"] .game-card:nth-child(even) .gc-res { background-position: -72px 0; }
 [data-theme="wood"] .gc-res::before { content: ""; width: 54px; height: 54px; background: var(--wK) center / contain no-repeat; }
@@ -155,14 +158,14 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .gc-meta { font-size: .9rem; }
 [data-theme="wood"] .gc-sf { min-width: 78px; min-height: 42px; }
 [data-theme="wood"] .gc-sf.done { min-height: 42px; padding: 2px 8px 6px; background: var(--lcd); color: var(--na-lcd); font-weight: 700; font-size: 1.05rem; box-shadow: inset 0 -5px 0 var(--kant), inset 0 2px 4px rgba(15, 20, 8, .45); }
-[data-theme="wood"] .game-card.fresh { box-shadow: none; background: #fbeec3; animation: none; }
+[data-theme="wood"] .game-card.fresh { box-shadow: none; background: var(--wyrozniony); animation: none; }
 [data-theme="wood"] .gc-new { border-radius: 3px; text-transform: none; color: #fff; }
 [data-theme="wood"] .fav-btn.on { color: #a5620a; }
 
 /* ---------- arkusze ---------- */
 [data-theme="wood"] .os-back { background: rgba(30, 14, 5, .6); }
 [data-theme="wood"] .os { border-radius: 12px 12px 0 0; }
-[data-theme="wood"] .os-list button { background: #fbecca; border-radius: 6px; }
+[data-theme="wood"] .os-list button { background: var(--jasny); border-radius: 6px; }
 
 /* ---------- szachownica: drewniane pola, litery i cyfry na ramie ---------- */
 [data-theme="wood"] .bd { box-sizing: border-box; overflow: visible; border: 17px solid transparent; border-radius: 4px; background: var(--plansza) 0 0 / 100% 100% padding-box, var(--orzech) border-box, var(--ciemny) border-box; }
@@ -196,7 +199,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] :is(.ot-bd, .tr-msg) .bd .sq :is(.cr, .cf) { display: none; }
 [data-theme="wood"] .promo.bd { border: none; background: rgba(30, 14, 5, .6); }
 [data-theme="wood"] .promo > div { background: var(--card); }
-[data-theme="wood"] .promo button { background: #e6c28c; }
+[data-theme="wood"] .promo button { background: var(--sq-light); }
 [data-theme="wood"] .evalbar { background: #24130a; border-radius: 3px; box-shadow: 0 0 0 1.5px #24130a; }
 [data-theme="wood"] .evalbar .fill { background: #fff3d9; }
 [data-theme="wood"] .evalbar span.w { color: #24130a; }
@@ -247,7 +250,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .tr-full { background: var(--blat), var(--bg); gap: 12px; }
 [data-theme="wood"] .tr-head :is(button, .tr-title span) { color: var(--text); }
 [data-theme="wood"] .tr-title b { font-size: 1.35rem; }
-[data-theme="wood"] .tr-segs i { height: 8px; background: var(--card); box-shadow: 0 0 0 1px #7a5029; }
+[data-theme="wood"] .tr-segs i { height: 8px; background: var(--card); box-shadow: 0 0 0 1px var(--obrys); }
 [data-theme="wood"] .tr-segs .ok { background: var(--win); }
 [data-theme="wood"] .tr-segs .part { background: var(--draw); }
 [data-theme="wood"] .tr-segs .fail { background: var(--loss); }
@@ -268,7 +271,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 
 /* ---------- nauka debiutu ---------- */
 [data-theme="wood"] .ot { background: var(--card); }
-[data-theme="wood"] .ot.top { background: #fbeec3; }
+[data-theme="wood"] .ot.top { background: var(--wyrozniony); }
 [data-theme="wood"] .ot b { font-size: 1rem; }
 [data-theme="wood"] .ot-bd em { border-radius: 3px; background: var(--ciemny); }
 [data-theme="wood"] .learn-play { background: var(--blat), var(--bg); }
@@ -282,7 +285,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] :is(.lp-title label, .lp-path, .lp-bar button) { color: var(--muted); }
 [data-theme="wood"] .lp-bar button.on { color: var(--accent); }
 @media (max-width: 760px) {
-    [data-theme="wood"] .lp-bar { border-top-color: #a3762a; }
+    [data-theme="wood"] .lp-bar { border-top-color: var(--kant); }
 }
 
 @media (min-width: 761px) {
@@ -306,7 +309,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .duel-face { background: var(--card); }
 [data-theme="wood"] .duel-matches button { background: var(--card); }
 [data-theme="wood"] .duel-form i { text-shadow: none; }
-[data-theme="wood"] .rangeselector .button rect { stroke: #7a5029 !important; }
+[data-theme="wood"] .rangeselector .button rect { stroke: var(--obrys) !important; }
 [data-theme="wood"] .rangeselector .button rect[style*="116, 50, 15"] { fill: var(--zloto) !important; }
 @media (prefers-reduced-motion: reduce) { [data-theme="wood"] button { transition: none; } }
 @media (min-width: 761px) { [data-theme="wood"] .sf-panel.full .sf-fullhead { padding-left: 14px; padding-right: 8px; border-radius: 6px; } }
@@ -318,8 +321,8 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .rc-clock { padding: 10px; border-radius: 10px; background: var(--orzech), var(--ciemny); box-shadow: 0 2px 5px rgba(20, 8, 2, .4), inset 0 1px 0 rgba(255, 220, 170, .35); }
 [data-theme="wood"] .rc-acc { border: none; border-radius: 5px; background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); }
 [data-theme="wood"] .rc-acc b { font: 400 2.6rem/1.15 "Zegar", var(--druk); }
-[data-theme="wood"] .rc-key { background: #fbecca; border-radius: 6px; }
-[data-theme="wood"] .rc-train { background: #fbecca; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-weight: 600; }
+[data-theme="wood"] .rc-key { background: var(--jasny); border-radius: 6px; }
+[data-theme="wood"] .rc-train { background: var(--jasny); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-weight: 600; }
 
 @media (min-width: 761px) { [data-theme="wood"] .os { border-radius: 12px; } }
 @media (min-width: 1000px) {
@@ -329,7 +332,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 }
 @media (hover: hover) and (min-width: 761px) {
   [data-theme="wood"] .tabs button:not(.on):hover { background: rgba(255, 220, 170, .14); }
-  [data-theme="wood"] .game-card:hover { background: #f9e7c1; }
+  [data-theme="wood"] .game-card:hover { background: var(--jasny2); }
 }
 /* Pasek oceny sięga tylko przez pola planszy (17px to rama .bd), nie przez całą ramę aż za jej krawędzie. */
 [data-theme="wood"] .sf-panel .sf-boardwrap .evalbar { margin: 17px 0; }
@@ -339,7 +342,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .filters .filter-summary { color: inherit; }
 [data-theme="wood"] .f-head h3 { font-size: 1.6rem; }
 [data-theme="wood"] .f-group h4 { font-size: 1.05rem; color: var(--text); }
-[data-theme="wood"] .f-seg { padding: 4px; border-radius: 8px; background: #d9b67c; box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
+[data-theme="wood"] .f-seg { padding: 4px; border-radius: 8px; background: var(--rowek); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
 [data-theme="wood"] .f-seg button { border-radius: 5px; font-family: var(--druk); font-size: 1rem; font-weight: 700; color: #46260f; }
 [data-theme="wood"] .f-seg button.on { padding-bottom: 7px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); }
 [data-theme="wood"] .f-seg small { font-family: system-ui, sans-serif; opacity: 1; }
@@ -363,10 +366,10 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] .rp { background: var(--orzech), var(--ciemny); color: var(--na-ciemnym); }
 [data-theme="wood"] .rp :is(header b, .rp-side b) { font: 700 1.25rem/1.1 var(--druk); }
 [data-theme="wood"] .rp-clk { background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 400 1.35rem/1 "Zegar", var(--druk); }
-[data-theme="wood"] .rp-graph { background: #f4deb4; }
+[data-theme="wood"] .rp-graph { background: var(--card); }
 [data-theme="wood"] .rp-graph u { background: #1d0e06; }
 [data-theme="wood"] :is(.rp-ctl button, .rc-watch, .rp-end [data-rp="again"], .sh-ready button, .learn-more, .tree-games, .punish-row button):not(.primary) { border: none; border-radius: 7px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); font-family: var(--druk); font-size: 1.1rem; }
-[data-theme="wood"] .rp-end { border: none; background: #f4deb4; color: #2a160c; }
+[data-theme="wood"] .rp-end { border: none; background: var(--card); color: #2a160c; }
 [data-theme="wood"] .rp-end > b { font: 700 1.9rem/1.05 var(--druk); }
 [data-theme="wood"] .rp-side .gc-color { box-shadow: 0 0 0 1.5px var(--na-ciemnym); }
 
@@ -374,10 +377,10 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] select:not(#p1-plat, #p2-plat, #rival-plat, .lp-title select) { -webkit-appearance: none; appearance: none; border: none; border-radius: 6px; padding: 0 34px 4px 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2324130a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 12px center / 12px 8px no-repeat var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .35); font-family: var(--druk); font-weight: 700; text-overflow: ellipsis; }
 [data-theme="wood"] .game-pick :is(label, .gp-seg) { font-family: var(--druk); font-size: 1.05rem; font-weight: 700; color: var(--text); }
 [data-theme="wood"] .game-pick :is(select, input:not([type="hidden"])) { box-sizing: border-box; width: calc(100% - 8px); height: 42px; min-height: 42px; margin: 4px; border-radius: 5px; font: 700 1rem/1.2 var(--druk); }
-[data-theme="wood"] .game-pick select { box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4), 0 0 0 4px #d9b67c, 0 5px 0 0 rgba(255, 246, 220, .5); }
-[data-theme="wood"] .game-pick input:not([type="hidden"]) { border: none; background-color: var(--pole); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .35), 0 0 0 4px #d9b67c, 0 5px 0 0 rgba(255, 246, 220, .5); }
+[data-theme="wood"] .game-pick select { box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4), 0 0 0 4px var(--rowek), 0 5px 0 0 rgba(255, 246, 220, .5); }
+[data-theme="wood"] .game-pick input:not([type="hidden"]) { border: none; background-color: var(--pole); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .35), 0 0 0 4px var(--rowek), 0 5px 0 0 rgba(255, 246, 220, .5); }
 
-[data-theme="wood"] .rp-list { background: #f4deb4; color: #2a160c; }
+[data-theme="wood"] .rp-list { background: var(--card); color: #2a160c; }
 [data-theme="wood"] .rp-list button.on { background: var(--ciemny); color: var(--na-ciemnym); }
 [data-theme="wood"] :is(.gd-page h3, .gd-row b, .mark-legend h4, .ins-run b) { font-family: var(--druk); }
 [data-theme="wood"] .ins-run { border-radius: 8px; box-shadow: var(--cien); }
@@ -390,7 +393,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] :is(.bill summary b, .rp-end [data-rp="again"]) { font-family: var(--druk); font-weight: 700; }
 [data-theme="wood"] .bill summary b { font-size: 1.35rem; }
 [data-theme="wood"] :is(.learn-more, .tree-games) { min-height: 46px; font-weight: 700; }
-[data-theme="wood"] :is(.learn-q, .f-dates input) { border: none; border-radius: 5px; min-height: 44px; background-color: var(--pole); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .35), 0 0 0 4px #d9b67c, 0 5px 0 0 rgba(255, 246, 220, .5); }
+[data-theme="wood"] :is(.learn-q, .f-dates input) { border: none; border-radius: 5px; min-height: 44px; background-color: var(--pole); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .35), 0 0 0 4px var(--rowek), 0 5px 0 0 rgba(255, 246, 220, .5); }
 [data-theme="wood"] .learn-q { width: calc(100% - 8px); margin: 4px; }
 [data-theme="wood"] .f-dates { gap: 16px; padding: 0 4px; }
 [data-theme="wood"] :is(#p1-plat, #p2-plat, #rival-plat) { -webkit-appearance: none; appearance: none; padding-right: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2324130a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 11px center / 11px 7px no-repeat var(--pole); }
@@ -418,7 +421,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 /* Zegar ma ten sam rozmiar dla jednej osoby i dla dwóch (Moja analiza i Porównanie). */
 [data-theme="wood"] #elo-cards .metric { box-sizing: border-box; height: 90px; }
 [data-theme="wood"] #results:has(#tabs :is([data-tab$="open"], [data-tab$="ana"]).on) #elo-cards .metric { height: 32px; }
-[data-theme="wood"] .seg.sub-seg { padding: 4px; border-radius: 8px; background: #d9b67c; box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
+[data-theme="wood"] .seg.sub-seg { padding: 4px; border-radius: 8px; background: var(--rowek); box-shadow: inset 0 2px 4px rgba(60, 28, 6, .4), 0 1px 0 rgba(255, 246, 220, .7); }
 [data-theme="wood"] .seg.sub-seg button { min-height: 42px; border-radius: 5px; background: none; box-shadow: none; color: #46260f; font-size: 1.05rem; padding: 4px 6px; }
 [data-theme="wood"] .seg.sub-seg button.on { padding: 4px 6px 8px; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4); }
 [data-theme="wood"] :is(.hero-tiles > div, .duo > div, .elo-row) { box-shadow: var(--cien); }
@@ -454,7 +457,23 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 [data-theme="wood"] :is(.rc-guess, .rc-train) { border: none; background: var(--mosiadz); color: var(--na-mosiadzu); box-shadow: inset 0 -5px 0 var(--kant), 0 2px 4px rgba(40, 18, 2, .4); padding-bottom: 9px; font-family: var(--druk); font-size: 1.05rem; }
 @media (max-width: 380px) { [data-theme="wood"] #results #elo-cards .vs-row .value { font-size: 1.22rem !important; } [data-theme="wood"] #elo-cards .vs-row small { font-size: .74rem; } }
 /* Data otwiera kalendarz, więc jest mosiężnym klawiszem jak listy wyboru obok (bez `appearance` iPhone maluje ją na biało). */
-[data-theme="wood"] :is(.game-pick, .f-dates) input[type="date"] { -webkit-appearance: none; appearance: none; background-color: var(--mosiadz); color: var(--na-mosiadzu); font-family: var(--druk); font-weight: 700; text-align: left; box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4), 0 0 0 4px #d9b67c, 0 5px 0 0 rgba(255, 246, 220, .5); }
+[data-theme="wood"] :is(.game-pick, .f-dates) input[type="date"] { -webkit-appearance: none; appearance: none; background-color: var(--mosiadz); color: var(--na-mosiadzu); font-family: var(--druk); font-weight: 700; text-align: left; box-shadow: inset 0 -4px 0 var(--kant), 0 2px 3px rgba(40, 18, 2, .4), 0 0 0 4px var(--rowek), 0 5px 0 0 rgba(255, 246, 220, .5); }
 [data-theme="wood"] input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 [data-theme="wood"] .sf-first b { font-family: var(--druk); font-size: 1.35rem; }
 [data-theme="wood"] .sf-tryrow.tiles .best-mini { font-family: var(--druk); font-size: 1rem; }
+
+/* ---------- przyciski przy planszy (Ustawienia): „następny ruch” zostaje mosiężny, reszta ma wybrany kolor ---------- */
+[data-theme="wood"][data-keys="krem"] { --klawisz: #f8ead0; --klawisz-kant: #c3a077; --na-klawiszu: #2a160c; }
+[data-theme="wood"][data-keys="zielen"] { --klawisz: #35573f; --klawisz-kant: #1b3324; --na-klawiszu: #f4e6c4; }
+[data-theme="wood"][data-keys="mosiadz"] { --klawisz: var(--mosiadz); --klawisz-kant: var(--kant); --na-klawiszu: var(--na-mosiadzu); }
+[data-theme="wood"] .sf-panel:not(.hypo-mode) .sf-nav button:not([data-nav="next"]),
+[data-theme="wood"] .sf-panel.hypo-mode .sf-nav button:not([data-nav="next"], [data-nav="first"], [data-nav="last"]),
+[data-theme="wood"] .sf-panel .sf-tools button, [data-theme="wood"] .tree-nav button,
+[data-theme="wood"] .rp-ctl button:not([data-rp="play"]) { background: var(--klawisz); color: var(--na-klawiszu); box-shadow: inset 0 -5px 0 var(--klawisz-kant), 0 2px 4px rgba(20, 8, 2, .35); }
+@media (min-width: 761px) { [data-theme="wood"] .lp-bar button:not(.on) { background: var(--klawisz); color: var(--na-klawiszu); box-shadow: inset 0 -5px 0 var(--klawisz-kant), 0 2px 4px rgba(20, 8, 2, .35); } }
+/* Na orzechowym pasku telefonu i w filmie ciemne klawisze dostają jasną krawędź. */
+[data-theme="wood"]:not([data-keys]) :is(.rp-ctl button:not([data-rp="play"]), .sf-panel .sf-nav button:not([data-nav="next"])) { outline: 1px solid rgba(255, 220, 170, .28); outline-offset: -1px; }
+[data-theme="wood"]:not([data-keys]) :is(.rp-ctl, .sf-nav) button:focus-visible { outline: 3px solid var(--zloto); }
+
+/* ---------- wybór odcienia i przycisków w Ustawieniach ---------- */
+[data-theme="wood"] .wood-pick button { background: var(--jasny); color: var(--text); font-family: var(--druk); }

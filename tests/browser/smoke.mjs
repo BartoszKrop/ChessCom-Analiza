@@ -438,6 +438,16 @@ await view("wskazowki-koniec", async () => { await page.keyboard.press("Escape")
 await view("motyw-autorski", async () => { await click("#settings-btn")(); await page.selectOption("#theme", "own"); await click("#settings .os-close")(); }, "#tab-content > *");
 await view("motyw-chesscom", async () => { await click("#settings-btn")(); await page.selectOption("#theme", "chesscom"); await click("#settings .os-close")(); }, "#tab-content > *");
 await view("motyw-drewno", async () => { await click("#settings-btn")(); await page.selectOption("#theme", "wood"); await click("#settings .os-close")(); }, "#tab-content > *");
+// Każdy odcień drewna zmienia tło i planszę, a wybór zostaje po odświeżeniu.
+await view("odcienie", async () => {
+  await click("#settings-btn")();
+  const seen = new Set();
+  for (const b of await page.locator("#wood-shade button").all()) { await b.click(); seen.add(await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return s.getPropertyValue("--bg") + s.getPropertyValue("--blat"); })); }
+  if (seen.size !== 5) throw new Error(`różnych odcieni jest ${seen.size}`);
+  await click('#wood-shade [data-wood="dab"]')(); await click('#wood-keys [data-keys="krem"]')();
+  if ((await page.evaluate(() => localStorage.getItem("wood") + localStorage.getItem("keys"))) !== "dabkrem") throw new Error("wybór się nie zapisał");
+}, "#wood-keys button[aria-pressed=true]");
+await view("odcienie-domyslne", async () => { await click('#wood-shade [data-wood=""]')(); await click('#wood-keys [data-keys=""]')(); await click("#settings .os-close")(); }, "#tab-content > *");
 await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download"); await click("#bk-save")(); await d; }, "#bk-save");
 await view("ustawienia", click("#settings-btn"), "#settings #set-change");
 await view("zmiana-gracza", click("#set-change"), "#recent");

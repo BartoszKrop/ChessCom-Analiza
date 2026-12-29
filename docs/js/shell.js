@@ -22,9 +22,33 @@ export function savedTheme() {
   return store.get(THEME_KEY, old === "chesscom" ? "wood" : old);
 }
 
+// Motyw „Drewno”: odcień drewna i kolor przycisków przy planszy. Pusty klucz to wersja domyślna (wood.css); kolory próbek: rama, ciemne i jasne pole albo klawisz i jego krawędź.
+const LOOKS = {
+  wood: [["", "Miód", "#3a1e0f", "#a3633a", "#e6c28c"], ["dab", "Dąb", "#43342a", "#96744f", "#e9d8b8"], ["brzoza", "Brzoza", "#5a3b26", "#b98a5e", "#f0e3c8"], ["wisnia", "Wiśnia", "#4a1a14", "#92482f", "#ecc7a2"], ["sukno", "Sukno", "#1f3b2d", "#5f7f56", "#ead3a4"]],
+  keys: [["", "Orzechowe", "#5b3419", "#2a1408"], ["krem", "Kremowe", "#f8ead0", "#c3a077"], ["zielen", "Zielone", "#35573f", "#1b3324"], ["mosiadz", "Żółte", "#f5d88f", "#a3762a"]],
+};
+const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); };
+export function initLooks() {
+  const root = document.documentElement;
+  for (const [key, box] of [["wood", $("#wood-shade > div")], ["keys", $("#wood-keys > div")]]) {
+    if (!LOOKS[key].some(([v]) => v && v === root.dataset[key])) delete root.dataset[key]; // nieznany zapis: wersja domyślna
+    const mark = () => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[key] === (root.dataset[key] || ""))));
+    box.innerHTML = LOOKS[key].map(([v, name, a, b, c]) => `<button type="button" data-${key}="${v}"><i style="--a:${a};--b:${b};--c:${c || a}"></i>${name}</button>`).join("");
+    mark();
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset[key]) root.dataset[key] = b.dataset[key]; else delete root.dataset[key];
+      store.set(key, b.dataset[key]);
+      mark(); themeColor();
+      if (key === "wood" && state.data) renderTab(); // wykresy biorą kolory przy rysowaniu
+    });
+  }
+}
+
 export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  themeColor();
   store.set(THEME_KEY, theme);
   setMarks(theme);
   if (state.data) renderTab();
@@ -155,7 +179,7 @@ const panes = new Map(); // „widok|zakładka|część” -> { el, sig, stamp }
 function paneInfo() {
   const d = state.data, r = state.rival;
   const sig = JSON.stringify([d.name, d.sources, d.games.length, d.games.at(-1)?.link, r?.name, r?.games.length, r?.games.at(-1)?.link,
-    state.filters, state.opLang, document.documentElement.dataset.theme, isNarrow()]);
+    state.filters, state.opLang, document.documentElement.dataset.theme, document.documentElement.dataset.wood, isNarrow()]);
   const stats = state.tab === "stats" || state.tab === "cstats", ins = state.tab === "ins" || state.tab === "cins";
   return { key: `${state.view}|${state.tab}|${stats ? statSub() : ""}`, sig, stamp: ins ? `${state.insMonth}|${state.analysisRev}` : "" };
 }

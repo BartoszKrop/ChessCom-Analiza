@@ -496,3 +496,7 @@ html[data-theme="wood"], [data-theme="wood"] body { background: var(--blat), var
 }
 @media (max-width: 760px) { [data-theme="wood"] .gc-side :is(.gc-sf, .gc-sf.done) { min-height: 34px; padding-top: 0; } }
 [data-theme="wood"] body:has(#results:not(.hidden))::before { background: var(--blat), var(--bg); }
+
+/* Wynik analizy to wyświetlacz, nie klawisz: bez krawędzi u dołu. */
+[data-theme="wood"] .gc-side .gc-sf.gc-sf.done { min-height: 27px; height: 27px; box-shadow: inset 0 1px 3px rgba(15, 20, 8, .5), 0 1px 0 var(--polysk); }
+[data-theme="wood"] .gc-side .gc-sf.done > .gc-err { background: #e8b49c; color: #4a120a; }

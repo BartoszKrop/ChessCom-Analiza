@@ -216,7 +216,7 @@ export function markSf(link, res) {
   document.querySelectorAll(`.gc-sf[data-link="${CSS.escape(link)}"]`).forEach((b) => {
     const acc = Math.round(res.accuracy), n = bigErrors(res); // poważne błędy razem z przeoczonymi matami
     b.classList.add("done");
-    b.innerHTML = n ? `<b>${acc}%</b> <b class="gc-err">${n} ${markHtml("blunder")}</b>` : `<b>${acc}%</b>`;
+    b.innerHTML = n ? `<b>${acc}%</b><b class="gc-err">${markHtml("blunder")}${n}</b>` : `<b>${acc}%</b>`;
     b.title = `Celność ${acc}%, poważne błędy: ${n}`;
     b.setAttribute("aria-label", b.title);
   });

@@ -319,3 +319,24 @@ test("wystawiona figura: poświęcenie widać też wtedy, gdy rywal go nie przyj
   assert.equal(offer("4k3/8/2p5/3n4/8/4N3/8/4K3 w - - 0 1", "Nxd5"), false); // skoczek za skoczka
   assert.equal(offer("4k3/2p5/3b4/8/3p4/4N3/8/4K3 w - - 0 1", "Nf5"), false); // odejście skoczka, nic nie wisi
 });
+
+import { plyAccuracy, gameAccuracy as gameAcc, moveLoss as loss, lostChance } from "../../docs/js/engine.js";
+
+test("kara za ruch: szum bez kary, płynnie bez progów, jeden ruch nie przekreśla partii", () => {
+  assert.equal(plyAccuracy(0), 100);
+  assert.equal(plyAccuracy(2), 100);
+  assert.ok(plyAccuracy(3) > 80 && plyAccuracy(3) < plyAccuracy(2));
+  // Małe przesunięcie oceny nie może dać skoku straty (dawniej +2,97 i +3,00 dawały 22 i 6 pkt).
+  for (let before = -1500; before <= 1500; before += 50) {
+    let prev = loss(before, before - 0, false).drop;
+    for (let after = before - 3; after >= before - 900; after -= 3) {
+      const d = loss(before, after, false).drop;
+      assert.ok(Math.abs(d - prev) < 1.5, `${before} → ${after}: ${prev.toFixed(1)} → ${d.toFixed(1)}`);
+      prev = d;
+    }
+  }
+  const drops = Array(60).fill(0);
+  drops[58] = 90;
+  assert.ok(gameAcc([], drops, (i) => i % 2 === 0) >= 95);
+  assert.equal(lostChance([{ mine: true, drop: 22 }, { mine: true, drop: 1.5 }, { mine: false, drop: 50 }], true), 20);
+});

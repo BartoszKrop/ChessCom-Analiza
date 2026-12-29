@@ -6,7 +6,7 @@ import { Chess } from "../vendor/chess.js";
 import { sanMoves, clocksFromPgn, timeBaseFromPgn, incFromPgn } from "./parse.js";
 import { BOOK_POS, BOOK_NAMES, BOOK_NAMED } from "./book.js";
 import { bookKey, hash } from "./bookkey.js";
-import { winChance, plyAccuracy } from "./math.js";
+import { winChance, plyAccuracy, meanAccuracy } from "./math.js";
 import { RULES, analysisKey, isStale } from "./rules.js";
 
 const engineUrl = (file) => new URL(`../vendor/stockfish/${file}`, import.meta.url).href;
@@ -26,12 +26,12 @@ export function pickLanes(cores = navigator.hardwareConcurrency || 2, mobile = /
 export const defaultDepth = () => ANALYSIS_DEPTH;
 export const deepDepth = () => DEEP_DEPTH;
 
-export { winChance, moveAccuracy, plyAccuracy } from "./math.js";
+export { winChance, moveAccuracy, plyAccuracy, lostChance, FREE_DROP } from "./math.js";
 
 // Celność całej partii: zwykła średnia celności ruchów danej strony (ruch bez straty = 100).
 // Poprzednie wersje miały średnią harmoniczną (Lichess) i ważenie zmiennością pozycji: pierwsza jeden błąd zamieniała w -10 pkt,
-// drugie zaniżało wyniki w partiach z dużą przewagą. Stromość kary (GAME_K) dopasowana do dwóch partii z Chess.com
-// (średni błąd ok. 2 pkt). evals: ocena białych w każdej pozycji, drops: utrata szansy wygranej w każdym ruchu,
+// drugie zaniżało wyniki w partiach z dużą przewagą. Średnia zwykła sprawia też, że jeden ruch kosztuje najwyżej
+// 100/liczba ruchów i nie przekreśla całej reszty partii. Kara za ruch: math.js. evals: ocena białych w każdej pozycji, drops: utrata szansy wygranej w każdym ruchu,
 // isMine(i): czy ruch i należy do liczonej strony.
 export const calibrateAccuracy = (a) => Math.round(a * 10) / 10;
 export function gameAccuracy(evals, drops, isMine) {
@@ -40,7 +40,7 @@ export function gameAccuracy(evals, drops, isMine) {
     if (isMine(i)) acc.push(plyAccuracy(drops[i]));
   }
   if (!acc.length) return 0;
-  return Math.round((acc.reduce((x, a) => x + a, 0) / acc.length) * 10) / 10;
+  return meanAccuracy(acc.reduce((x, a) => x + a, 0), acc.length);
 }
 // Średnia strata na ruch (ACPL) i celność wg sytuacji na planszy, osobno dla każdej ze stron.
 // Sytuacja wynika z oceny silnika przed ruchem z perspektywy grającego: >= +SITUATION_CP prowadzi, <= -SITUATION_CP przegrywa,
@@ -64,7 +64,7 @@ export function situationStats(res, mine, myView = false) {
     for (const b of [buckets[key], buckets.all]) { b.n++; b.acc += acc; b.loss += loss; }
   });
   const out = {};
-  for (const [k, b] of Object.entries(buckets)) out[k] = { n: b.n, acc: b.n ? Math.round((b.acc / b.n) * 10) / 10 : null, acpl: b.n ? Math.round(b.loss / b.n) : null };
+  for (const [k, b] of Object.entries(buckets)) out[k] = { n: b.n, acc: b.n ? meanAccuracy(b.acc, b.n) : null, acpl: b.n ? Math.round(b.loss / b.n) : null };
   return out;
 }
 // Kategorie ruchów jak na Chess.com. Utrata szansy wygranej: >= 20 błąd rażący, >= 10 błąd, >= 5 niedokładność.
@@ -77,19 +77,38 @@ export const KIND_ORDER = ["brilliant", "great", "best", "excellent", "good", "b
 export const MATE_CP = 10000;
 export const CP_CAP = 1500;
 export const CP_THRESHOLDS = { blunder: 300, mistake: 150, inaccuracy: 100 };
-// Okno „nasycenia”: 10–30% i 70–90% szansy (ok. ±2,4…±6 pionów); obejmuje też pozycje lekko gorsze (np. -2,7), gdzie utrata wieży to ledwo ~18 pkt szansy. Poza nim (poniżej 10% lub powyżej 90%)
-// partia jest już rozstrzygnięta i dalsza strata w centypionach nic nie zmienia, więc jej nie liczymy.
-export const isSaturated = (winBefore) => (winBefore >= 70 && winBefore <= 90) || (winBefore >= 10 && winBefore <= 30);
+// Wszystkie przejścia są płynne: bez progów, przy których mała zmiana oceny daje skok kary.
+const ramp = (x, from, to) => Math.max(0, Math.min(1, (x - from) / (to - from)));
+const decidedHigh = (x) => ramp(x, 65, 72) * (1 - ramp(x, 90, 97));
+// Waga utraty w centypionach (0–1): pełna przy 72–90% i 10–28% szansy (ok. ±3…±6 pionów), płynnie znika w stronę
+// pozycji równej (tam wystarcza sama szansa wygranej) i pozycji dawno rozstrzygniętej (dalsza strata nic nie zmienia).
+export const cpWeight = (winBefore) => Math.max(decidedHigh(winBefore), decidedHigh(100 - winBefore));
+export const isSaturated = (winBefore) => cpWeight(winBefore) >= 0.5;
+// Utrata w centypionach przeliczona na punkty szansy (i z powrotem): łamana przez punkty progów, więc kategorie
+// zostają te same, a pomiędzy nimi kara rośnie płynnie.
+const CP_CURVE = [[60, 0], [CP_THRESHOLDS.inaccuracy, 5], [CP_THRESHOLDS.mistake, 10], [CP_THRESHOLDS.blunder, 20]];
+const along = (x, pts) => {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    if (x <= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+  }
+  return pts.at(-1)[1];
+};
+const dropOfCp = (cp) => along(cp, CP_CURVE);
+const cpOfDrop = (drop) => (drop <= 0 ? 0 : along(drop, CP_CURVE.map(([c, d]) => [d, c])));
 // Strona z beznadziejną pozycją (szansa poniżej 10%) nie może stracić więcej niż te kilka punktów, a każdy jej ruch i tak
 // niewiele zmienia, więc utratę szansy skalujemy proporcjonalnie do tego, ile szansy w ogóle jej zostało.
-// Zwycięzca, który po ruchu nadal ma wyraźną przewagę (z ponad 90% zostaje co najmniej 75%), też nie popełnia tu poważnego błędu.
-export const scaleDrop = (drop, winBefore, winAfter = 0) => (winBefore < 10 ? drop * (winBefore / 10) : winBefore >= 90 && winAfter >= 75 ? drop * 0.25 : drop);
+// Zwycięzca, który po ruchu nadal ma wyraźną przewagę, też nie popełnia tu poważnego błędu: strata liczy się coraz słabiej.
+export const scaleDrop = (drop, winBefore, winAfter = 0) => drop * Math.min(1, winBefore / 10) * (1 - 0.75 * ramp(winBefore, 85, 92) * ramp(winAfter, 70, 78));
+// Po przeoczonym macie zostaje co najmniej błąd (150), a przy druzgocącej przewadze (+10 i więcej) niedokładność (100).
+const missedMateLoss = (evalAfter) => CP_THRESHOLDS.mistake - (CP_THRESHOLDS.mistake - CP_THRESHOLDS.inaccuracy) * ramp(evalAfter, 500, 1000);
 export function cpLossOf(evalBefore, evalAfter) {
   const c = (x) => Math.max(-CP_CAP, Math.min(CP_CAP, x));
   let loss = Math.max(0, c(evalBefore) - c(evalAfter));
   // Mat obcięty do ±CP_CAP wygląda jak „bez straty”, więc przeoczony mat liczymy osobno: gdy po ruchu mata już nie ma,
   // to co najmniej błąd (niedokładność, jeśli i tak zostaje druzgocąca przewaga, +10 i więcej).
-  if (evalBefore >= MATE_CP - 500 && evalAfter < MATE_CP - 500) loss = Math.max(loss, evalAfter >= 1000 ? CP_THRESHOLDS.inaccuracy : CP_THRESHOLDS.mistake);
+  if (evalBefore >= MATE_CP - 500 && evalAfter < MATE_CP - 500) loss = Math.max(loss, missedMateLoss(evalAfter));
   return loss;
 }
 export function classify(drop, cpLoss = 0) {
@@ -98,20 +117,19 @@ export function classify(drop, cpLoss = 0) {
   if (drop >= 5 || cpLoss >= CP_THRESHOLDS.inaccuracy) return "inaccuracy";
   return null;
 }
-// Utrata szansy wygranej „podniesiona” do progu kategorii, którą wymusiła utrata w centypionach (do celności i wykresu).
-export const effectiveDrop = (drop, cpLoss) => Math.max(drop, cpLoss >= CP_THRESHOLDS.blunder ? 20 : cpLoss >= CP_THRESHOLDS.mistake ? 10 : cpLoss >= CP_THRESHOLDS.inaccuracy ? 5 : 0);
-// Strata ruchu (oceny z perspektywy grającego). Przeoczony mat liczymy zawsze, także poza oknem nasycenia: przy macie
+// Utrata szansy wygranej podniesiona do tego, co wynika z utraty w centypionach (do klasyfikacji, celności i wykresu).
+export const effectiveDrop = (drop, cpLoss) => Math.max(drop, dropOfCp(cpLoss));
+// Strata ruchu (oceny z perspektywy grającego). Przeoczony mat liczymy zawsze, także w rozstrzygniętej pozycji: przy macie
 // szansa wygranej to ~100%, więc sama utrata szansy (np. mat w 2 → +5) wyglądałaby na „dobry ruch”.
-// Po przeoczonym macie: +10 i więcej zostaje → niedokładność, mniej → co najmniej błąd.
 export function moveLoss(evBefore, evAfter, isBest) {
   const winBefore = winChance(evBefore), winAfter = winChance(evAfter);
-  let cpLoss = 0;
+  let fromCp = 0;
   if (!isBest) {
-    if (evBefore >= MATE_CP - 500 && evAfter < MATE_CP - 500) cpLoss = evAfter >= 1000 ? CP_THRESHOLDS.inaccuracy : CP_THRESHOLDS.mistake;
-    else if (isSaturated(winBefore)) cpLoss = cpLossOf(evBefore, evAfter);
+    if (evBefore >= MATE_CP - 500 && evAfter < MATE_CP - 500) fromCp = dropOfCp(missedMateLoss(evAfter));
+    else fromCp = cpWeight(winBefore) * dropOfCp(cpLossOf(evBefore, evAfter));
   }
-  const drop = isBest ? 0 : effectiveDrop(scaleDrop(Math.max(0, winBefore - winAfter), winBefore, winAfter), cpLoss);
-  return { winBefore, winAfter, cpLoss, drop };
+  const drop = isBest ? 0 : Math.max(scaleDrop(Math.max(0, winBefore - winAfter), winBefore, winAfter), fromCp);
+  return { winBefore, winAfter, cpLoss: cpOfDrop(fromCp), drop };
 }
 
 // Ćwiczenie błędów: ocena ruchu innego niż wskazany przez silnik, w tej samej skali co analiza partii (oceny z perspektywy grającego).
@@ -533,11 +551,17 @@ function replay(game) {
 }
 
 // Analiza całej partii. onProgress(done, total). fresh: licz od nowa mimo zapisu (stary zapis znika dopiero po skończeniu). Zwraca null, gdy przerwano.
-export async function analyzeGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2, fresh = false, engines = null } = {}) {
+let analysing = 0;
+export const analysisRunning = () => analysing > 0;
+export async function analyzeGame(game, opts) {
+  analysing++;
+  try { return await runGame(game, opts); } finally { analysing--; }
+}
+async function runGame(game, { depth = defaultDepth(), onProgress, token, multipv = 2, fresh = false, engines = null } = {}) {
   const cached = fresh ? null : await cachedAnalysis(game, depth);
   if (cached) return cached;
   const my = token || newToken();
-  if (!engines && depth <= BATCH_DEPTH) return withLanes((list) => analyzeGame(game, { depth, onProgress, token: my, multipv, fresh, engines: list }));
+  if (!engines && depth <= BATCH_DEPTH) return withLanes((list) => runGame(game, { depth, onProgress, token: my, multipv, fresh, engines: list }));
   if (!engines) { await start(); engines = [worker]; }
   const { fens, moves, rep } = replay(game);
   if (!moves.length) throw new Error("Nie udało się odczytać ruchów tej partii.");
@@ -664,10 +688,18 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
 // Ocena dowolnej pozycji (do trybu „co by było, gdyby”): oceny w centypionach z perspektywy białych.
 export async function evalFen(fen, depth = 16) {
   await start();
+  return evalWith(evaluate, fen, depth);
+}
+// Osobny, jednowątkowy silnik do sprawdzania błędów w tle (verify.js).
+export async function backgroundEngine() {
+  const l = lane(await spawn("stockfish-18-lite-single.js", 1));
+  return { evalFen: (fen, depth) => evalWith(l.evaluate, fen, depth), end: l.end };
+}
+async function evalWith(run, fen, depth) {
   const probe = new Chess(fen);
   if (probe.isCheckmate()) return { fen, white: probe.turn() === "w" ? -MATE_CP : MATE_CP, best: null, pv: [], second: null };
   if (probe.isDraw() || probe.isStalemate()) return { fen, white: 0, best: null, pv: [], second: null };
-  const e = await evaluate(fen, depth, 2);
+  const e = await run(fen, depth, 2);
   const best = e.best && e.best !== "(none)" ? e.best : null;
   return {
     fen, white: evalToCp(e) * (probe.turn() === "w" ? 1 : -1), best,

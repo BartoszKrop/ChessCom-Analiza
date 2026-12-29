@@ -1,7 +1,7 @@
 """Odcienie motywu „Drewno”: python3 tools/odcienie.py (wymaga Pillow i numpy).
 
 Z kolorów i tekstur domyślnego drewna (docs/css/wood.css, docs/css/wood/) robi docs/css/odcienie.css
-i przebarwione tekstury. Nowy odcień: dopisz go w ODCIENIE i w LOOKS (docs/js/shell.js).
+i przebarwione tekstury. Nowy odcień: dopisz go w ODCIENIE i w SHADES (docs/js/shell.js).
 h, s, l: przesunięcie barwy i mnożniki nasycenia i jasności; blat, orzech: średni kolor tekstur; jasne, ciemne: pola planszy.
 """
 import colorsys
@@ -15,12 +15,12 @@ CSS = Path(__file__).resolve().parent.parent / "docs/css"
 ODCIENIE = {
     "dab": dict(h=0, s=.62, l=1.03, blat="#dcc6a0", orzech="#43342a", jasne="#e9d8b8", ciemne="#96744f"),
     "brzoza": dict(h=2, s=.62, l=1.06, blat="#eadbbd", orzech="#5a3b26", jasne="#f0e3c8", ciemne="#b98a5e"),
-    "wisnia": dict(h=-11, s=.95, l=.99, blat="#dba981", orzech="#4a1a14", jasne="#ecc7a2", ciemne="#92482f"),
+    "wisnia": dict(h=-6, s=.8, l=.99, blat="#dcae84", orzech="#4a1a14", jasne="#ecc7a2", ciemne="#92482f"),
     "sukno": dict(h=2, s=.85, l=1.02, blat="#e0c08e", orzech="#1f3b2d", jasne="#ead3a4", ciemne="#5f7f56"),
 }
 # Zmienne, które zostają bez zmian: tekst, wyniki i oznaczenia błędów mają znaczyć to samo w każdym odcieniu.
-STALE = {"--text", "--muted", "--win", "--draw", "--loss", "--mistake", "--inacc", "--p1", "--p2", "--lcd", "--na-lcd",
-         "--na-mosiadzu", "--na-ciemnym", "--klawisz", "--klawisz-kant", "--na-klawiszu", "--sq-light", "--sq-dark", "--ciemny"}
+STALE = {"--text", "--accent", "--muted", "--win", "--draw", "--loss", "--mistake", "--inacc", "--p1", "--p2", "--lcd", "--na-lcd",
+         "--na-klawiszu", "--na-ciemnym", "--sq-light", "--sq-dark", "--ciemny"}
 
 
 def rgb(h):

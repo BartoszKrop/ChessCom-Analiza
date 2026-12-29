@@ -1,7 +1,7 @@
 /* Odcienie motywu „Drewno”. Wygenerowane przez tools/odcienie.py: nie edytuj ręcznie. */
 
 [data-theme="wood"][data-wood="dab"] {
-  --bg: #d4be9e; --card: #ebe0c9; --grid: #bda581; --border: #bda581; --accent: #643a23; --mosiadz: #e4d4ab; --zloto: #ceb06b; --kant: #907343; --wcisniety: #a88950; --pole: #e5d5b1; --rowek: #cbb695; --obrys: #6e533a; --kant-zloto: #7b5e2b; --jasny: #f5eede; --jasny2: #f2e9d6; --najechany: #decbab; --pasek: #dcc8aa; --wyrozniony: #f3edd8; --tor: #cdb997;
+  --bg: #d4be9e; --card: #f2e9db; --grid: #cdb89d; --border: #cdb89d; --klawisz: #e9d7ba; --zloto: #c69d6c; --kant: #8c6347; --wcisniety: #b29270; --pole: #e5d7bd; --rowek: #c3a989; --obrys: #6e533a; --kant-zloto: #7a5132; --jasny: #faf6ed; --jasny2: #f7f2e8; --najechany: #e5d7be; --pasek: #e2d2b9; --wyrozniony: #f9f4ea; --tor: #d0bca1;
   --sq-light: #e9d8b8; --sq-dark: #96744f; --ciemny: #392c24;
   --blat: url("wood/dab-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/dab-rama.webp") 50% 0 / 400px 450px;
 }
@@ -9,7 +9,7 @@
 [data-theme="wood"][data-wood="dab"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/dab-plansza.webp"); }
 
 [data-theme="wood"][data-wood="brzoza"] {
-  --bg: #d8c5a5; --card: #efe6d3; --grid: #c0ab87; --border: #c0ab87; --accent: #673d24; --mosiadz: #e7dab4; --zloto: #d1b772; --kant: #947945; --wcisniety: #ad9053; --pole: #e8dbba; --rowek: #cebd9b; --obrys: #71573c; --kant-zloto: #7e642c; --jasny: #f8f4e8; --jasny2: #f5efe0; --najechany: #e1d2b4; --pasek: #dfcfb2; --wyrozniony: #f6f2e2; --tor: #d1bf9e;
+  --bg: #d8c5a5; --card: #f5f0e5; --grid: #d0bea4; --border: #d0bea4; --klawisz: #ecdec4; --zloto: #c8a473; --kant: #906949; --wcisniety: #b59876; --pole: #e9ddc6; --rowek: #c6b08f; --obrys: #71573c; --kant-zloto: #7e5633; --jasny: #fdfcf8; --jasny2: #fbf8f2; --najechany: #e9ddc7; --pasek: #e5d9c2; --wyrozniony: #fcfaf5; --tor: #d4c2a8;
   --sq-light: #f0e3c8; --sq-dark: #b98a5e; --ciemny: #4c3220;
   --blat: url("wood/brzoza-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/brzoza-rama.webp") 50% 0 / 400px 450px;
 }
@@ -17,7 +17,7 @@
 [data-theme="wood"][data-wood="brzoza"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/brzoza-plansza.webp"); }
 
 [data-theme="wood"][data-wood="wisnia"] {
-  --bg: #e0aa84; --card: #f2d0b2; --grid: #ca9068; --border: #ca9068; --accent: #702111; --mosiadz: #f2c38e; --zloto: #e79946; --kant: #9e5f2d; --wcisniety: #b87337; --pole: #f0c496; --rowek: #d6a37c; --obrys: #77412b; --kant-zloto: #8a4b15; --jasny: #f9e1c7; --jasny2: #f7dbbe; --najechany: #e9b891; --pasek: #e6b590; --wyrozniony: #f9e2c0; --tor: #d9a57e;
+  --bg: #d9b28b; --card: #f1dfc9; --grid: #d0ab8c; --border: #d0ab8c; --klawisz: #edcaa6; --zloto: #d08c56; --kant: #90553a; --wcisniety: #b8835f; --pole: #e8cbaa; --rowek: #c79c78; --obrys: #714931; --kant-zloto: #7f4426; --jasny: #f9ecdb; --jasny2: #f7e8d6; --najechany: #e7cbac; --pasek: #e4c6a7; --wyrozniony: #f9ebd8; --tor: #d3af90;
   --sq-light: #ecc7a2; --sq-dark: #92482f; --ciemny: #3f1611;
   --blat: url("wood/wisnia-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/wisnia-rama.webp") 50% 0 / 400px 450px;
 }
@@ -25,7 +25,7 @@
 [data-theme="wood"][data-wood="wisnia"] :is(.gc-res, .game-card:is(.win, .loss) .gc-res) { background-image: url("wood/wisnia-plansza.webp"); }
 
 [data-theme="wood"][data-wood="sukno"] {
-  --bg: #dec191; --card: #f1e2c0; --grid: #c7a874; --border: #c7a874; --accent: #6f3817; --mosiadz: #eeda9d; --zloto: #e0bb56; --kant: #9d7934; --wcisniety: #b69140; --pole: #eddaa4; --rowek: #d4ba88; --obrys: #765430; --kant-zloto: #88651c; --jasny: #f9efd6; --jasny2: #f6eacd; --najechany: #e7ce9f; --pasek: #e4cb9e; --wyrozniony: #f8f0cf; --tor: #d7bc8a;
+  --bg: #dec191; --card: #f5ead3; --grid: #d5ba91; --border: #d5ba91; --klawisz: #f1d9ae; --zloto: #d6a159; --kant: #976339; --wcisniety: #bd9462; --pole: #ecd9b2; --rowek: #ccac7c; --obrys: #765430; --kant-zloto: #865224; --jasny: #fcf5e7; --jasny2: #faf2e1; --najechany: #ebd9b4; --pasek: #e8d4af; --wyrozniony: #fbf4e3; --tor: #d8be95;
   --sq-light: #ead3a4; --sq-dark: #5f7f56; --ciemny: #1a3226;
   --blat: url("wood/sukno-blat.webp") 50% 0 / 500px 700px; --orzech: url("wood/sukno-rama.webp") 50% 0 / 400px 450px;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { levelOf, tabOpen, gameOpen, sampleLink, daysLeft } from "../../docs/js/access.js";
+import { levelOf, tabOpen, gameOpen, sampleLink, daysLeft, foreign, nickFree } from "../../docs/js/access.js";
 
 test("przed startem sprzedaży wszystko jest otwarte, a podgląd działa tylko wtedy", () => {
   assert.equal(levelOf(), "test");
@@ -13,6 +13,17 @@ test("opłacony dostęp wygasa sam", () => {
   assert.equal(levelOf({ sale: true, until: 100, now: 100 }), "probka");
   assert.equal(daysLeft(86400000 * 2.5, 0), 3);
   assert.equal(daysLeft(0, 5), 0);
+});
+test("pełny dostęp tylko dla przypisanego nicku, cudzy profil jak próbka", () => {
+  const nicks = { "Chess.com": ["ala", 1000] };
+  assert.deepEqual(foreign([["Ala ", "Chess.com"]], nicks), []);
+  assert.deepEqual(foreign([["ala", "Chess.com"], ["ala", "Lichess"]], nicks), [["ala", "Lichess"]]);
+  assert.equal(levelOf({ sale: true, until: 200, now: 100, own: false }), "cudzy");
+  assert.equal(levelOf({ sale: true, until: 100, now: 100, own: false }), "probka");
+  assert.ok(tabOpen("cudzy", "my", "ana") && !tabOpen("cudzy", "my", "stats") && !tabOpen("cudzy", "compare", "duel"));
+  assert.equal(nickFree("Lichess", nicks, 5), 0);
+  assert.equal(nickFree("Chess.com", nicks, 5), 1000 + 30 * 86400000);
+  assert.equal(nickFree("Chess.com", nicks, 1000 + 30 * 86400000), 0);
 });
 test("próbka: jedna zakładka i jedna partia, która nie przesuwa się na nowsze", () => {
   const games = [{ link: "a" }, { link: "b" }, {}];

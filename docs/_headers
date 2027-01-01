@@ -1,0 +1,6 @@
+# Nagłówki plików na Cloudflare (GitHub Pages ich nie czyta): wielowątkowy silnik, jak w sw.js.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY

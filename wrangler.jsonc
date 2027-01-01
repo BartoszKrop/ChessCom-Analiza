@@ -1,0 +1,15 @@
+{
+  // ChessStats na Cloudflare: strona z docs/ i serwer dostępu z serwer/worker.js.
+  "name": "chessstats",
+  "main": "serwer/worker.js",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "docs",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    // Kod aplikacji i strona przechodzą przez serwer, duże pliki bez tajemnic idą prosto.
+    "run_worker_first": ["/*", "!/css/*", "!/vendor/*", "!/icons/*", "!/img/*"]
+  },
+  "vars": { "BLOKADA": "1" },
+  "d1_databases": [{ "binding": "DB", "database_name": "chessstats", "database_id": "b5e4d2b8-58b8-450a-9ef7-837e232e4aeb" }]
+}

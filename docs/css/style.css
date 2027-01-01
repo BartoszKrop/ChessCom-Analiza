@@ -1743,6 +1743,17 @@ body:has(#results:not(.hidden))::before { content: ""; position: fixed; inset: 0
 .acc-tab .acc-no { color: var(--muted); font-weight: 400; }
 .acc-buy { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 4px 18px; box-sizing: border-box; border-radius: 8px; background: var(--accent); color: #fff; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
 .acc-end { width: 100%; margin-top: 10px; }
+.acc-login { margin: 4px 0 14px; }
+.acc-login label { display: block; margin-bottom: 8px; font-weight: 700; }
+.acc-login div { display: flex; gap: 8px; }
+.acc-login input { flex: 1; min-width: 0; min-height: 46px; box-sizing: border-box; padding: 4px 10px; font-size: 16px; text-transform: uppercase; }
+.acc-login input::placeholder { color: var(--muted); opacity: 1; }
+.acc-err { margin: 8px 0 0; font-weight: 700; }
+.acc-err:empty { display: none; }
+.acc-nick { width: 100%; margin-bottom: 14px; }
+.acc-nick p { margin: 0 0 8px; }
+.acc-assign { width: 100%; height: auto; overflow-wrap: anywhere; white-space: normal; }
+.acc-mine { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; color: var(--text); overflow-wrap: anywhere; }
 .acc-lock { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 12px auto; padding: 28px 20px; max-width: 460px; text-align: center; }
 .acc-lock :is(h3, p) { margin: 0; text-wrap: balance; }
 .acc-lock .acc-buy { margin-top: 10px; width: 100%; }

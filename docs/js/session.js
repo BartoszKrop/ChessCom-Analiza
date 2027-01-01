@@ -1,4 +1,5 @@
 // Dane gracza na ekranie: wczytanie, dociąganie nowych partii, rywal, ostatnio wyszukiwani i filtry.
+import { isGameOpen } from "./access-view.js";
 import { knightLoader } from "./loader.js";
 import { eloRun, eloValues } from "./polish.js";
 import { store, $, esc, state, toast, plGames } from "./ui.js";
@@ -106,7 +107,7 @@ function openLatest() {
   state.latestSession = null;
   switchTab("ana");
   const btn = document.querySelector("#a-list .gc-sf");
-  if (!btn) return;
+  if (!btn || !isGameOpen(state.data.games.find((g) => g.link === btn.dataset.link))) return;
   state.nextSfDepth = 12; // płytki poziom („Szybka”) tylko dla tego otwarcia; zapisany w przeglądarce poziom się nie zmienia
   btn.click();
   state.latestSession = btn.dataset.link || "x";

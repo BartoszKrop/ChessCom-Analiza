@@ -17,6 +17,7 @@ import { initSwipeTabs, initToTop } from "./polish.js";
 import { initInstallPrompt } from "./install.js";
 import { disablePageZoom } from "./nozoom.js";
 import { initShow } from "./show.js";
+import { initAccess } from "./access-view.js";
 
 let wasNarrow = isNarrow();
 window.addEventListener("resize", () => {
@@ -34,7 +35,7 @@ async function openShared() {
       let analyze = false;
       watchGame(game, { ...resultOf(moves, film, Chess), opening: film.opening }, {
         cta: "Sprawdź swoje partie",
-        onAnalyze: () => { analyze = true; state.nextSfPly = 0; openSfPanel(null, game); },
+        onAnalyze: () => { analyze = true; state.nextSfPly = 0; openSfPanel(null, game, true); },
         done: () => setTimeout(() => { if (!analyze) document.dispatchEvent(new Event("zamknieta-partia")); }),
       });
     } catch {
@@ -50,7 +51,7 @@ async function openShared() {
       const game = await fetchShared(spec);
       if (location.hash !== hash) return true;
       state.nextSfPly = spec.ply;
-      openSfPanel(null, game);
+      openSfPanel(null, game, true);
     } catch {
       toast("Nie udało się wczytać tej partii. Spróbuj jeszcze raz za chwilę.");
     }
@@ -59,7 +60,7 @@ async function openShared() {
   try {
     const { game, ply } = await decodeShare(location.hash.slice(SHARE_PREFIX.length));
     state.nextSfPly = ply;
-    openSfPanel(null, game);
+    openSfPanel(null, game, true);
   } catch {
     toast("Ten link do partii jest uszkodzony.");
     history.replaceState(null, "", location.pathname + location.search);
@@ -78,6 +79,7 @@ async function init() {
   initShades();
   applyTheme($("#theme").value);
   initShow();
+  initAccess();
   $("#op-lang").value = state.opLang;
   $("#theme").addEventListener("change", (e) => applyTheme(e.target.value));
   $("#op-lang").addEventListener("change", (e) => { state.opLang = e.target.value; store.set("opLang", state.opLang); renderTab(); });

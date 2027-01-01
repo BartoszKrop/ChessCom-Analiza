@@ -3,7 +3,7 @@
 export const LEVELS = {
   test: { chip: "Test", name: "Wersja testowa", text: "Wszystko jest odblokowane i darmowe. Nic nie musisz kupować." },
   probka: { chip: "Próbka", name: "Darmowa próbka", text: "Możesz obejrzeć pełną analizę jednej partii: ostatniej dostępnej dla tego nicku." },
-  cudzy: { chip: "Inny profil", name: "To nie jest Twój profil", text: "Twój dostęp obejmuje pełną analizę partii ze swojego nicku. Inne osoby zobaczysz w Porównaniu, otwartym ze swojego profilu." },
+  cudzy: { chip: "Inny", name: "To nie jest Twój profil", text: "Twój dostęp obejmuje pełną analizę partii ze swojego nicku. Inne osoby zobaczysz w Porównaniu, otwartym ze swojego profilu." },
   pelna: { chip: "Pełna", name: "Pełny dostęp", text: "Masz odblokowane wszystkie funkcje." },
 };
 // [nazwa, czy jest w próbce]

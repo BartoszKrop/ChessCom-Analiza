@@ -15,7 +15,7 @@ const { until: paidUntil = 0, nicks = {} } = meta ? JSON.parse(meta.content) : {
 const others = () => foreign(state.data?.sources || [], nicks);
 export const level = () => levelOf({ sale: sale(), until: paidUntil, own: !others().length, preview: preview() });
 // Świeżo po zakupie nie ma jeszcze przypisanego nicku: to zaproszenie do przypisania, a nie „cudzy profil”.
-const FRESH = { chip: "Przypisz nick", name: "Przypisz swój nick", text: "Pełna analiza obejmuje partie z Twojego nicku. Jeśli to Twój profil, potwierdź go tutaj." };
+const FRESH = { chip: "Przypisz", name: "Przypisz swój nick", text: "Pełna analiza obejmuje partie z Twojego nicku. Jeśli to Twój profil, potwierdź go tutaj." };
 export const fresh = () => level() === "cudzy" && others().every(([, site]) => !nicks[site]);
 const info = (lv = level()) => (fresh() ? FRESH : LEVELS[lv]);
 const usedKey = () => `sample|${(state.data?.name || "").toLowerCase()}`;
@@ -31,7 +31,7 @@ async function enter(path, ...bodies) {
     const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "");
   }
-  if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  if (window.caches) for (const k of await caches.keys()) if (k.startsWith("chessstats-v")) await caches.delete(k); // silnik i Plotly zostają
   location.reload();
 }
 const day = (ts) => new Date(ts).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });

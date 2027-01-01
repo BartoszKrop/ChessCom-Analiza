@@ -171,7 +171,7 @@ async function runSf(panel, g, depth = null, fresh = false) {
   }));
   let release = null;
   try {
-    if (!eng) throw new Error("Nie udało się uruchomić silnika.");
+    if (!eng) throw new Error("Nie udało się pobrać plików silnika. Sprawdź internet.");
     // Zapisana analiza (np. głębsza albo zbiorcza) pokazuje się od razu; inny poziom można wybrać w pełnej analizie.
     const saved = fresh ? null : await eng.cachedAnalysis(g, depth || 0);
     if (!saved) { release = keepAwake(); keepStorage(); }
@@ -196,7 +196,9 @@ async function runSf(panel, g, depth = null, fresh = false) {
     const due = !panel.dataset.ply && recapDue(g, res, counted);
     if (due) guideClosed().then(() => view.recap()).catch(() => {}); else guideClosed().then(() => showTips("viewer"));
   } catch (err) {
-    panel.innerHTML = `${headHtml()}<div class="error">${esc(err.message || "Analiza się nie udała.")}</div>`;
+    panel.innerHTML = `${headHtml()}<div class="error">${esc(err.message || "Analiza się nie udała.")} <button class="link-btn sf-retry">Spróbuj ponownie</button></div>`;
+    // Nieudanego pobrania modułu przeglądarka nie ponawia, więc bez silnika pomaga dopiero przeładowanie strony.
+    panel.querySelector(".sf-retry").addEventListener("click", () => (eng ? runSf(panel, g, depth, fresh) : location.reload()));
   } finally { release?.(); }
 }
 

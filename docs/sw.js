@@ -4,15 +4,18 @@
 // 2) najpierw sieć (nowa wersja strony od razu widoczna); pliki z cache, gdy nie ma internetu
 //    albo sieć nie odpowiada przez 3 s (słaby zasięg), wtedy nowa wersja zapisuje się w tle na następny raz;
 // 3) Plotly (własna kopia w vendor/, CDN tylko zapas) trzyma w cache (duży plik, rzadko się zmienia).
+// 4) silnik szachowy (7 MB) też z cache i osobnego, który przeżywa nowe wersje strony: inaczej po każdej aktualizacji
+//    telefon pobierał go od nowa i przy słabym zasięgu silnik nie startował. Nowy silnik = nowa nazwa pliku;
 // Zapytań do API Chess.com i Lichess nie dotyka.
-const CACHE = "chessstats-v287";
+const CACHE = "chessstats-v288";
 const SLOW_MS = 3000;
 let slowUntil = 0; // po jednym wolnym pliku kolejne przez chwilę od razu z cache (strona to kilka fal plików)
 const CDN_CACHE = "chessstats-cdn-v1";
+const ENGINE_CACHE = "chessstats-engine-v1";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== CACHE && k !== CDN_CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== CACHE && k !== CDN_CACHE && k !== ENGINE_CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -43,13 +46,18 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Własna kopia Plotly (1,4 MB, nie zmienia się): najpierw cache, bez sprawdzania sieci przy każdym starcie.
-  if (url.pathname.endsWith("/vendor/plotly/plotly.min.js")) {
+  // Silnik i własna kopia Plotly (duże, nie zmieniają się): najpierw cache, bez sprawdzania sieci przy każdym starcie.
+  const engine = url.pathname.includes("/vendor/stockfish/");
+  if (engine || url.pathname.endsWith("/vendor/plotly/plotly.min.js")) {
     e.respondWith((async () => {
-      const hit = await caches.match(req);
+      const name = engine ? ENGINE_CACHE : CACHE;
+      const hit = await (await caches.open(name)).match(req);
       if (hit) return isolate(hit);
       const res = await fetch(req.url, { credentials: "same-origin" });
-      if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone())).catch(() => {});
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(name).then((c) => c.put(req, copy)).catch(() => {});
+      }
       return isolate(res);
     })());
     return;

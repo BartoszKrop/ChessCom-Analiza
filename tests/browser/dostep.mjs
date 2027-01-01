@@ -16,7 +16,9 @@ try {
   const context = await browser.newContext({ locale: "pl-PL", viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   await context.addInitScript(() => { localStorage.setItem("installDismissed", "1"); localStorage.setItem("tips", "off"); localStorage.setItem("guideSeen", "1"); });
   await context.route(/https:\/\//, (route) => {
-    const u = route.request().url(), json = /\/archives/.test(u) ? { archives: [`https://api.chess.com/pub/player/proba/games/${new Date().toISOString().slice(0, 7).replace("-", "/")}`] } : /\/games\//.test(u) ? { games } : { username: u.includes("/obcy") ? "obcy" : "proba" };
+    const u = route.request().url();
+    if (u.startsWith(base)) return route.continue();
+    const json = /\/archives/.test(u) ? { archives: [`https://api.chess.com/pub/player/proba/games/${new Date().toISOString().slice(0, 7).replace("-", "/")}`] } : /\/games\//.test(u) ? { games } : { username: u.includes("/obcy") ? "obcy" : "proba" };
     return u.includes("api.chess.com") ? route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } }) : route.abort();
   });
   const page = await context.newPage(), errors = [];

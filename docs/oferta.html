@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pl" data-theme="wood">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5a321a">
+  <!-- Usuń, gdy sprzedaż ruszy: do tego czasu strona nie ma trafiać do wyszukiwarek. -->
+  <meta name="robots" content="noindex">
+  <title>ChessStats: zobacz, w którym ruchu uciekła partia</title>
+  <meta name="description" content="Analiza Twoich partii z Chess.com i Lichess po polsku: ocena ruchów, powtarzające się błędy, zadania z własnych partii i nauka debiutów.">
+  <link rel="icon" href="icons/icon.svg?v=7" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css?v=285">
+  <link rel="stylesheet" href="css/pieces.css?v=285">
+  <link rel="stylesheet" href="css/wood.css?v=285">
+  <link rel="stylesheet" href="css/oferta.css?v=285">
+  <script type="importmap">{"imports":{"./js/analysis.js":"./js/analysis.js?v=285","./js/api.js":"./js/api.js?v=285","./js/app.js":"./js/app.js?v=285","./js/awake.js":"./js/awake.js?v=285","./js/backup-ui.js":"./js/backup-ui.js?v=285","./js/backup.js":"./js/backup.js?v=285","./js/batch.js":"./js/batch.js?v=285","./js/board.js":"./js/board.js?v=285","./js/book.js":"./js/book.js?v=285","./js/bookkey.js":"./js/bookkey.js?v=285","./js/charts.js":"./js/charts.js?v=285","./js/deep.js":"./js/deep.js?v=285","./js/duel.js":"./js/duel.js?v=285","./js/duelview.js":"./js/duelview.js?v=285","./js/engine.js":"./js/engine.js?v=285","./js/film.js":"./js/film.js?v=285","./js/focus.js":"./js/focus.js?v=285","./js/game-story.js":"./js/game-story.js?v=285","./js/guide.js":"./js/guide.js?v=285","./js/habits-view.js":"./js/habits-view.js?v=285","./js/habits.js":"./js/habits.js?v=285","./js/i18n.js":"./js/i18n.js?v=285","./js/insights.js":"./js/insights.js?v=285","./js/install.js":"./js/install.js?v=285","./js/knight.js":"./js/knight.js?v=285","./js/layers.js":"./js/layers.js?v=285","./js/learn.js":"./js/learn.js?v=285","./js/lines.js":"./js/lines.js?v=285","./js/loader.js":"./js/loader.js?v=285","./js/marks.js":"./js/marks.js?v=285","./js/math.js":"./js/math.js?v=285","./js/mp4.js":"./js/mp4.js?v=285","./js/noise.js":"./js/noise.js?v=285","./js/nozoom.js":"./js/nozoom.js?v=285","./js/offer-data.js":"./js/offer-data.js?v=285","./js/offer.js":"./js/offer.js?v=285","./js/opening-trainer.js":"./js/opening-trainer.js?v=285","./js/opp-sheet.js":"./js/opp-sheet.js?v=285","./js/parse.js":"./js/parse.js?v=285","./js/plan.js":"./js/plan.js?v=285","./js/player.js":"./js/player.js?v=285","./js/polish.js":"./js/polish.js?v=285","./js/progress.js":"./js/progress.js?v=285","./js/punish.js":"./js/punish.js?v=285","./js/recap-data.js":"./js/recap-data.js?v=285","./js/recap.js":"./js/recap.js?v=285","./js/replay-data.js":"./js/replay-data.js?v=285","./js/replay.js":"./js/replay.js?v=285","./js/rules.js":"./js/rules.js?v=285","./js/self.js":"./js/self.js?v=285","./js/session.js":"./js/session.js?v=285","./js/share-card.js":"./js/share-card.js?v=285","./js/share-sheet.js":"./js/share-sheet.js?v=285","./js/share.js":"./js/share.js?v=285","./js/shell.js":"./js/shell.js?v=285","./js/show-data.js":"./js/show-data.js?v=285","./js/show-games.js":"./js/show-games.js?v=285","./js/show.js":"./js/show.js?v=285","./js/stats.js":"./js/stats.js?v=285","./js/tab-analysis.js":"./js/tab-analysis.js?v=285","./js/tab-compare.js":"./js/tab-compare.js?v=285","./js/tab-insights.js":"./js/tab-insights.js?v=285","./js/tab-openings.js":"./js/tab-openings.js?v=285","./js/tab-stats.js":"./js/tab-stats.js?v=285","./js/tips.js":"./js/tips.js?v=285","./js/trainer.js":"./js/trainer.js?v=285","./js/training.js":"./js/training.js?v=285","./js/ui.js":"./js/ui.js?v=285","./js/verify.js":"./js/verify.js?v=285","./js/viewer.js":"./js/viewer.js?v=285","./js/watch.js":"./js/watch.js?v=285"}}</script>
+  <script type="module" src="js/offer.js?v=285"></script>
+</head>
+<body>
+  <div class="of-top"><header class="topbar">
+    <a class="brand" href="./" aria-label="ChessStats"><svg class="mark" viewBox="4 4 36 36" width="30" height="30" fill="none" fill-rule="evenodd" stroke="var(--bg)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="currentColor"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="currentColor"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zm5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z" fill="var(--bg)"/></svg><span>ChessStats</span></a>
+    <nav aria-label="Na tej stronie"><a href="#opoznienie">Kiedy widać partie</a><a href="#cena">Dostęp</a><a href="./">Otwórz aplikację</a></nav>
+  </header></div>
+
+  <main class="of">
+    <section class="hero1" id="start">
+      <div class="w">
+        <div>
+          <h1>Zobacz, w&nbsp;którym ruchu uciekła partia</h1>
+          <p class="lead">ChessStats pobiera Twoje partie z Chess.com i Lichess, ocenia każdy ruch i mówi po polsku, co poszło nie tak. Potem układa z tego zadania.</p>
+          <a class="key" href="./">Sprawdź na swoich partiach</a>
+          <small>Wystarczy nick, bez hasła do Chess.com. Nowe partie z Chess.com <a href="#opoznienie">pojawiają się z opóźnieniem</a>.</small>
+        </div>
+        <div class="show" aria-hidden="true">
+          <div class="show-row"><div class="evalbar"><div class="fill" id="show-fill"></div></div><div class="bd" id="show-bd"></div></div>
+          <div class="show-lcd"><b id="show-move"></b><span id="show-eval"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Co robi ChessStats">
+      <article class="w chwila">
+        <div><span class="kiedy">Po partii</span><h2>Cała partia w&nbsp;trzech zdaniach</h2>
+          <p>Kto miał przewagę, gdzie się odwróciła i co z tego zapamiętać. Dotknij zdania, a plansza przeskoczy do tego ruchu. Niżej celność obu graczy i licznik najlepszych ruchów, błędów i poświęceń.</p></div>
+        <figure class="ekran"><img src="img/oferta/podsumowanie.webp" width="780" height="1100" loading="lazy" alt="Podsumowanie partii: celność 85,4% i 59,4%, wykres przewagi i trzy zdania o przebiegu"></figure>
+      </article>
+      <article class="w chwila">
+        <div><span class="kiedy">Po błędzie</span><h2>Widzisz karę, nie tylko znak zapytania</h2>
+          <p>Zamiast samego „to był błąd” plansza odgrywa, jak rywal mógł go wykorzystać. Możesz od razu sprawdzić własny pomysł: przesuń figurę, a silnik oceni ruch i odpowie.</p></div>
+        <figure class="ekran"><img src="img/oferta/kara.webp" width="780" height="1108" loading="lazy" alt="Fioletowa plansza z ruchem, który karze błąd, i opisem: mat od razu"></figure>
+      </article>
+      <article class="w chwila">
+        <div><span class="kiedy">Po miesiącu</span><h2>Powtarzające się błędy, policzone</h2>
+          <p>Jedna przegrana niewiele mówi. ChessStats zbiera błędy z wielu partii, nazywa je i liczy, ile razy wróciły. Ćwiczysz je na pozycjach z własnych partii i widzisz, od ilu partii masz z nimi spokój.</p></div>
+        <figure class="ekran"><img src="img/oferta/nawyk.webp" width="780" height="1014" loading="lazy" alt="Arkusz błędu „Wpadasz w widły hetmana”: trzy przykłady, licznik partii bez błędu i rada, jak go unikać"></figure>
+      </article>
+    </section>
+
+    <section><div class="w">
+      <h2>Co jeszcze jest w środku</h2>
+      <ul class="reszta">
+        <li><h3>Zadania z własnych partii</h3><p>Pozycja sprzed Twojego błędu i jedno pytanie: co teraz? Dobre ruchy inne niż najlepszy też dostają ocenę.</p></li>
+        <li><h3>Nauka debiutów</h3><p>Grasz debiut na planszy, a rywal odpowiada tak, jak robią to ludzie. Osobno widać, jak idą Ci Twoje własne debiuty.</p></li>
+        <li><h3>Pojedynek z kolegą</h3><p>Wpisz drugi nick: bilans między wami, kto jest lepszy w czym i jak to się zmieniało.</p></li>
+        <li><h3>Statystyki, które coś mówią</h3><p>Ranking, skuteczność o różnych porach dnia i to, gdzie w partii ucieka czas.</p></li>
+        <li><h3>Film z partii</h3><p>Partia z ocenami ruchów jako film do obejrzenia albo plik do wysłania znajomym.</p></li>
+        <li><h3>Bez limitu analiz</h3><p>Silnik Stockfish liczy na Twoim telefonie lub komputerze, więc analizujesz tyle partii, ile chcesz.</p></li>
+      </ul>
+    </div></section>
+
+    <section id="opoznienie"><div class="w">
+      <h2>Partie z Chess.com przychodzą z opóźnieniem</h2>
+      <p class="lead">Warto to wiedzieć przed zakupem. Czasem przeanalizujesz partię od razu po jej końcu, a czasem trzeba chwilę poczekać.</p>
+      <div class="zegar" role="img" aria-label="Przykład: partia kończy się o 18:40, a w ChessStats zwykle widać ją między 18:50 a 19:00">
+        <div><b>18:40</b><span>koniec partii</span></div>
+        <div><b>18:50–19:00</b><span>zwykle już widać</span></div>
+      </div>
+      <div class="spozn">
+        <p><strong>Zwykle około 10–20 minut.</strong> To nasze doświadczenie, a nie obietnica. Bywa szybciej i bywa dłużej.</p>
+        <p><strong>Czasem dopiero po następnej partii.</strong> Zdarza się, że Chess.com pokazuje poprzednią partię dopiero wtedy, gdy zagrasz kolejną.</p>
+        <p><strong>Nie mamy na to wpływu.</strong> Chess.com udostępnia partie, kiedy odświeży swoje publiczne dane. Jego dokumentacja mówi nawet o odświeżaniu raz na 12 godzin.</p>
+      </div>
+      <p class="lead">Otwarta aplikacja sama pyta o nową partię jeszcze przez około godzinę, więc nie trzeba klikać „Odśwież”. Starsze partie są dostępne normalnie.</p>
+    </div></section>
+
+    <section id="cena"><div class="w">
+      <h2>Dostęp do ChessStats</h2>
+      <p class="lead przed">Sprzedaż jeszcze nie ruszyła, a aplikacja jest na razie otwarta. Tak będzie wyglądał dostęp.</p>
+      <ul class="plany" id="plans"></ul>
+      <div class="zakup">
+        <div><h3>Co dostajesz</h3><ul>
+          <li>Wszystkie funkcje w obu wariantach, różni je tylko czas.</li>
+          <li>Działa w przeglądarce na telefonie i komputerze. Można dodać ikonę na ekran główny.</li>
+          <li>Dostęp jest dla jednej osoby, na jej urządzeniach.</li>
+          <li>14 dni na rezygnację ze zwrotem całej kwoty.</li>
+        </ul></div>
+        <div><h3>Co trzeba wiedzieć przed zakupem</h3><ul>
+          <li>Partie z Chess.com <a href="#opoznienie">pojawiają się z opóźnieniem</a>, zwykle około 10–20 minut, bez gwarancji.</li>
+          <li>Obsługujemy zwykłe szachy w tempie bullet, blitz i rapid. Nie ma wariantów ani partii korespondencyjnych.</li>
+          <li>Analizy zapisują się na Twoim urządzeniu. Przed zmianą telefonu zrób kopię zapasową.</li>
+          <li>Kupując, zgadzasz się na <a href="regulamin.html">regulamin</a>.</li>
+        </ul></div>
+      </div>
+    </div></section>
+
+    <section><div class="w">
+      <h2>Pytania przed zakupem</h2>
+      <div class="faq">
+        <details><summary>Moja ostatnia partia się nie pokazuje. Co robić?</summary><p>Najczęściej wystarczy poczekać, bo Chess.com jeszcze jej nie udostępnił. Zwykle trwa to około 10–20 minut, czasem dłużej, a czasem partia pojawia się dopiero po zagraniu następnej. Jeśli nie ma jej następnego dnia, napisz do nas.</p></details>
+        <details><summary>Czy muszę podać hasło do Chess.com lub Lichess?</summary><p>Nie. Potrzebny jest tylko nick, bo korzystamy z partii, które te serwisy udostępniają publicznie. Nigdy nie prosimy o hasło do konta szachowego.</p></details>
+        <details><summary>Czy to oficjalna aplikacja Chess.com?</summary><p>Nie. ChessStats to niezależny projekt, niepowiązany z Chess.com ani Lichess. Oceny ruchów i celność liczymy po swojemu, więc mogą się różnić od tych w serwisie.</p></details>
+        <details><summary>Jak długo trwa analiza?</summary><p>Zależy od urządzenia i wybranej dokładności: od kilku sekund do około minuty na partię na komputerze, na starszym telefonie dłużej.</p></details>
+        <details><summary>Czy dostęp sam się przedłuży?</summary><p>Nie. Płacisz raz za wybrany czas. Gdy się skończy, możesz kupić kolejny albo nie robić nic.</p></details>
+        <details><summary>A jeśli mi się nie spodoba?</summary><p>Masz 14 dni na rezygnację bez podawania powodu i dostajesz z powrotem całą kwotę. Szczegóły są w <a href="regulamin.html#odstapienie">regulaminie</a>.</p></details>
+        <details><summary>Mam mniej niż 18 lat. Mogę kupić?</summary><p>Tak, za zgodą rodzica lub opiekuna. Jeśli masz mniej niż 13 lat, zakupu musi dokonać rodzic.</p></details>
+        <details><summary>Czy mogę używać ChessStats w trakcie partii?</summary><p>Nie. Podpowiedzi silnika podczas trwającej partii to oszustwo i łamią zasady serwisów szachowych. ChessStats służy do nauki po partii.</p></details>
+      </div>
+    </div></section>
+
+    <section class="of-koniec"><div class="w">
+      <h2>Masz już partie. Zobacz, co w nich jest.</h2>
+      <a class="key" href="./">Otwórz ChessStats</a>
+    </div></section>
+  </main>
+
+  <footer>
+    <div>Niezależny projekt, niepowiązany z Chess.com ani Lichess. Zrzuty pokazują przykładowe partie. Bierki: Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</div>
+    <div><a href="regulamin.html">Regulamin</a> · <a href="prywatnosc.html">Prywatność</a> · <a href="licencje.html">Licencje</a></div>
+  </footer>
+</body>
+</html>

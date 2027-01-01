@@ -477,7 +477,8 @@ await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download
 await view("ustawienia", click("#settings-btn"), "#settings #set-change");
 await view("zmiana-gracza", click("#set-change"), "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=${NICK}&latest=1`), ".sf-panel.full .board");
-for (const n of ["licencje", "prywatnosc"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
+await view("oferta", async () => { await page.goto(`${base}oferta.html`); await page.locator("#show-bd .pc").first().waitFor(); }, "#plans .buy");
+for (const n of ["licencje", "prywatnosc", "regulamin"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
 
 await browser.close();
 server.close();

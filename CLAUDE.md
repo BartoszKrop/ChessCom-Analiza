@@ -34,6 +34,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `share-sheet.js` | okno „Udostępnij”: link do filmu, film jako plik, link do analizy |
 | `film.js`, `mp4.js` | film z partii jako plik MP4: klatki na płótnie, kodowanie WebCodecs, zapis pliku (z testem). Animacje rysuje osobno od `player.js`, więc zmiany w wyglądzie powtórz w obu |
 | `show.js`, `show-data.js`, `show-games.js` | żywa partia na ekranie startowym; ustawienie figur z testem; fragmenty partii (wygenerowane: dopisz partię w `tools/partie-start.json` i uruchom `node tools/partie-start.mjs`) |
+| `offer-data.js`, `offer.js` | sprzedaż: dane sprzedawcy, ceny i włącznik (z testem); wstawia je na `oferta.html`, `regulamin.html` i `prywatnosc.html` |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |
@@ -69,5 +70,5 @@ Pozostałe projekty ekranu startowego („Zegar szachowy”, „Zagadka na start
 - W motywie „Drewno” plansza (`.bd`) ma ramę z `border`: położenie na planszy licz od `clientLeft` i `clientWidth`.
 - Domyślny motyw to „Drewno”. Motyw „Chess.com” zostaje dla przyszłej wersji admina: nie usuwaj go bez polecenia.
 - `og:image` w `index.html` ma pełny adres: po zmianie domeny trzeba go poprawić.
-- Teksty prawne to `docs/licencje.html` i `docs/prywatnosc.html` (style w `css/doc.css`). Nowa biblioteka albo nowy zewnętrzny serwis: dopisz je tam.
+- Teksty prawne to `docs/licencje.html` i `docs/prywatnosc.html` (style w `css/doc.css`). Strona sprzedażowa `docs/oferta.html` (`css/oferta.css`, zrzuty w `img/oferta/`) i `docs/regulamin.html` nie są podlinkowane w aplikacji i mają `noindex`, dopóki sprzedaż nie ruszy. Obietnice z oferty i regulaminu muszą się zgadzać. Informacja o opóźnieniu partii z Chess.com ma zostać widoczna przed zakupem. Nowa biblioteka albo nowy zewnętrzny serwis: dopisz je tam.
 - Motywy „Autorski” (`[data-theme="own"]`) i „Drewno” (`[data-theme="wood"]`) nie mogą używać nazw ani kolorów Chess.com.

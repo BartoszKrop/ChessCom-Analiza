@@ -4,3 +4,9 @@
 .doc h2 { margin: 22px 0 6px; font-size: 1.15rem; }
 .doc ul { padding-left: 20px; }
 .doc a { color: var(--accent); }
+.doc ol { padding-left: 22px; }
+.doc li + li { margin-top: 6px; }
+.doc .uwaga { padding: 12px 14px; border-radius: 8px; background: var(--wyrozniony); font-weight: 600; }
+.doc .wzor { padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; }
+.gap { background: #ffe27a; color: #24130a; padding: 0 4px; border-radius: 3px; font-weight: 700; }
+.on-sale .przed { display: none; }

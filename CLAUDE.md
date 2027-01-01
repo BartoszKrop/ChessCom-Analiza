@@ -35,7 +35,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `film.js`, `mp4.js` | film z partii jako plik MP4: klatki na płótnie, kodowanie WebCodecs, zapis pliku (z testem). Animacje rysuje osobno od `player.js`, więc zmiany w wyglądzie powtórz w obu |
 | `show.js`, `show-data.js`, `show-games.js` | żywa partia na ekranie startowym; ustawienie figur z testem; fragmenty partii (wygenerowane: dopisz partię w `tools/partie-start.json` i uruchom `node tools/partie-start.mjs`) |
 | `offer-data.js`, `offer.js` | sprzedaż: dane sprzedawcy, ceny i włącznik (z testem); wstawia je na `oferta.html`, `regulamin.html` i `prywatnosc.html` |
-| `access.js`, `access-view.js` | wersje dostępu (testowa, próbka, pełna): zasady z testem; znaczek przy nicku, arkusz porównania, zablokowane zakładki. Podgląd: `?wersja=probka` albo `?wersja=pelna`, wyjście `?wersja=`. Prawdziwą blokadę ma robić serwer |
+| `access.js`, `access-view.js` | wersje dostępu (testowa, próbka, pełna): zasady z testem; znaczek przy nicku, arkusz porównania, zablokowane zakładki. Podgląd: `?wersja=probka` albo `?wersja=pelna`, wyjście `?wersja=`. Gdy stronę wydaje serwer (znacznik `dostep` w `index.html`), wersja zależy od zalogowania kodem |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |
@@ -51,6 +51,8 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `i18n.js`, `install.js`, `polish.js`, `awake.js`, `nozoom.js`, `backup.js` | tłumaczenia debiutów, instalacja, animacje i gesty, wygaszanie ekranu, blokada przybliżania, kopia zapasowa |
 
 Zmienne ustawiane z kilku plików trzymaj w `state` (`ui.js`), bo zaimportowanej zmiennej nie da się nadpisać. Pliki widoków importują się nawzajem, więc na ich najwyższym poziomie nie wywołuj funkcji z innych plików widoków. Obliczenia trzymaj w osobnych modułach bez DOM, z testem w `tests/js/`. Style: `docs/css/style.css`, części oznaczone komentarzami `/* ... */`; bierki w `pieces.css`; motyw „Autorski” („Blankiet”) w całości w `own.css`, a motyw „Drewno” w `wood.css` (tekstury i czcionka cyfr zegara w `docs/css/wood/`); oba wczytywane na końcu. Odcienie drewna z Ustawień (`data-wood` na `<html>`) są w `odcienie.css`: wygenerowane razem z teksturami przez `python3 tools/odcienie.py` z kolorów miodu zapisanych w tym skrypcie. Domyślny odcień to karmel (kolory w `wood.css`): góra, ramy, tło i karty mają być blisko siebie w jasności, bez prawie czarnych pasków. Lista wyboru: `SHADES` w `shell.js`. Klawisze (`--klawisz`) mają barwę jasnego pola planszy, krawędź (`--kant`) ciemnego: nie wracaj do cytrynowej żółci ani ciemnych klawiszy.
+
+Serwer na Cloudflare (`wrangler.jsonc`, `serwer/`, test `tests/js/serwer.test.mjs`): `worker.js` loguje kodem i bez opłaconego dostępu oddaje zaślepki modułów z listy `PAID`, `schemat.sql` to baza D1, `node serwer/kod.mjs 30 "opis"` robi kod na 30 dni. Nowy moduł tylko dla płacących dopisz do `PAID`; jego eksporty muszą być zapisane jako `export function` albo `export const`. Blokadę włącza `BLOKADA` w `wrangler.jsonc`. Logowanie w przeglądarce sprawdza `tests/browser/dostep.mjs`.
 
 Ikonę aplikacji rysuje `node tools/ikona.mjs`.
 

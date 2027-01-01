@@ -1,5 +1,5 @@
 // Zakładka „Analiza”: lista partii z filtrami.
-import { isGameOpen, level, openAccess } from "./access-view.js";
+import { isGameOpen, level, fresh, openAccess } from "./access-view.js";
 import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav } from "./ui.js";
 import { tOpening } from "./i18n.js";
 import { MODES } from "./parse.js";
@@ -39,8 +39,9 @@ export function tabAnalysis(el, games) {
   <div class="gp-count"><span id="a-count" class="muted"></span><button type="button" id="a-clear" class="link-btn hidden">Wyczyść filtry</button></div>
   <div id="a-list" class="game-list"></div>
   <button id="a-more" class="more hidden">Pokaż więcej</button>`);
-  if (level() === "probka") {
-    el.insertAdjacentHTML("afterbegin", `<div class="acc-note"><b>Darmowa próbka:</b> jedna partia, ostatnia. <button type="button" class="link-btn acc-chip-like">Co jest w pełnej?</button></div>`);
+  if (["probka", "cudzy"].includes(level())) {
+    const other = level() === "cudzy";
+    el.insertAdjacentHTML("afterbegin", `<div class="acc-note"><b>${fresh() ? "Przypisz swój nick:" : other ? "Inny profil:" : "Darmowa próbka:"}</b> ${fresh() ? "pełna analiza jest dla Twojego profilu." : "jedna partia, ostatnia."} <button type="button" class="link-btn acc-chip-like">${other ? "To mój nick" : "Co jest w pełnej?"}</button></div>`);
     $(".acc-chip-like").addEventListener("click", () => openAccess());
   } else batchBox(el, () => list);
   if (preset.group) $("#a-group").value = preset.group;

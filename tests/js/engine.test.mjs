@@ -1,3 +1,4 @@
+import { Chess } from "../../docs/vendor/chess.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { winChance, moveAccuracy, classify, evalToCp } from "../../docs/js/engine.js";
@@ -36,7 +37,7 @@ test("cachedAnalysis zwraca zapis tylko gdy był wystarczająco głęboki", asyn
   assert.equal(await cachedAnalysis({ link: "none" }, 12), undefined ?? null);
 });
 
-import { classifyMove, cpLossOf, isSaturated, scaleDrop, effectiveDrop, winChance as wc, materialDiff, isSacrifice, KIND_ORDER } from "../../docs/js/engine.js";
+import { classifyMove, cpLossOf, isSaturated, scaleDrop, effectiveDrop, winChance as wc, materialDiff, isSacrifice, givesMaterial, KIND_ORDER } from "../../docs/js/engine.js";
 
 test("classifyMove: kategorie jak na Chess.com", () => {
   const base = { drop: 0, isBest: true, gap: 3, winBefore: 50, winAfter: 50 };
@@ -339,4 +340,11 @@ test("kara za ruch: szum bez kary, płynnie bez progów, jeden ruch nie przekre�
   drops[58] = 90;
   assert.ok(gameAcc([], drops, (i) => i % 2 === 0) >= 95);
   assert.equal(lostChance([{ mine: true, drop: 22 }, { mine: true, drop: 1.5 }, { mine: false, drop: 50 }], true), 20);
+});
+
+test("givesMaterial: zbicie niebronionego hetmana to nie poświęcenie, choćby linia silnika kończyła się przed odbiciem", () => {
+  const before = "r3kbnr/ppp2ppp/4P1n1/q6Q/2B5/2N5/PPP2PPP/R1B1K2R b KQkq - 0 10"; // 10...Qxh5
+  const c = new Chess(before), mv = c.move("Qxh5"), line = ["exf7+", "Kd7", "fxg8=Q", "Bd6"];
+  assert.equal(isSacrifice(before, c.fen(), line, false), true);
+  assert.equal(givesMaterial(before, c.fen(), line, mv), false);
 });

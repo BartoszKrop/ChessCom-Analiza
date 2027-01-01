@@ -228,6 +228,20 @@ export function wasHanging(fenBefore, sq, moverWhite) {
   } catch { return false; }
 }
 
+// Zbicie figury (nie pionka) niebronionej albo cenniejszej od bijącej: zysk widać od razu, więc takiego ruchu nie robi
+// poświęceniem dalszy ciąg linii silnika (ucięta po 4 półruchach, np. po przemianie rywala przed odbiciem). Liczy się
+// wtedy tylko to, co rywal może zabrać od razu (isOffer).
+export function isFreeCapture(fenBefore, mv) {
+  const won = PIECE_VALUE[mv.captured] ?? 0;
+  if (won < 3) return false;
+  if (won > (PIECE_VALUE[mv.piece] ?? 99)) return true;
+  try { return !new Chess(fenBefore).isAttacked(mv.to, mv.color === "w" ? "b" : "w"); } catch { return false; }
+}
+// Czy ruch `mv` oddaje materiał z wyboru (warunek „!!”)?
+export function givesMaterial(fenBefore, fenAfter, line, mv) {
+  return (!isFreeCapture(fenBefore, mv) && isSacrifice(fenBefore, fenAfter, line, mv.color === "w")) || isOffer(fenBefore, mv);
+}
+
 export function isSacrifice(fenBefore, fenAfter, line, moverWhite) {
   if (!line || line.length < 2) return false;
   const k = Math.min(line.length, 4) - (Math.min(line.length, 4) % 2);
@@ -641,7 +655,7 @@ export function buildResult(game, { evals, best, pv, second }, depth) {
       inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: mv.piece === "k",
       drop: rawDrop, cpLoss, isBest, gap, winBefore, winAfter,
       // Poświęcenie sprawdzamy tylko tam, gdzie może dać „!!” (classifyMove): to najdroższa część oceny.
-      sacrifice: !book && (isBest || rawDrop < 1) && winAfter >= 60 && (isSacrifice(fens[i], fens[i + 1], pv[i + 1], white) || isOffer(fens[i], mv)),
+      sacrifice: !book && (isBest || rawDrop < 1) && winAfter >= 60 && givesMaterial(fens[i], fens[i + 1], pv[i + 1], mv),
       mating: sign * evals[i + 1] >= MATE_CP - 500, checkmate: mv.san.endsWith("#"),
       reactive: isBest && gap !== null && gap >= 8 && isThreatResponse(fens[i], mv.san),
       tactic: isBest && gap !== null && gap >= 8 ? tacticOf(fens[i], mv.san) : null, // tanio: tylko dla najlepszych ruchów z wyraźną przewagą
@@ -758,7 +772,7 @@ export function judgeAlt({ before, after, move, moverWhite, prevFen = null, prev
   const kind = classifyMove({
     inCheck: pos.inCheck(), legal: pos.moves().length, kingMove: move.piece === "k",
     drop, cpLoss, isBest, gap, winBefore, winAfter,
-    sacrifice: isSacrifice(before.fen, after.fen, after.pv, moverWhite) || isOffer(before.fen, move),
+    sacrifice: givesMaterial(before.fen, after.fen, after.pv, move),
     mating: evAfter >= MATE_CP - 500, checkmate: move.san.endsWith("#"),
     reactive: strong && isThreatResponse(before.fen, move.san),
     tactic: strong ? tacticOf(before.fen, move.san) : null,

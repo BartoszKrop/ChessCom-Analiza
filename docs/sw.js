@@ -7,7 +7,7 @@
 // 4) silnik szachowy (7 MB) też z cache i osobnego, który przeżywa nowe wersje strony: inaczej po każdej aktualizacji
 //    telefon pobierał go od nowa i przy słabym zasięgu silnik nie startował. Nowy silnik = nowa nazwa pliku;
 // Zapytań do API Chess.com i Lichess nie dotyka.
-const CACHE = "chessstats-v293";
+const CACHE = "chessstats-v292";
 const SLOW_MS = 3000;
 let slowUntil = 0; // po jednym wolnym pliku kolejne przez chwilę od razu z cache (strona to kilka fal plików)
 const CDN_CACHE = "chessstats-cdn-v1";

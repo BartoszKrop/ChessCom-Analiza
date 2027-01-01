@@ -1,0 +1,78 @@
+/* Strona sprzedażowa (oferta.html), razem ze style.css, pieces.css i wood.css. */
+.of { --rytm: clamp(56px, 9vw, 104px); max-width: none; padding: 0; font-size: 1.06rem; line-height: 1.5; }
+.of .w { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.of section { padding: var(--rytm) 0 0; scroll-margin-top: 0; }
+.of h1, .of h2, .of h3 { margin: 0; text-wrap: balance; line-height: 1.08; letter-spacing: -.015em; }
+.of h1 { font-size: clamp(2.3rem, 5.4vw, 3.7rem); line-height: 1; }
+.of h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); }
+.of h3 { font-size: 1.2rem; }
+.of p { margin: 0; text-wrap: pretty; }
+.of .lead { margin-top: 14px; max-width: 36em; font-size: 1.15rem; }
+.of-top { background: var(--orzech), var(--ciemny); }
+.of-top .topbar { max-width: 1080px; padding: 12px 20px; background: none !important; }
+.of-top .brand { --bg: var(--ciemny); color: var(--na-ciemnym); font-size: 1.3rem; font-weight: 700; }
+.of-top nav { display: flex; gap: 20px; }
+.of-top nav a { color: var(--na-ciemnym); padding: 12px 0; text-underline-offset: 3px; }
+
+.key { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 56px; padding: 10px 24px 14px; border: none; border-radius: 8px; background: var(--zloto); color: #24130a; box-shadow: inset 0 1px 0 var(--polysk), inset 0 -4px 0 var(--kant-zloto), 0 2px 4px rgba(20, 8, 2, .35); font: inherit; font-size: 1.15rem; font-weight: 700; text-align: center; text-decoration: none; }
+.key:hover { filter: brightness(1.05); }
+.key:active { transform: translateY(2px); }
+.key:focus-visible, .of a:focus-visible, .of summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.key:disabled { background: var(--wcisniety); color: #24130a; opacity: 1; box-shadow: inset 0 2px 5px rgba(20, 8, 2, .45); cursor: not-allowed; filter: none; transform: none; font-size: 1rem; }
+
+.of .hero1 { padding: 0 0 clamp(28px, 5vw, 56px); background: var(--orzech), var(--ciemny); color: var(--na-ciemnym); box-shadow: 0 6px 16px rgba(20, 8, 2, .45); }
+.hero1 .w { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 64px); align-items: center; padding-top: clamp(20px, 4vw, 48px); }
+.of .hero1 .lead { color: var(--na-ciemnym); }
+.hero1 .key { margin-top: 26px; }
+.hero1 small { display: block; margin-top: 14px; font-size: .95rem; }
+.hero1 small a { color: inherit; }
+.of .hero1 .show { --bok: min(430px, 100vw - 68px, 62svh); margin: 0; padding: 0; background: none; box-shadow: none; }
+
+/* Trzy chwile: po partii, po błędzie, po miesiącu */
+.chwila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 6vw, 80px); align-items: center; }
+.chwila + .chwila { margin-top: clamp(48px, 7vw, 84px); }
+.chwila:nth-of-type(even) .ekran { order: -1; }
+.chwila > div > p { margin-top: 14px; max-width: 32em; }
+.kiedy { display: inline-block; margin-bottom: 12px; padding: 5px 12px; border-radius: 5px; background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); font: 700 1.05rem/1.2 var(--druk); }
+.ekran { margin: 0; padding: 12px; border-radius: 12px; background: var(--orzech), var(--ciemny); box-shadow: 0 6px 18px rgba(20, 8, 2, .4); justify-self: center; width: min(100%, 380px); box-sizing: border-box; }
+.ekran img { display: block; width: 100%; height: auto; border-radius: 5px; }
+
+.reszta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 36px; margin: 32px 0 0; padding: 0; list-style: none; }
+.reszta li { padding-top: 14px; border-top: 3px solid var(--kant); }
+.reszta p { margin-top: 6px; }
+
+/* Opóźnienie partii: zegar szachowy z dwiema tarczami */
+.zegar { margin-top: 28px; padding: 16px; border-radius: 12px; background: var(--orzech), var(--ciemny); box-shadow: 0 6px 18px rgba(20, 8, 2, .4); display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.zegar div { padding: 14px 16px; border-radius: 6px; background: var(--lcd); color: var(--na-lcd); box-shadow: var(--wneka); text-align: center; }
+.zegar b { display: block; font: 400 clamp(1.9rem, 6.4vw, 3.6rem)/1.15 "Zegar", var(--druk); white-space: nowrap; }
+.zegar span { font: 700 1rem/1.25 var(--druk); }
+.spozn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 36px; margin-top: 26px; }
+
+.plany { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 28px 0 0; padding: 0; list-style: none; }
+.plany li { display: flex; flex-direction: column; padding: 22px; border-radius: 12px; background: var(--card); box-shadow: var(--cien); }
+.plany .price { margin: 10px 0 2px; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.plany .buy { margin-top: 18px; width: 100%; }
+.zakup { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; margin-top: 30px; }
+.zakup ul { margin: 10px 0 0; padding-left: 20px; }
+.zakup li + li { margin-top: 6px; }
+.on-sale .przed { display: none; }
+
+.faq { margin-top: 24px; border-radius: 12px; background: var(--card); box-shadow: var(--cien); }
+.faq details + details { border-top: 1px solid var(--grid); }
+.faq summary { padding: 16px 20px; font-weight: 700; cursor: pointer; }
+.faq details > p { padding: 0 20px 18px; max-width: 44em; }
+.of a { color: var(--accent); }
+.of a.key { color: #24130a; }
+.of-koniec { text-align: center; padding-bottom: 40px !important; }
+.of-koniec .key { margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .hero1 .w, .chwila, .zakup { grid-template-columns: minmax(0, 1fr); }
+  .hero1 .key { width: 100%; }
+  .chwila:nth-of-type(even) .ekran { order: 0; }
+  .reszta, .spozn { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .plany { grid-template-columns: minmax(0, 1fr); }
+  .zegar { padding: 10px; gap: 8px; }
+  .zegar div { padding: 12px 6px; }
+  .of-top nav a:not(:last-child) { display: none; }
+}

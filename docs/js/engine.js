@@ -392,7 +392,11 @@ function spawn(file, threads) {
   return new Promise((resolve, reject) => {
     const w = new Worker(engineUrl(file));
     const t = setTimeout(() => { w.terminate(); reject(new Error("Silnik nie odpowiada.")); }, 30000);
-    w.onerror = () => { clearTimeout(t); w.terminate(); reject(new Error("Nie udało się uruchomić silnika.")); };
+    w.onerror = (e) => {
+      clearTimeout(t); w.terminate();
+      // Powód od przeglądarki (jeśli go poda) trafia do komunikatu, żeby dało się ustalić przyczynę ze zrzutu ekranu.
+      reject(new Error(`Nie udało się uruchomić silnika.${e?.message ? ` (${e.message})` : ""}`));
+    };
     w.onmessage = (e) => {
       const line = String(e.data);
       if (line === "uciok") {
@@ -416,7 +420,9 @@ function start() {
     if (threads > 1) {
       try { worker = lane(await spawn("stockfish-18-lite.js", threads)); engineThreads = threads; return; } catch { /* wracamy do jednego wątku */ }
     }
-    worker = lane(await spawn("stockfish-18-lite-single.js", 1));
+    // Jedna ponowna próba: na telefonie pierwsze pobranie silnika potrafi paść przez zasięg albo pamięć.
+    const single = () => spawn("stockfish-18-lite-single.js", 1);
+    worker = lane(await single().catch(() => new Promise((r) => setTimeout(r, 1500)).then(single)));
     engineThreads = 1;
   })();
   ready.catch(() => { ready = null; worker?.end(); worker = null; });

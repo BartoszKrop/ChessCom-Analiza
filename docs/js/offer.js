@@ -8,6 +8,9 @@ for (const el of document.querySelectorAll("[data-offer]")) {
 }
 document.documentElement.classList.toggle("on-sale", onSale());
 
+// Nie ma okresu próbnego: gdy sprzedaż ruszy, główne przyciski prowadzą do cen zamiast do aplikacji.
+if (onSale()) for (const a of document.querySelectorAll("[data-cta]")) { a.href = "#cena"; a.textContent = "Wybierz dostęp"; }
+
 const plans = document.querySelector("#plans");
 if (plans) {
   plans.replaceChildren(...OFFER.plans.map((p) => {

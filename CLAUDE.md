@@ -35,6 +35,7 @@ Statyczna strona w `docs/` (HTML + moduły JS, bez frameworka i bez budowania), 
 | `film.js`, `mp4.js` | film z partii jako plik MP4: klatki na płótnie, kodowanie WebCodecs, zapis pliku (z testem). Animacje rysuje osobno od `player.js`, więc zmiany w wyglądzie powtórz w obu |
 | `show.js`, `show-data.js`, `show-games.js` | żywa partia na ekranie startowym; ustawienie figur z testem; fragmenty partii (wygenerowane: dopisz partię w `tools/partie-start.json` i uruchom `node tools/partie-start.mjs`) |
 | `offer-data.js`, `offer.js` | sprzedaż: dane sprzedawcy, ceny i włącznik (z testem); wstawia je na `oferta.html`, `regulamin.html` i `prywatnosc.html` |
+| `access.js`, `access-view.js` | wersje dostępu (testowa, próbka, pełna): zasady z testem; znaczek przy nicku, arkusz porównania, zablokowane zakładki. Podgląd: `?wersja=probka` albo `?wersja=pelna`, wyjście `?wersja=`. Prawdziwą blokadę ma robić serwer |
 | `layers.js` | pełne okna jako kroki historii („wstecz” zamyka okno) |
 | `backup-ui.js` | kopia zapasowa w stopce |
 | `api.js` | pobieranie z Chess.com i Lichess, IndexedDB (`cacheGet`, `cacheSet`) |

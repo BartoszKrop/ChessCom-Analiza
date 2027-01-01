@@ -477,6 +477,19 @@ await view("kopia-zapasowa", async () => { const d = page.waitForEvent("download
 await view("ustawienia", click("#settings-btn"), "#settings #set-change");
 await view("zmiana-gracza", click("#set-change"), "#recent");
 await view("ostatnia-partia", () => page.goto(`${base}?user=${NICK}&latest=1`), ".sf-panel.full .board");
+// Wersje dostępu: znaczek i porównanie w wersji testowej, a w podglądzie próbki jedna otwarta partia i zablokowana reszta.
+await view("wersja-testowa", async () => { await page.goto(`${base}?user=${NICK}&latest=0`); await click(".name-row .acc-chip")(); }, ".acc .acc-tab");
+await view("probka-lista", async () => {
+  await page.goto(`${base}?user=${NICK}&latest=0&wersja=probka`);
+  await page.locator("#a-list .game-card").first().waitFor();
+  const [open, all] = [await page.locator("#a-list .gc-sf:not(.locked)").count(), await page.locator("#a-list .gc-sf").count()];
+  if (open !== 1 || all < 5) throw new Error(`otwartych partii ${open} z ${all}`);
+}, ".acc-note");
+await view("probka-zablokowana-partia", click("#a-list .gc-sf.locked"), ".acc .acc-buy");
+await view("probka-zakladka", async () => { await click(".acc .os-close")(); await tab("ins")(); }, ".acc-lock .acc-buy");
+await view("probka-porownanie", click('#view [data-view="compare"]'), ".acc-lock .acc-buy");
+await view("probka-partia", async () => { await click('#view [data-view="my"]')(); await tab("ana")(); await click("#a-list .gc-sf:not(.locked)")(); }, ".sf-panel.full .sf-main");
+await view("probka-koniec", async () => { await page.goto(`${base}?user=${NICK}&latest=0&wersja=`); await tab("stats")(); }, "#tab-content .sub-seg");
 await view("oferta", async () => { await page.goto(`${base}oferta.html`); await page.locator("#show-bd .pc").first().waitFor(); }, "#plans .buy");
 for (const n of ["licencje", "prywatnosc", "regulamin"]) await view(n, () => page.goto(`${base}${n}.html`), ".doc h1");
 

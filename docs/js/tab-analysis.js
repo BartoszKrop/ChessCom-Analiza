@@ -1,4 +1,5 @@
 // Zakładka „Analiza”: lista partii z filtrami.
+import { isGameOpen, level, openAccess } from "./access-view.js";
 import { state, uiIcon, esc, favBtn, MODE_ICON, favSet, toggleFav, isFav } from "./ui.js";
 import { tOpening } from "./i18n.js";
 import { MODES } from "./parse.js";
@@ -38,7 +39,10 @@ export function tabAnalysis(el, games) {
   <div class="gp-count"><span id="a-count" class="muted"></span><button type="button" id="a-clear" class="link-btn hidden">Wyczyść filtry</button></div>
   <div id="a-list" class="game-list"></div>
   <button id="a-more" class="more hidden">Pokaż więcej</button>`);
-  batchBox(el, () => list);
+  if (level() === "probka") {
+    el.insertAdjacentHTML("afterbegin", `<div class="acc-note"><b>Darmowa próbka:</b> jedna partia, ostatnia. <button type="button" class="link-btn acc-chip-like">Co jest w pełnej?</button></div>`);
+    $(".acc-chip-like").addEventListener("click", () => openAccess());
+  } else batchBox(el, () => list);
   if (preset.group) $("#a-group").value = preset.group;
   if (preset.opp) $("#a-opp").value = preset.opp;
 
@@ -67,7 +71,7 @@ export function tabAnalysis(el, games) {
         <div class="gc-meta">${MODE_ICON[g.mode] || ""} ${esc(tOpening(g.group, state.opLang))}<span class="gc-moves"> · ${movesText(g.moves)}</span></div>
       </div>
       <div class="gc-side">
-        ${g.link ? `<button type="button" data-link="${esc(g.link)}" class="gc-sf" aria-label="Analiza partii">Analiza</button>` : ""}
+        ${g.link ? `<button type="button" data-link="${esc(g.link)}" class="gc-sf${isGameOpen(g) ? "" : " locked"}" aria-label="Analiza partii${isGameOpen(g) ? "" : ": w pełnym dostępie"}">${isGameOpen(g) ? "Analiza" : uiIcon("klodka", 18)}</button>` : ""}
         <span class="gc-mv">${movesText(g.moves)}</span>
         <span class="gc-when" title="${date}, ${hour} · ${movesText(g.moves)}">${date}<i> ${hour}</i></span>
       </div>
@@ -80,7 +84,7 @@ export function tabAnalysis(el, games) {
     // Partie przeanalizowane wcześniej: pokazujemy celność na przycisku.
     page.forEach(async (g) => {
       if (!g.link) return;
-      const r = await savedAnalysis(g);
+      const r = isGameOpen(g) && (await savedAnalysis(g));
       if (r) markSf(g.link, r);
     });
     if (page.length) state.freshIn = new Set();

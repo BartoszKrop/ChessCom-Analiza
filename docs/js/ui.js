@@ -35,6 +35,7 @@ const UI_ICONS = {
   zamknij: '<path d="M6 6l12 12M18 6 6 18"/>',
   udostepnij: '<path d="M12 15V3M12 3 8 7M12 3l4 4M6 11H5v10h14V11h-1"/>',
   pobierz: '<path d="M12 4v11M12 15l-4-4M12 15l4-4M5 20h14"/>',
+  klodka: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   pawn: '<circle cx="12" cy="7" r="3.5"/><path d="M9 10.5h6M10.5 10.5c0 3-1 5-3 7h9c-2-2-3-4-3-7M6 20.5h12"/>',
   knight: '<path d="M7 21h11M9 21c0-5 1-7 3-9-3 0-5-2-5-4l4-5 1 2 4 2v5c0 4 2 5 2 9"/>',

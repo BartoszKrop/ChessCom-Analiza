@@ -1,4 +1,5 @@
 // Szkielet strony: motyw, nagłówek, pasek zakładek i rysowanie wybranej zakładki.
+import { isTabOpen, lockCard, markAccess } from "./access-view.js";
 import { showTips } from "./tips.js";
 import { esc, store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
 import { setMarks, savedAnalysis } from "./analysis.js";
@@ -140,7 +141,7 @@ function filterNote(el, here = false) {
 let badgeRun = 0;
 export async function updateBadge() {
   const run = ++badgeRun, data = state.data;
-  if (!data || state.view !== "my") return;
+  if (!data || state.view !== "my" || !isTabOpen("ins")) return;
   const games = filterGames(data.games, state.filters);
   const month = games.some((g) => g.month === state.insMonth) ? state.insMonth : games.at(-1)?.month;
   const rs = (await Promise.all(games.filter((g) => g.month === month && g.link).map(async (game) => ({ game, res: await savedAnalysis(game).catch(() => null) })))).filter((x) => x.res?.plies && enoughMoves(x));
@@ -160,6 +161,14 @@ export function renderResults() {
   const d = state.data;
   const cmp = state.view === "compare";
 
+  // Darmowa próbka: porównanie z rywalem jest zablokowane, więc nie prosimy nawet o nick.
+  const locked = cmp && !isTabOpen("duel");
+  if (locked) {
+    ["#rival-box", "#tabs", "#filters", "#rival-change"].forEach((s) => $(s).classList.add("hidden"));
+    $("#tab-content").classList.remove("hidden");
+    dropTabs();
+    return drawLock();
+  }
   const showContent = !cmp || state.rival;
   $("#tabs").classList.toggle("hidden", !showContent);
   $("#tab-content").classList.toggle("hidden", !showContent);
@@ -175,8 +184,17 @@ export function renderResults() {
   $("#results").dataset.tab = state.tab;
   slimHeader();
   $("#tabs").innerHTML = tabs.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === state.tab ? "on" : ""}"${k === state.tab ? ' aria-current="page"' : ""}>${uiIcon(ic, 22)}<span>${l}</span></button>`).join("");
+  markAccess();
   renderTab({ keep: true });
   updateBadge();
+}
+
+function drawLock() {
+  const el = document.createElement("div");
+  el.className = "pane";
+  $("#tab-content").appendChild(el);
+  panes.set("lock", { el, sig: "" });
+  lockCard(el);
 }
 
 // Raz narysowana zakładka zostaje w pamięci (tylko schowana). Buduje się od nowa po zmianie danych, filtrów albo wyglądu.
@@ -208,6 +226,7 @@ export function renderTab({ keep = false } = {}) {
   const root = $("#tab-content");
   const { key, sig, stamp } = paneInfo();
   for (const [k, p] of panes) if (p.sig !== sig) dropPane(k);
+  if (!isTabOpen()) { for (const p of panes.values()) p.el.hidden = true; return drawLock(); }
   const old = panes.get(key);
   const reuse = keep && old && old.stamp === stamp && !state.anaPreset;
   if (!reuse) dropPane(key);

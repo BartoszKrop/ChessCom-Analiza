@@ -1,5 +1,5 @@
 // Analiza jednej partii: uruchomienie silnika, poziomy, pełnoekranowe okno oraz znaczki i opisy ruchów. Sam podgląd rysuje viewer.js.
-import { isGameOpen, useSample, openAccess } from "./access-view.js";
+import { isGameOpen, useSample, claimSample, openAccess } from "./access-view.js";
 import { cacheGet, cacheSet, cacheDel, keepStorage } from "./api.js";
 import { analysisKey, isStale } from "./rules.js";
 import { marksFor } from "./marks.js";
@@ -76,7 +76,11 @@ export const moveLabel = (p, i) => `${p.no}.${i % 2 ? ".." : ""} ${p.san}`;
 // shared: partia z cudzego linku, dostępna w każdej wersji.
 export async function openSfPanel(anchor, g, shared = false) {
   if (!shared && !isGameOpen(g)) { state.nextSfDepth = null; state.nextSfPly = 0; return openAccess("Ta partia jest w pełnym dostępie"); }
-  if (!shared) useSample(g);
+  if (!shared) {
+    const taken = await claimSample(g.link);
+    if (taken && taken !== g.link && !isGameOpen(g)) return openAccess("Próbką dla tego nicku jest inna partia");
+    useSample(g);
+  }
   document.querySelectorAll(".sf-panel").forEach((p) => { if (p.classList.contains("closing")) removePanel(p); else p._dismiss?.(true); });
   const panel = document.createElement("div");
   panel.className = "sf-panel card full";

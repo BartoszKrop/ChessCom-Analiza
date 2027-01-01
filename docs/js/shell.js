@@ -1,5 +1,5 @@
 // Szkielet strony: motyw, nagłówek, pasek zakładek i rysowanie wybranej zakładki.
-import { isTabOpen, lockCard, markAccess } from "./access-view.js";
+import { isTabOpen, lockCard, markAccess, currentSample } from "./access-view.js";
 import { showTips } from "./tips.js";
 import { esc, store, state, $, plGames, metric, MODE_ICON, uiIcon, info, bottomNav, isNarrow } from "./ui.js";
 import { setMarks, savedAnalysis } from "./analysis.js";
@@ -197,6 +197,9 @@ function drawLock() {
   lockCard(el);
 }
 
+// Serwer powiedział, która partia jest próbką: lista ma pokazać kłódki przy właściwych.
+window.addEventListener("sample", () => { if (state.data) renderResults(); });
+
 // Raz narysowana zakładka zostaje w pamięci (tylko schowana). Buduje się od nowa po zmianie danych, filtrów albo wyglądu.
 const panes = new Map(); // „widok|zakładka|część” -> { el, sig, stamp }
 
@@ -204,7 +207,7 @@ const panes = new Map(); // „widok|zakładka|część” -> { el, sig, stamp }
 function paneInfo() {
   const d = state.data, r = state.rival;
   const sig = JSON.stringify([d.name, d.sources, d.games.length, d.games.at(-1)?.link, r?.name, r?.games.length, r?.games.at(-1)?.link,
-    state.filters, state.opLang, document.documentElement.dataset.theme, document.documentElement.dataset.wood, isNarrow()]);
+    state.filters, state.opLang, currentSample(), document.documentElement.dataset.theme, document.documentElement.dataset.wood, isNarrow()]);
   const stats = state.tab === "stats" || state.tab === "cstats", ins = state.tab === "ins" || state.tab === "cins";
   return { key: `${state.view}|${state.tab}|${stats ? statSub() : ""}`, sig, stamp: ins ? `${state.insMonth}|${state.analysisRev}` : "" };
 }

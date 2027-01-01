@@ -15,6 +15,14 @@ CREATE TABLE IF NOT EXISTS sesje (
   seen INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sesje_dostep ON sesje (dostep, seen);
+-- Darmowa próbka: pierwsza partia otwarta dla nicku zostaje nią na rok, także na innych urządzeniach.
+CREATE TABLE IF NOT EXISTS probki (
+  site TEXT NOT NULL,
+  nick TEXT NOT NULL,                 -- małymi literami
+  game TEXT NOT NULL,                 -- adres partii w serwisie
+  created INTEGER NOT NULL,
+  PRIMARY KEY (site, nick)
+);
 -- Nick, którego partie obejmuje dostęp: jeden na serwis.
 CREATE TABLE IF NOT EXISTS nicki (
   dostep INTEGER NOT NULL REFERENCES dostepy(id),

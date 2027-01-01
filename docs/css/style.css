@@ -1709,6 +1709,23 @@ html:not([data-theme="wood"]) .wood-pick { display: none; }
   .sf-panel.full:has(.sf-brief .b2:not(:empty)) .legend { display: none; }
 }
 
+/* Niski ekran (przeglądarka na telefonie z paskami): cieńszy wykres i mniej miejsca pod planszą, żeby plansza urosła. Reszta przewija się pod nią. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .sf-panel.full { --ch: 30px; --bd: min(100vw, calc(100dvh - var(--hh) - var(--ch) - var(--eb) - 220px - env(safe-area-inset-bottom))); }
+  .sf-panel.full .sf-ptabs button { min-height: 32px; }
+  .sf-panel.full .sf-brief { min-height: 0; padding-top: 3px; padding-bottom: 0; }
+  .sf-panel.full:not(.training) .sf-brief .b2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sf-panel.full:not(.training, .hypo-mode) .sf-side > .sf-info { margin: 2px 0; }
+  .sf-panel.full .sf-nav { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .sf-panel.full .sf-nav button { min-height: 44px; }
+  /* Koniec partii: kafelki bez ikon, żeby mieściły się bez przewijania. */
+  .sf-panel.full .sf-tryrow.tiles svg { display: none; }
+  .sf-panel.full .sf-tryrow.tiles .best-mini.best-mini { min-height: 44px; padding-top: 2px; padding-bottom: 2px; line-height: 1.1; }
+  /* Przycisk z ruchem rywala musi być widać bez przewijania: nim ciągnie się dalej swój wariant. */
+  .sf-panel.full.hypo-mode .sf-info { display: flex; flex-direction: column; }
+  .sf-panel.full.hypo-mode .sf-info > .sug-row { order: -1; }
+}
+
 /* Telefon z wcięciem: przewijana treść chowa się pod paskiem u góry, zamiast wchodzić pod zegar i baterię. Pełne okna leżą wyżej. */
 body:has(#results:not(.hidden))::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 60; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
 

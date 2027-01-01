@@ -80,6 +80,19 @@ test("jeden nick na serwis, zmiana raz na 30 dni", async () => {
   assert.equal(await set("Ola"), 200);
 });
 
+test("próbka: pierwsza partia dla nicku zostaje na rok", async () => {
+  const s = setup(), a = "https://www.chess.com/game/live/1", b = "https://www.chess.com/game/live/2";
+  const ask = async (game, nick = "Ala") => (await (await s.post("/api/sample", { nick, site: "Chess.com", game })).json()).game;
+  assert.equal(await ask(""), "");
+  assert.equal(await ask(a), a);
+  assert.equal(await ask(b, "ala"), a);
+  assert.equal(await ask(""), a);
+  assert.equal(await ask(b, "ola"), b);
+  assert.equal((await s.post("/api/sample", { nick: "ala", site: "Chess.com", game: "https://zly.example/1" })).status, 400);
+  s.db.exec("UPDATE probki SET created = 0");
+  assert.equal(await ask(b), b);
+});
+
 test("czwarte urządzenie wylogowuje najdawniej używane", async () => {
   const s = setup();
   await s.add(CODE, later);

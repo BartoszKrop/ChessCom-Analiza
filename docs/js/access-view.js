@@ -25,6 +25,20 @@ export const isGameOpen = (g) => gameOpen(level(), g, state.data?.games || [], u
 export function useSample(g) { if (["probka", "cudzy"].includes(level()) && isGameOpen(g)) store.set(usedKey(), g.link); }
 export const currentSample = () => (["probka", "cudzy"].includes(level()) ? sampleLink(state.data?.games || [], used()) : "");
 
+// Na serwerze próbka jest jedna na nick, na każdym urządzeniu: pytamy, która to partia, a przy otwarciu ją zajmujemy.
+// Zwraca adres próbnej partii albo "" (bez serwera, w pełnym dostępie, brak sieci).
+export async function claimSample(game = "") {
+  if (!meta || !["probka", "cudzy"].includes(level()) || !state.data?.sources?.length) return "";
+  const [nick, site] = state.data.sources[0], key = usedKey();
+  try {
+    const res = await fetch("/api/sample", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nick, site, game }) });
+    const taken = res.ok ? (await res.json()).game : "";
+    if (taken && taken !== store.get(key, "")) { store.set(key, taken); window.dispatchEvent(new Event("sample")); }
+    return taken;
+  } catch { return ""; }
+}
+const asked = new Set();
+
 // Po zmianie dostępu te same adresy dają inne pliki, więc zapisane kopie muszą zniknąć.
 async function enter(path, ...bodies) {
   for (const body of bodies) {
@@ -109,6 +123,7 @@ export function lockCard(el) {
 // Znaczek przy nicku, kłódki na zakładkach i opis na ekranie startowym.
 export function markAccess() {
   const lv = level();
+  if (state.data && !asked.has(usedKey())) { asked.add(usedKey()); claimSample(); }
   document.documentElement.dataset.access = lv;
   document.querySelectorAll(".acc-chip").forEach((b) => { b.textContent = info(lv).chip; b.title = b.ariaLabel = `${info(lv).name}: co zawiera`; });
   const note = $("#start-access");

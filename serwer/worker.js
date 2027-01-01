@@ -48,6 +48,19 @@ async function setNick(req, env, now) {
   return nicks[site][0] === nick ? json({ nicks }) : json({ error: "Nick można zmienić raz na 30 dni." }, 409);
 }
 
+// Próbka: { nick, site } pyta, która partia nią jest; z `game` zajmuje ją, o ile nick jeszcze żadnej nie ma.
+const GAME = /^https:\/\/(www\.chess\.com\/game\/(live|daily)\/\d+|lichess\.org\/\w{8,12})$/;
+async function sample(req, env, now) {
+  const body = await req.json().catch(() => ({})), nick = String(body.nick ?? "").trim().toLowerCase(), site = body.site, game = String(body.game ?? "");
+  if (!["Chess.com", "Lichess"].includes(site) || !/^[a-z0-9_-]{2,30}$/.test(nick) || (game && !GAME.test(game))) return json({ error: "Nieprawidłowe dane." }, 400);
+  if (game) {
+    await env.DB.prepare("INSERT INTO probki (site, nick, game, created) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (site, nick) DO UPDATE SET game = ?3, created = ?4 WHERE created < ?5")
+      .bind(site, nick, game, now, now - YEAR).run();
+  }
+  const row = await env.DB.prepare("SELECT game FROM probki WHERE site = ? AND nick = ? AND created >= ?").bind(site, nick, now - YEAR).first();
+  return json({ game: row?.game || "" });
+}
+
 async function login(req, env, now) {
   const { code } = await req.json().catch(() => ({}));
   const clean = cleanCode(code);
@@ -90,6 +103,7 @@ export default {
       // Tylko własna strona: inna witryna nie zaloguje ani nie wyloguje nikogo za jego plecami.
       if (req.method !== "POST" || req.headers.get("Origin") !== url.origin) return json({ error: "Niedozwolone" }, 403);
       if (path === "/api/login") return login(req, env, now);
+      if (path === "/api/sample") return sample(req, env, now);
       if (path === "/api/nick") return setNick(req, env, now);
       if (path === "/api/logout") return logout(req, env);
       return json({ error: "Nie ma takiego adresu" }, 404);
